@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "infinite_communications_bridge",
+  "version": "${version}",
+  "name": "Infinite Communications Bridge",
+  "license": "LGPL-3.0-only",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.infinitecommunications.bridge.InfiniteCommunicationsBridge"
+    ]
+  },
+  "mixins": [
+    "infinite_communications_bridge.mixins.json"
+  ],
+  "depends": {
+    "fabric-api": "*",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabricloader": ">=0.19.5"
+  }
+}

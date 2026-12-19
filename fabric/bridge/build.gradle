@@ -1,0 +1,54 @@
+apply plugin: 'com.gradleup.shadow'
+
+version = '1.6.6'
+
+processResources {
+    inputs.property('version', project.version)
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+}
+
+configurations {
+    shade
+    implementation.extendsFrom shade
+}
+
+dependencies {
+    shade('net.dv8tion:JDA:6.6.0') {
+        exclude module: 'opus-java'
+        exclude module: 'tink'
+        exclude group: 'org.slf4j'
+        exclude group: 'com.google.code.findbugs'
+    }
+    shade('com.mysql:mysql-connector-j:9.4.0') {
+        exclude group: 'com.google.protobuf'
+    }
+    shade('com.zaxxer:HikariCP:6.3.3') {
+        exclude group: 'org.slf4j'
+    }
+    shade 'net.kyori:adventure-text-minimessage:4.17.0'
+    shade('net.kyori:adventure-text-serializer-gson:4.17.0') {
+        exclude group: 'com.google.code.gson'
+    }
+    shade 'com.electronwill.night-config:toml:3.8.3'
+    compileOnly 'net.luckperms:api:5.4'
+}
+
+shadowJar {
+    archiveClassifier = 'dev-all'
+    configurations = [project.configurations.shade]
+    [
+        'net.kyori', 'net.dv8tion', 'com.neovisionaries', 'okhttp3', 'okio', 'kotlin',
+        'org.intellij', 'org.jetbrains.annotations', 'org.apache.commons.collections4',
+        'gnu.trove', 'com.fasterxml.jackson', 'com.mysql', 'com.zaxxer.hikari', 'com.electronwill.nightconfig'
+    ].each { pkg -> relocate pkg, "com.infinitecommunications.bridge.shadow.${pkg}" }
+    from(file('COPYING'), file('COPYING.LESSER'))
+    mergeServiceFiles()
+    exclude 'module-info.class', 'META-INF/versions/*/module-info.class'
+    exclude 'META-INF/maven/**', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'META-INF/proguard/**', 'META-INF/*.kotlin_module'
+}
+
+remapJar {
+    dependsOn shadowJar
+    inputFile.set(shadowJar.archiveFile)
+}

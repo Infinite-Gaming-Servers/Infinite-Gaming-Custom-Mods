@@ -1,0 +1,76 @@
+plugins {
+    id 'com.gradleup.shadow' version '9.6.1'
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.147'
+}
+
+group = 'com.infinitecommunications'
+version = '0.9.7'
+apply from: '../../neoforge/chat/branding/chat.gradle'
+def techRevolution = providers.gradleProperty('techRevolution').isPresent()
+if (techRevolution) apply from: rootProject.file('forge119.gradle')
+base.archivesName = 'infinite-communications-chat-forge-' + (techRevolution ? '1.19.2' : '1.20.1')
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+legacyForge {
+    enable {
+        forgeVersion = techRevolution ? '1.19.2-43.5.2' : '1.20.1-47.4.23'
+        disableRecompilation = true
+    }
+    mods {
+        infinite_communications_chat { sourceSet sourceSets.main }
+    }
+    runs {
+        client { client() }
+    }
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
+    jarJar('io.github.llamalad7:mixinextras-forge:0.5.3')
+}
+
+mixin {
+    add sourceSets.main, 'infinite_communications_chat.refmap.json'
+    config 'infinite_communications_chat.mixins.json'
+}
+
+jar {
+    from('LICENSE')
+    manifest.attributes('MixinConfigs': 'infinite_communications_chat.mixins.json')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Isolate the preview parser from Adventure versions provided by other mods.
+configurations { previewParser }
+dependencies {
+    previewParser 'net.kyori:adventure-text-minimessage:4.17.0'
+    previewParser('net.kyori:adventure-text-serializer-gson:4.17.0') {
+        exclude group: 'com.google.code.gson'
+    }
+}
+def previewLibrary = tasks.register('previewLibrary', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    archiveClassifier = 'preview'
+    destinationDirectory = layout.buildDirectory.dir('preview')
+    configurations = [project.configurations.previewParser]
+    relocate 'net.kyori', 'icchat.internal.kyori'
+    relocate 'org.jetbrains.annotations', 'icchat.internal.annotations'
+    relocate 'org.intellij', 'icchat.internal.intellij'
+    exclude 'module-info.class', 'META-INF/versions/**', 'META-INF/MANIFEST.MF'
+    mergeServiceFiles()
+}
+def parserJar = previewLibrary.flatMap { it.archiveFile }
+dependencies { implementation files(parserJar) }
+jar { from(parserJar.map { zipTree(it) }) { exclude 'META-INF/MANIFEST.MF' } }
+
+// Only the isolated parser needs relocation. Keep the loader's normal production JAR.
+tasks.named('shadowJar') { enabled = false }

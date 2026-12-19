@@ -1,0 +1,212 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.147'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+
+    unitTest {
+        enable()
+        testedMod = mods.getByName(mod_id)
+    }
+
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+            gameDirectory = project.file('run')
+        }
+
+        // Second serveur : meme base MySQL, autre serverId et autre port, pour tester le multi-serveur.
+        server2 {
+            server()
+            programArgument '--nogui'
+            gameDirectory = project.file('run2')
+        }
+
+        // Clients de test : permettent de se connecter sans installer de modpack.
+        client {
+            client()
+            gameDirectory = project.file('runClient')
+        }
+
+        client2 {
+            client()
+            programArgument '--username'
+            programArgument 'Dev2'
+            gameDirectory = project.file('runClient2')
+        }
+    }
+}
+
+configurations {
+    // Bibliotheques embarquees dans le jar final (relocalisees par shadowJar)
+    shade
+    implementation.extendsFrom shade
+    additionalRuntimeClasspath.extendsFrom shade
+}
+
+dependencies {
+    shade("net.dv8tion:JDA:${jda_version}") {
+        exclude module: 'opus-java'       // audio : inutile
+        exclude module: 'tink'            // chiffrement voix : inutile
+        exclude group: 'org.slf4j'        // fourni par NeoForge
+        exclude group: 'com.google.code.findbugs'
+    }
+    shade("com.mysql:mysql-connector-j:${mysql_version}") {
+        exclude group: 'com.google.protobuf' // X DevAPI uniquement
+    }
+    shade("com.zaxxer:HikariCP:${hikari_version}") {
+        exclude group: 'org.slf4j'
+    }
+
+    shade 'net.kyori:adventure-text-minimessage:4.17.0'
+    shade('net.kyori:adventure-text-serializer-gson:4.17.0') {
+        exclude group: 'com.google.code.gson' // fourni par Minecraft
+    }
+
+    // LuckPerms : dependance optionnelle (prefixes de chat)
+    compileOnly "net.luckperms:api:${luckperms_api_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Tests d'integration : necessitent un MySQL/MariaDB local (voir TESTING.md).
+// Ils sont ignores automatiquement si la base n'est pas joignable.
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat = 'short'
+    }
+}
+
+def relocationRoot = 'com.infinitecommunications.bridge.shadow'
+
+shadowJar {
+    configurations = [project.configurations.shade]
+    archiveClassifier = ''
+
+    [
+        'net.kyori',
+        'net.dv8tion',
+        'com.neovisionaries',
+        'okhttp3',
+        'okio',
+        'kotlin',
+        'org.intellij',
+        'org.jetbrains.annotations',
+        'org.apache.commons.collections4',
+        'gnu.trove',
+        'com.fasterxml.jackson',
+        'com.mysql',
+        'com.zaxxer.hikari',
+    ].each { pkg -> relocate pkg, "${relocationRoot}.${pkg}" }
+
+    // Textes de la licence (LGPL 3, qui complete la GPL 3) livres avec le mod
+    from(file('COPYING'), file('COPYING.LESSER'))
+
+    mergeServiceFiles()
+    exclude 'module-info.class'
+    exclude 'META-INF/versions/*/module-info.class'
+    exclude 'META-INF/maven/**'
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'META-INF/proguard/**'
+    exclude 'META-INF/*.kotlin_module'
+}
+
+jar {
+    archiveClassifier = 'slim'
+}
+
+assemble.dependsOn shadowJar
+
+sourceSets {
+    verifier {
+        java.srcDirs = ['src/verifier/java', 'src/main/java']
+        java.include 'com/infinitecommunications/verifier/**',
+                'com/infinitecommunications/bridge/db/Database.java',
+                'com/infinitecommunications/bridge/data/Models.java',
+                'com/infinitecommunications/bridge/data/Repository.java'
+    }
+}
+
+configurations.verifierImplementation.extendsFrom configurations.shade
+dependencies {
+    verifierImplementation 'org.slf4j:slf4j-api:2.0.16'
+}
+
+tasks.register('verifierJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    archiveBaseName = 'infinite-communications-verifier'
+    archiveClassifier = ''
+    from sourceSets.verifier.output
+    from file('COPYING'), file('COPYING.LESSER')
+    configurations = [project.configurations.verifierRuntimeClasspath]
+    manifest.attributes 'Main-Class': 'com.infinitecommunications.verifier.Verifier'
+    mergeServiceFiles()
+    exclude 'module-info.class', 'META-INF/versions/*/module-info.class'
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

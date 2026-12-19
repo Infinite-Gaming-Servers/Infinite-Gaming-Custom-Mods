@@ -1,0 +1,39 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10' apply false
+    id 'com.gradleup.shadow' version '9.6.1' apply false
+}
+
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'net.fabricmc.fabric-loom-remap'
+
+    group = 'com.infinitecommunications'
+    base.archivesName = "infinite-communications-${name}-fabric-1.21.1"
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.fabricmc.net/' }
+    }
+
+    dependencies {
+        minecraft 'com.mojang:minecraft:1.21.1'
+        mappings loom.officialMojangMappings()
+        modImplementation 'net.fabricmc:fabric-loader:0.19.5'
+        modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.18+1.21.1'
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+
+    String configPackage = "com.infinitecommunications.${name}"
+    def generateConfig = tasks.register('generateConfig', Copy) {
+        from(rootProject.file('shared/ConfigSpec.java')) {
+            filter(org.apache.tools.ant.filters.ReplaceTokens, tokens: ['package': configPackage])
+        }
+        into(layout.buildDirectory.dir('generated/config'))
+    }
+    sourceSets.main.java.srcDir(generateConfig)
+    dependencies { compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3' }
+}
