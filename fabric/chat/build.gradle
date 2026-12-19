@@ -1,5 +1,5 @@
 apply plugin: 'com.gradleup.shadow'
-version = '0.9.9'
+version = '0.9.10'
 apply from: '../../neoforge/chat/branding/chat.gradle'
 
 dependencies {

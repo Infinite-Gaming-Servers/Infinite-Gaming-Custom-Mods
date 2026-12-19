@@ -12,6 +12,7 @@ public final class InfiniteCommunicationsChat implements ClientModInitializer {
     public void onInitializeClient() {
         ChatConfig.SPEC.load(FabricLoader.getInstance().getConfigDir()
                 .resolve("infinite-communications-chat-client.toml"));
+        ChatConfig.migrateTabVisibility();
         ClientNetwork.register();
         ClientEvents.register();
     }

@@ -54,6 +54,7 @@
   "infinite_communications_chat.configuration.tabs": "Tabs",
   "infinite_communications_chat.configuration.order": "Tab order",
   "infinite_communications_chat.configuration.hidden": "Hidden tabs",
+  "infinite_communications_chat.configuration.visibilityDefaultsApplied": "Tab visibility update applied",
   "infinite_communications_chat.configuration.systemInAll": "System messages in \"All\"",
   "infinite_communications_chat.configuration.rememberTab": "Reopen last tab",
   "infinite_communications_chat.configuration.lastTab": "Last tab",

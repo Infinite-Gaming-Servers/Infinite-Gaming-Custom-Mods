@@ -1,5 +1,6 @@
 package com.infinitecommunications.chat;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -11,6 +12,8 @@ public final class ChatConfig {
 
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TAB_ORDER;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> HIDDEN_TABS;
+    private static final List<String> DEFAULT_HIDDEN = List.of("global", "staff");
+    private static final ForgeConfigSpec.BooleanValue VISIBILITY_DEFAULTS_APPLIED;
     public static final ForgeConfigSpec.BooleanValue SYSTEM_IN_ALL;
     public static final ForgeConfigSpec.BooleanValue REMEMBER_TAB;
     public static final ForgeConfigSpec.ConfigValue<String> LAST_TAB;
@@ -57,7 +60,9 @@ public final class ChatConfig {
                 "tabs follow them.")
                 .defineListAllowEmpty("order", DEFAULT_ORDER, o -> o instanceof String s && DEFAULT_ORDER.contains(s));
         HIDDEN_TABS = b.comment("Built-in tabs to hide. The all tab is always available.")
-                .defineListAllowEmpty("hidden", List.of("global", "staff"), o -> o instanceof String s && DEFAULT_ORDER.contains(s));
+                .defineListAllowEmpty("hidden", DEFAULT_HIDDEN, o -> o instanceof String s && DEFAULT_ORDER.contains(s));
+        VISIBILITY_DEFAULTS_APPLIED = b.comment("Tracks the one-time Global and Staff update. Change tab visibility in Chat settings.")
+                .define("visibilityDefaultsApplied", false);
         SYSTEM_IN_ALL = b.comment("Include system messages, announcements, and command replies in the All tab.")
                 .define("systemInAll", true);
         REMEMBER_TAB = b.comment("Reopen the last selected tab after connecting.")
@@ -137,6 +142,17 @@ public final class ChatConfig {
         b.pop();
 
         SPEC = b.build();
+    }
+
+    // Older configs already contain a hidden list, so changing the default alone cannot update them.
+    static void migrateTabVisibility() {
+        if (VISIBILITY_DEFAULTS_APPLIED.get()) return;
+
+        var hidden = new LinkedHashSet<String>(HIDDEN_TABS.get());
+        hidden.addAll(DEFAULT_HIDDEN);
+        HIDDEN_TABS.set(List.copyOf(hidden));
+        VISIBILITY_DEFAULTS_APPLIED.set(true);
+        SPEC.save();
     }
 
     private ChatConfig() {

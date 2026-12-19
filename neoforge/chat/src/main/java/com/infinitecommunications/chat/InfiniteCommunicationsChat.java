@@ -13,6 +13,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
@@ -26,6 +27,9 @@ public final class InfiniteCommunicationsChat {
 
     public InfiniteCommunicationsChat(IEventBus modBus, ModContainer container) {
         migrateConfig(FMLPaths.CONFIGDIR.get(), "infinite_communications_chat-client.toml");
+        modBus.addListener((ModConfigEvent.Loading event) -> {
+            if (event.getConfig().getSpec() == ChatConfig.SPEC) ChatConfig.migrateTabVisibility();
+        });
         container.registerConfig(ModConfig.Type.CLIENT, ChatConfig.SPEC, CONFIG_FILE);
         // Reglages accessibles depuis le menu des mods.
         container.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) (mod, parent) -> new ChatSettingsScreen(parent));

@@ -8,6 +8,8 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
 @Mod(InfiniteCommunicationsChat.MOD_ID)
@@ -23,6 +25,9 @@ public final class InfiniteCommunicationsChat {
     private static final class ClientSetup {
         static void register() {
             ModLoadingContext context = ModLoadingContext.get();
+            FMLJavaModLoadingContext.get().getModEventBus().addListener((ModConfigEvent.Loading event) -> {
+                if (event.getConfig().getSpec() == ChatConfig.SPEC) ChatConfig.migrateTabVisibility();
+            });
             context.registerConfig(ModConfig.Type.CLIENT, ChatConfig.SPEC, "infinite-communications-chat-client.toml");
             context.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
                     () -> new ConfigScreenHandler.ConfigScreenFactory((game, parent) -> new ChatSettingsScreen(parent)));
