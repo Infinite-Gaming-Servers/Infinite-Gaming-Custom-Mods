@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.infinitecommunications'
-version = '0.9.7'
+version = '0.9.8'
 apply from: '../../neoforge/chat/branding/chat.gradle'
 def techRevolution = providers.gradleProperty('techRevolution').isPresent()
 if (techRevolution) apply from: rootProject.file('forge119.gradle')

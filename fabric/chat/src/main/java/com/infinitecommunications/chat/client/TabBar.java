@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.infinitecommunications.chat.InfiniteCommunicationsChat;
+import com.infinitecommunications.chat.mixin.EditBoxAccessor;
 import com.infinitecommunications.chat.net.ClientNetwork;
 import com.infinitecommunications.chat.tabs.ChatTab;
 import com.infinitecommunications.chat.tabs.TabState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -55,6 +57,49 @@ public final class TabBar {
         return (color & 0xFFFFFF) | alpha << 24;
     }
 
+    private static Component destination(boolean command) {
+        return command ? Component.literal("Command") : TabState.targetLabel();
+    }
+
+    private static boolean directServer() {
+        return TabState.active().kind() == ChatTab.Kind.CHANNEL && TabState.active().key().startsWith("@");
+    }
+
+    // Minecraft draws the input before the overlay. Measure the current tabs here
+    // so opening chat, resizing, and switching destinations never use stale bounds.
+    public static int composerWidth(EditBox input, int left, int right) {
+        if (!TabState.isEnabled()) return right - left;
+        Minecraft game = Minecraft.getInstance();
+        Font font = UiFont.get();
+        int buttons = 2; // Settings and emoji
+        if (!TabState.directServers().isEmpty()) buttons++;
+        if (ClientNetwork.supportsChannelsScreen()) buttons++;
+        if (TabState.hasPanel() && ClientNetwork.supportsPanel()) buttons++;
+
+        String value = input.getValue();
+        int targetWidth = font.width(destination(value.startsWith("/")));
+        int end = 3 + buttons * (GEAR_WIDTH + GAP)
+                + (directServer() ? targetWidth + 10 : PADDING + targetWidth + 3);
+        for (ChatTab tab : TabState.visibleTabs()) {
+            end += tabWidth(font, tab) + GAP;
+            if (end >= right) break;
+        }
+
+        EditBoxAccessor state = (EditBoxAccessor) input;
+        String suggestion = state.infinite_communications_chat$suggestion();
+        int text = game.font.width(value);
+        int extent = text + (suggestion == null ? 0 : game.font.width(suggestion));
+        int idle = Math.max(game.gui.getChat().getWidth() + 4, end - left);
+        int width = Math.min(right - left, Math.max(idle, extent + 16));
+        int inner = Math.max(1, width - 4);
+        if (input.getWidth() != inner) input.setWidth(inner);
+        // A paste can scroll the old, narrower field before this render.
+        if (text < inner && state.infinite_communications_chat$displayPos() != 0) {
+            state.infinite_communications_chat$setDisplayPos(0);
+        }
+        return width;
+    }
+
     /** @return l'abscisse ou s'arrete la barre d'onglets */
     public static int render(GuiGraphics graphics, int screenWidth, int screenHeight, int mouseX, int mouseY) {
         Font font = UiFont.get();
@@ -69,8 +114,8 @@ public final class TabBar {
         boolean command = Minecraft.getInstance().screen instanceof com.infinitecommunications.chat.mixin.ChatScreenAccessor chat
                 && chat.infinite_communications_chat$input() != null
                 && chat.infinite_communications_chat$input().getValue().startsWith("/");
-        Component target = command ? Component.literal("Command") : TabState.targetLabel();
-        boolean direct = TabState.active().kind() == ChatTab.Kind.CHANNEL && TabState.active().key().startsWith("@");
+        Component target = destination(command);
+        boolean direct = directServer();
         int scopeWidth = direct ? Math.min(font.width(target) + 10, Math.max(32, screenWidth / 3)) : 0;
         int limit = screenWidth - 4 - scopeWidth - (direct ? GAP : 0)
                 - (GEAR_WIDTH + GAP) * (serverPicker ? 5 : 4);
@@ -146,7 +191,7 @@ public final class TabBar {
         // Ou part ce que le joueur ecrit.
         int infoX = x + PADDING;
         if (direct) {
-            int scopeX = screenWidth - 3 - scopeWidth;
+            int scopeX = Math.min(x, screenWidth - 3 - scopeWidth);
             int tone = command ? theme.secondary : theme.tabColor(TabState.active().kind());
             Ui.surface(graphics, scopeX, top, scopeWidth, HEIGHT, theme.field, tone);
             String label = Ui.fit(font, target.getString(), scopeWidth - 10);

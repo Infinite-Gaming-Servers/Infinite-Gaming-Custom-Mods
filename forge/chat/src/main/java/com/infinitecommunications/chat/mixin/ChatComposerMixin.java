@@ -1,6 +1,7 @@
 package com.infinitecommunications.chat.mixin;
 
 import com.infinitecommunications.chat.client.ChatTheme;
+import com.infinitecommunications.chat.client.TabBar;
 import com.infinitecommunications.chat.client.Ui;
 import com.infinitecommunications.chat.tabs.TabState;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,6 +20,7 @@ abstract class ChatComposerMixin {
         boolean command = input.getValue().startsWith("/");
         int border = command ? theme.secondary : theme.tabColor(TabState.active().kind());
         input.setTextColor(theme.isLight() ? 0xFFF4F6FE : theme.strong);
-        Ui.surface(graphics, left, top - 1, right - left, bottom - top + 1, theme.isLight() ? 0xFF101625 : theme.field, border);
+        int width = TabBar.composerWidth(input, left, right);
+        Ui.surface(graphics, left, top - 1, width, bottom - top + 1, theme.isLight() ? 0xFF101625 : theme.field, border);
     }
 }
