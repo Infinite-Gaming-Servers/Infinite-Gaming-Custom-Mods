@@ -1,6 +1,6 @@
 apply plugin: 'com.gradleup.shadow'
 
-version = '1.6.7'
+version = '1.6.8'
 
 processResources {
     inputs.property('version', project.version)

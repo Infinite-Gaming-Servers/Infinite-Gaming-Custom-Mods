@@ -83,8 +83,8 @@ public final class LuckPermsHook {
 
     public record Rank(String prefix, String suffix) {
         public Rank {
-            prefix = prefix == null ? "" : prefix;
-            suffix = suffix == null ? "" : suffix;
+            prefix = prefix == null ? "" : Text.singleRank(prefix.strip());
+            suffix = suffix == null ? "" : Text.singleRank(suffix.strip());
         }
 
         public String plainPrefix() {
@@ -219,11 +219,16 @@ public final class LuckPermsHook {
         return render(template, rank, player, player, body);
     }
 
-    private static Component render(String template, Rank rank, String player, String display, Component body) {
+    static Component render(String template, Rank rank, String player, String display, Component body) {
         String marker = "\uE000";
         if (body != null && (!template.contains("{message}") || template.contains(marker) || template.indexOf("{message}") != template.lastIndexOf("{message}"))) {
             template = "{prefix}{player}{suffix} » {message}";
         }
+        // A nickname provider may return a display name already decorated by a scoreboard team.
+        // Reapply only the configured rank components so their colors and click targets survive.
+        display = Text.withoutRankEdges(display,
+                template.contains("{prefix}") ? rank.plainPrefix() : "",
+                template.contains("{suffix}") ? rank.plainSuffix() : "");
         String layout = template.replace("{prefix} ", "{prefix}").replace(" {suffix}", "{suffix}")
                 .replace("{prefix}", "<icprefix>").replace("{suffix}", "<icsuffix>")
                 .replace("{player}", "<icplayer>").replace("{name}", "<icplayer>")

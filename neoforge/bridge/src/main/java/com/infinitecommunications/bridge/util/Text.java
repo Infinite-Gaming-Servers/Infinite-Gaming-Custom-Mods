@@ -112,6 +112,28 @@ public final class Text {
         return false;
     }
 
+    // Stacked metadata can itself contain two copies of the same complete label.
+    public static String singleRank(String rank) {
+        int middle = rank.length() / 2;
+        if (middle > 0 && (rank.length() & 1) == 1 && rank.charAt(middle) == ' '
+                && rank.regionMatches(0, rank, middle + 1, middle)) {
+            return rank.substring(0, middle);
+        }
+        return rank;
+    }
+
+    /** Remove only decorations the selected format will supply, never text inside the nickname. */
+    public static String withoutRankEdges(String name, String prefix, String suffix) {
+        String label = name.strip();
+        while (hasRankEdge(label, prefix, true)) {
+            label = label.substring(prefix.length()).stripLeading();
+        }
+        while (hasRankEdge(label, suffix, false)) {
+            label = label.substring(0, label.length() - suffix.length()).stripTrailing();
+        }
+        return label.isEmpty() ? name : label;
+    }
+
     /** Match whole rank labels at the edges. A rank of "Mod" does not match "Modern". */
     public static boolean hasRankEdge(String name, String rank, boolean prefix) {
         if (rank.isEmpty() || name.length() <= rank.length()) return false;
