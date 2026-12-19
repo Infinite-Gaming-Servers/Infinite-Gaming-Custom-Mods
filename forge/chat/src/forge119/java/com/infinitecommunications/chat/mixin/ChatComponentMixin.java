@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.infinitecommunications.chat.ChatConfig;
+import com.infinitecommunications.chat.client.TabBar;
 import com.infinitecommunications.chat.client.ChatHeads;
 import com.infinitecommunications.chat.client.MessageMenu;
 import com.infinitecommunications.chat.tabs.ChatView;
@@ -202,6 +203,27 @@ public abstract class ChatComponentMixin implements ChatView {
             target = "Lnet/minecraft/client/gui/components/ChatComponent;fill(Lcom/mojang/blaze3d/vertex/PoseStack;IIIII)V", ordinal = 0), index = 5)
     private int infinite_communications_chat$historyColor(int original) {
         return com.infinitecommunications.chat.client.ChatTheme.current().historyBackground(original);
+    }
+
+    // Keep the rendered history, hover targets and delayed-message click area together.
+    @ModifyConstant(method = "render", constant = @Constant(doubleValue = 8.0))
+    private double infinite_communications_chat$historyTranslation(double y) {
+        return y - TabBar.lift();
+    }
+
+    @ModifyConstant(method = {"screenToChatY", "handleChatQueueClicked"}, constant = @Constant(doubleValue = 40.0))
+    private double infinite_communications_chat$hitTestBottom(double bottom) {
+        return bottom + TabBar.lift();
+    }
+
+    @Inject(method = "getHeight()I", at = @At("RETURN"), cancellable = true)
+    private void infinite_communications_chat$fitHistory(CallbackInfoReturnable<Integer> cir) {
+        int lift = TabBar.lift();
+        if (lift == 0) return;
+        int available = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight() - 40 - lift - 4;
+        double scale = ((ChatComponent) (Object) this).getScale();
+        int limit = Math.max(18, (int) (available / scale));
+        if (cir.getReturnValueI() > limit) cir.setReturnValue(limit);
     }
 
     @Override

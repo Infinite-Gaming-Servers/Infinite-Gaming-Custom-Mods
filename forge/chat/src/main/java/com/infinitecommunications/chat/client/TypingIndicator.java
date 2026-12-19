@@ -55,7 +55,7 @@ public final class TypingIndicator {
         String dots = ".".repeat(1 + (int) (System.currentTimeMillis() / 400 % 3));
         Component text = describe(names, dots);
         Font font = mc.font;
-        int y = graphics.guiHeight() - BOTTOM_OF_CHAT + PADDING;
+        int y = graphics.guiHeight() - BOTTOM_OF_CHAT - TabBar.lift() + PADDING;
         int width = font.width(text) + PADDING * 2;
         graphics.fill(0, y - 1, 2 + width, y + font.lineHeight, BACKGROUND);
         graphics.drawString(font, text, 2 + PADDING, y, TEXT, false);

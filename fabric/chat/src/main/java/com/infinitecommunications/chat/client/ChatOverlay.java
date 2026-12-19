@@ -63,7 +63,7 @@ public final class ChatOverlay {
             return;
         }
         int lineHeight = font.lineHeight + 2;
-        int chatTop = screenHeight - 40 - (int) Math.ceil(chat.getHeight() * scale);
+        int chatTop = screenHeight - 40 - TabBar.lift() - (int) Math.ceil(chat.getHeight() * scale);
         int lines = 0;
         for (Component pin : pins) {
             lines += font.split(pin, chatWidth - 10).size();

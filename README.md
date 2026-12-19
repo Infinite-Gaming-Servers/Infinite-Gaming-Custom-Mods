@@ -6,7 +6,7 @@ Minecraft communication tools for Infinite Gaming Servers, maintained by LastNah
 
 **Bridge 1.6.6** runs on the server. It handles cross-server chat, Discord integration, shared moderation, verification and announcements. Scheduled and manual announcements retain in-game formatting and send plain text to Discord.
 
-**Chat 0.9.8** runs on the client. It provides tabs, Rooms, a server selector, themes and staff tools. Choose a JAR for each side that matches the Minecraft version and loader.
+**Chat 0.9.9** runs on the client. It provides tabs, Rooms, a server selector, themes and staff tools. Choose a JAR for each side that matches the Minecraft version and loader.
 
 | Loader | Minecraft | Java | Source |
 | --- | --- | --- | --- |

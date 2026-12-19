@@ -3,6 +3,11 @@ package com.infinitecommunications.chat.mixin;
 import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.suggestion.Suggestions;
+import com.infinitecommunications.chat.client.TabBar;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import org.spongepowered.asm.mixin.Final;
@@ -18,6 +23,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(CommandSuggestions.class)
 public abstract class CommandSuggestionsMixin {
+
+    @Shadow @Final private Screen screen;
+
+    @ModifyConstant(method = "showSuggestions", constant = @Constant(intValue = 12))
+    private int infinite_communications_chat$suggestionBottom(int bottom) {
+        return screen instanceof ChatScreen ? bottom + TabBar.suggestionOffset() : bottom;
+    }
+
+    @ModifyConstant(method = "renderUsage", constant = @Constant(intValue = 14))
+    private int infinite_communications_chat$usageBottom(int bottom) {
+        return screen instanceof ChatScreen ? bottom + TabBar.suggestionOffset() : bottom;
+    }
 
     @Shadow
     @Final

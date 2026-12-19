@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -49,8 +50,29 @@ public final class TabBar {
     private TabBar() {
     }
 
+    // Reserve the left half of the hotbar, offhand slot and a small gap, in GUI units.
+    private static final int HOTBAR_MARGIN = 91 + 29 + 6;
+    private static final int MIN_DOCK_WIDTH = 320;
+    private static final int HUD_HEIGHT = 54;
+
+    private static int dockWidth(int screenWidth) {
+        int available = screenWidth / 2 - HOTBAR_MARGIN;
+        return available >= MIN_DOCK_WIDTH ? available : screenWidth;
+    }
+
+    public static int lift() {
+        Minecraft game = Minecraft.getInstance();
+        if (!TabState.isEnabled() || !(game.screen instanceof ChatScreen)) return 0;
+        int width = game.getWindow().getGuiScaledWidth();
+        return dockWidth(width) == width ? HUD_HEIGHT : 0;
+    }
+
+    public static int suggestionOffset() {
+        return TabState.isEnabled() ? lift() + OFFSET_FROM_BOTTOM - 10 : 0;
+    }
+
     public static int top(int screenHeight) {
-        return screenHeight - OFFSET_FROM_BOTTOM;
+        return screenHeight - lift() - OFFSET_FROM_BOTTOM;
     }
 
     private static int alpha(int color, int alpha) {
@@ -71,6 +93,7 @@ public final class TabBar {
         if (!TabState.isEnabled()) return right - left;
         Minecraft game = Minecraft.getInstance();
         Font font = UiFont.get();
+        right = Math.min(right, dockWidth(game.getWindow().getGuiScaledWidth()) - 2);
         int buttons = 2; // Settings and emoji
         if (!TabState.directServers().isEmpty()) buttons++;
         if (ClientNetwork.supportsChannelsScreen()) buttons++;
@@ -106,6 +129,7 @@ public final class TabBar {
         ChatTheme theme = ChatTheme.current();
         int idle = alpha(theme.rail, 0xE8);
         int hovered = alpha(theme.hover, 0xE0);
+        screenWidth = dockWidth(screenWidth);
         top = top(screenHeight);
         slots.clear();
         // Place gardee pour les boutons, dessines juste apres le dernier onglet : le coin droit de l'ecran

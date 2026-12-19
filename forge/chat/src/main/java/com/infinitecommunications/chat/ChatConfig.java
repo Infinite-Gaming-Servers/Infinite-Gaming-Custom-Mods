@@ -57,7 +57,7 @@ public final class ChatConfig {
                 "tabs follow them.")
                 .defineListAllowEmpty("order", DEFAULT_ORDER, o -> o instanceof String s && DEFAULT_ORDER.contains(s));
         HIDDEN_TABS = b.comment("Built-in tabs to hide. The all tab is always available.")
-                .defineListAllowEmpty("hidden", List.of(), o -> o instanceof String s && DEFAULT_ORDER.contains(s));
+                .defineListAllowEmpty("hidden", List.of("global", "staff"), o -> o instanceof String s && DEFAULT_ORDER.contains(s));
         SYSTEM_IN_ALL = b.comment("Include system messages, announcements, and command replies in the All tab.")
                 .define("systemInAll", true);
         REMEMBER_TAB = b.comment("Reopen the last selected tab after connecting.")
