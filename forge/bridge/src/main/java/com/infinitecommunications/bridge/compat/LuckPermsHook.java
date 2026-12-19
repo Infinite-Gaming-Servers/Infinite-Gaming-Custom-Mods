@@ -2,6 +2,7 @@ package com.infinitecommunications.bridge.compat;
 
 import com.infinitecommunications.bridge.platform.Platform;
 import com.infinitecommunications.bridge.config.BridgeConfig;
+import com.infinitecommunications.bridge.util.Text;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import java.util.UUID;
@@ -97,29 +98,12 @@ public final class LuckPermsHook {
             return plainPrefix().isEmpty() && plainSuffix().isEmpty();
         }
 
-        private static boolean hasEdge(String name, String rank, boolean prefix) {
-            if (!(prefix ? name.startsWith(rank) : name.endsWith(rank))) {
-                return false;
-            }
-            if (name.length() == rank.length()) {
-                return false;
-            }
-            int edge = prefix ? rank.length() - 1 : 0;
-            int adjacent = prefix ? rank.length() : name.length() - rank.length() - 1;
-            // A rank like "Mod" must still appear on a player named "Modern".
-            return !isUsernameChar(rank.charAt(edge)) || !isUsernameChar(name.charAt(adjacent));
-        }
-
-        private static boolean isUsernameChar(char c) {
-            return Character.isLetterOrDigit(c) || c == '_';
-        }
-
         public Component decorate(Component name) {
             String visible = plainRankText(name.getString());
             String left = plainPrefix();
             String right = plainSuffix();
-            boolean addPrefix = !left.isEmpty() && !hasEdge(visible, left, true);
-            boolean addSuffix = !right.isEmpty() && !hasEdge(visible, right, false);
+            boolean addPrefix = !left.isEmpty() && !Text.hasRankEdge(visible, left, true);
+            boolean addSuffix = !right.isEmpty() && !Text.hasRankEdge(visible, right, false);
             if (!addPrefix && !addSuffix) {
                 return name;
             }

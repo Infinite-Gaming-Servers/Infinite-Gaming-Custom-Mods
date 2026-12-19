@@ -4,7 +4,7 @@ license = "LGPL-3.0-only"
 
 [[mods]]
 modId = "infinite_communications_bridge"
-version = "1.6.6"
+version = "${mod_version}"
 displayName = "Infinite Communications Bridge"
 displayTest = "IGNORE_ALL_VERSION"
 description = "Connects Minecraft and Discord with shared chat, account linking, and synchronized moderation."

@@ -112,6 +112,15 @@ public final class Text {
         return false;
     }
 
+    /** Match whole rank labels at the edges. A rank of "Mod" does not match "Modern". */
+    public static boolean hasRankEdge(String name, String rank, boolean prefix) {
+        if (rank.isEmpty() || name.length() <= rank.length()) return false;
+        if (!(prefix ? name.startsWith(rank) : name.endsWith(rank))) return false;
+        int edge = prefix ? rank.length() - 1 : 0;
+        int adjacent = prefix ? rank.length() : name.length() - rank.length() - 1;
+        return !isNameChar(rank.charAt(edge)) || !isNameChar(name.charAt(adjacent));
+    }
+
     private static boolean isNameChar(char c) {
         return Character.isLetterOrDigit(c) || c == '_';
     }

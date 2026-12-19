@@ -5,12 +5,18 @@ plugins {
 }
 
 group = 'com.infinitecommunications'
-version = '1.6.6'
+version = '1.6.7'
 
 def techRevolution = providers.gradleProperty('techRevolution').isPresent()
 if (techRevolution) apply from: rootProject.file('forge119.gradle')
 base.archivesName = 'infinite-communications-bridge-forge-' + (techRevolution ? '1.19.2' : '1.20.1')
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+tasks.named('processResources') {
+    def modVersion = project.version.toString()
+    inputs.property('mod_version', modVersion)
+    filesMatching('META-INF/mods.toml') { expand(mod_version: modVersion) }
+}
 
 repositories {
     mavenCentral()

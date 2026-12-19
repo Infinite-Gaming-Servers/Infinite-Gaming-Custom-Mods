@@ -31,11 +31,12 @@ class ChatWebhookRelayTest {
         try {
             URI endpoint = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/relay");
             String avatar = "https://example.invalid/avatar/RealAccount";
-            var request = ChatWebhook.request(endpoint, avatar, "SilverComet", "Hello @everyone");
+            var author = new DiscordAuthor("⚙ Developer | ", "⚙ Developer | Zoë", "");
+            var request = ChatWebhook.request(endpoint, avatar, author.webhookName(), "Hello @everyone");
             var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
             var payload = JsonParser.parseString(body.get(3, TimeUnit.SECONDS)).getAsJsonObject();
             assertEquals(204, response.statusCode());
-            assertEquals("SilverComet", payload.get("username").getAsString());
+            assertEquals("⚙ Developer | Zoë", payload.get("username").getAsString());
             assertEquals(avatar, payload.get("avatar_url").getAsString());
             assertEquals("Hello @everyone", payload.get("content").getAsString());
             assertTrue(payload.getAsJsonObject("allowed_mentions").getAsJsonArray("parse").isEmpty());

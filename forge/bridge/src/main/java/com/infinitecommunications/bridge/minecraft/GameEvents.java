@@ -10,6 +10,7 @@ import com.infinitecommunications.bridge.Bridge;
 import com.infinitecommunications.bridge.compat.LuckPermsHook;
 import com.infinitecommunications.bridge.config.BridgeConfig;
 import com.infinitecommunications.bridge.discord.ChatWebhook;
+import com.infinitecommunications.bridge.discord.DiscordAuthor;
 import com.infinitecommunications.bridge.discord.DiscordLogs;
 import com.infinitecommunications.bridge.i18n.Lang;
 import com.infinitecommunications.bridge.permission.Permissions;
@@ -171,27 +172,14 @@ public final class GameEvents {
             return;
         }
 
-        String prefix = Text.forDiscord(rawPrefix);
-        String suffix = Text.forDiscord(rawSuffix);
         String nickname = com.infinitecommunications.bridge.chat.Nicknames.display(player);
-        String name = Text.forDiscord(nickname);
+        var author = new DiscordAuthor(rawPrefix, nickname, rawSuffix);
         String message = Text.forDiscord(Shares.forDiscord(raw, player));
-        if (ChatWebhook.isConfigured()) {
-            // Avec un webhook, le pseudo et la tete du joueur portent l'information : pas de mise en forme.
-            String display = (rawPrefix.isEmpty() ? "" : rawPrefix + " ") + nickname
-                    + (rawSuffix.isEmpty() ? "" : " " + rawSuffix);
-            if (ChatWebhook.send(player.getUUID(), player.getGameProfile().getName(), display, message)) {
-                return;
-            }
+        if (ChatWebhook.send(player.getUUID(), player.getGameProfile().getName(), author.webhookName(), message)) {
+            return;
         }
-        String serverName = BridgeConfig.SERVER_NAME.get();
-        String line = Text.fill(BridgeConfig.CHAT_DISCORD_FORMAT.get(),
-                "prefix", prefix.isBlank() ? "" : prefix.trim() + " ",
-                "name", name,
-                "suffix", suffix.isBlank() ? "" : " " + suffix,
-                "server", serverName.isBlank() ? "" : Text.forDiscord(serverName),
-                "message", message);
-        bridge.discord().sendChat(line);
+        bridge.discord().sendChat(author.botLine(BridgeConfig.CHAT_DISCORD_FORMAT.get(),
+                BridgeConfig.SERVER_NAME.get(), message));
     }
 
     private static final Set<String> MSG_COMMANDS = Set.of("msg", "tell", "w");
