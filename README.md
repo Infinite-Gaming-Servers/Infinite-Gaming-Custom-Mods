@@ -34,7 +34,7 @@ Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s c
 | Project | Availability | Minecraft targets |
 | :--- | :--- | :--- |
 | [Infinite Progression](#infinite-progression) | **CI build only.** [GitHub Actions](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) | Forge 1.20.1; Fabric and NeoForge 1.21.1 |
-| [Infinite Prism](#infinite-prism) | **Build from source.** [Build instructions](docs/Prism.md#build) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Infinite Prism](#infinite-prism) | **Test builds only.** [Build from source](docs/Prism.md#build) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
 
 ## Mod guides
 
@@ -75,11 +75,13 @@ Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s c
 
 ## Verification
 
+A passing build confirms packaging, not in-game behavior. The [separate-server release checklist](docs/RELEASE-VERIFICATION.md) covers the claim, rollback, and rank checks required before Prism or Progression is released.
+
 | Project | Evidence to check before installing |
 | :--- | :--- |
 | **Communications** | [Bridge 1.6.8 / Chat 0.9.10 release](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [SHA-256 manifest](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt) · [Release test scope and known limitations](Infinite-Communications/CHANGELOG.md#verification-for-bridge-168-with-chat-0910) |
 | **Progression** | [CI runs](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Dedicated-server and client test notes](InfiniteProgression/TESTING.md). Match the test notes to the build you’re installing. |
-| **Prism** | [Build workflow](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-prism.yml) · [Build and operator guide](docs/Prism.md). The loader targets do not by themselves establish claim-provider compatibility on a particular modpack. Preview before applying. |
+| **Prism** | [Test build results](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/runs/50666018445) · [Build and operator guide](docs/Prism.md). The loader targets do not by themselves establish claim-provider compatibility on a particular modpack. Preview before applying. |
 
 [Forge 1.20.1 ChatPlus integration](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chatplus-forge-1.20.1-1.0.2.jar) and the [standalone Discord verifier](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-verifier-1.6.2.jar) are optional separate downloads.
 
