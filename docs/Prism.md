@@ -102,4 +102,11 @@ The cleanup also keeps named entities and stacks, tamed and leashed mobs, mobs w
 
 ## Build
 
-From the [repository root](../README.md), run `gradlew.bat build` with Gradle running on Java 21 or newer and Java 17 and Java 21 toolchains available. Each production JAR is in `<Loader>/Infinite-Prism/<Minecraft version>/build/libs/`. The individual Gradle targets are `:forge119:build`, `:forge120:build`, `:fabric:build`, and `:neoforge:build`.
+From the repository root, enter [`Infinite-Prism/`](../Infinite-Prism/README.md) before running the wrapper. Use Java 21 or newer for Gradle with Java 17 and Java 21 toolchains available.
+
+| Windows PowerShell | Linux or macOS |
+| :--- | :--- |
+| `cd Infinite-Prism` | `cd Infinite-Prism` |
+| `.\gradlew.bat build` | `bash gradlew build` |
+
+Each production JAR is under `Infinite-Prism/<Loader>/Infinite-Prism/<Minecraft version>/build/libs/` relative to the repository root. The individual tasks are `:forge119:build`, `:forge120:build`, `:fabric:build`, and `:neoforge:build`.

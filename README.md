@@ -86,6 +86,12 @@ Records supported block changes, previews claim-aware rollbacks, and provides co
 
 ## Maintainers
 
-[Build entry points and repository map](docs/OPERATIONS.md#repository-map) · [LuckPerms and operator access](docs/OPERATIONS.md#luckperms-and-operator-access) · [Release checklist](docs/OPERATIONS.md#release-checklist)
+| Project | Source folder |
+| :--- | :--- |
+| **Communications** (Bridge and Chat) | [`Infinite-Communications/`](Infinite-Communications/) |
+| **Progression** | [`InfiniteProgression/`](InfiniteProgression/) |
+| **Prism** | [`Infinite-Prism/`](Infinite-Prism/) |
+
+[Build entry points](docs/OPERATIONS.md#repository-map) · [LuckPerms and operator access](docs/OPERATIONS.md#luckperms-and-operator-access) · [Release checklist](docs/OPERATIONS.md#release-checklist)
 
 Copyright © 2026 Infinite Gaming Servers for original work. Project-specific and third-party licenses still apply.

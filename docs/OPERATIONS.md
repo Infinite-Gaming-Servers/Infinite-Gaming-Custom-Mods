@@ -149,12 +149,12 @@ Check again after removing a grant. A parent group or direct assignment can stil
 | --- | --- |
 | Bridge and Chat | [Infinite-Communications](../Infinite-Communications/README.md#building) contains the NeoForge, Fabric and Forge wrappers, shared branding and optional integrations. |
 | Progression | [InfiniteProgression](../InfiniteProgression/README.md#build-and-verify) builds NeoForge from its project root and Forge and Fabric from subprojects. |
-| Prism | [Root Gradle project](../settings.gradle) with [Fabric](../Fabric/Infinite-Prism/1.21.1/), [NeoForge](../NeoForge/Infinite-Prism/1.21.1/), [Forge 1.19.2](../Forge/Infinite-Prism/1.19.2/), [Forge 1.20.1](../Forge/Infinite-Prism/1.20.1/) and [shared code](../shared/Infinite-Prism/). See [build tasks](Prism.md#build). |
+| Prism | [Infinite-Prism](../Infinite-Prism/README.md) owns its Gradle wrapper, all four loader targets and shared code. See [build commands](Prism.md#build). |
 
 <details>
 <summary><strong>Adding a new target or updating a release</strong></summary>
 
-Use the existing project wrapper for each mod. For new loader-first projects, place targets under `<Loader>/<Mod>/<Minecraft version>/`, cross-loader code under `shared/<Mod>/`, and loader-specific shared code under `<Loader>/<Mod>/shared/`.
+Group code by project first. Inside each project, keep loader targets, shared sources, build tools, and project-specific guides together. Use the wrapper documented for that project. Keep the repository-wide download index and operator reference in the root README and `docs/`.
 
 Update the compatibility table, commands, defaults and permission reference with the code. Keep server and client downloads separate. Include the loader, Minecraft version and mod version in each filename. Preserve project licenses and credits.
 
