@@ -29,11 +29,19 @@ final class LuckPermsRanks {
         }
         var defaults = api.getGroupManager().getGroup("default");
         if (defaults == null) return "Missing LuckPerms group default";
-        if (!table.defaultBaseline() && defaults.getNodes(NodeType.INHERITANCE).stream().noneMatch(node ->
-                node.getGroupName().equals(table.ranks().get(0).id()) && editable(node))) {
-            return "LuckPerms default group must inherit the baseline rank";
+        if (!table.defaultBaseline()) {
+            String baselineId = table.ranks().get(0).id();
+            var baseline = api.getGroupManager().getGroup(baselineId);
+            if (!inherits(defaults, baselineId) && !inherits(baseline, "default")) {
+                return "LuckPerms default and baseline rank " + baselineId + " must have a direct inheritance link";
+            }
         }
         return null;
+    }
+
+    static boolean inherits(net.luckperms.api.model.group.Group group, String parent) {
+        return group.getNodes(NodeType.INHERITANCE).stream()
+                .anyMatch(node -> node.getGroupName().equals(parent) && editable(node));
     }
 
     static String trackMismatch(RankTable table, List<String> actual) {
