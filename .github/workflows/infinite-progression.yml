@@ -39,6 +39,9 @@ jobs:
           cp build/distributions/SHA256SUMS "$RUNNER_TEMP/progression/"
           cd "$RUNNER_TEMP/progression"
           sha256sum --check SHA256SUMS
+      - name: Include Craft to Exile 2 profile
+        if: matrix.target == 'forge'
+        run: cp --parents profiles/cte2/ranks.json "$RUNNER_TEMP/progression/"
       - uses: actions/upload-artifact@v4
         with:
           name: Infinite-Progression-${{ matrix.target == '.' && 'neoforge' || matrix.target }}

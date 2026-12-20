@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.infinitegamingservers'
-version = '1.0.6'
+version = '1.0.7'
 base.archivesName = 'infinite-progression-forge-1.20.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="infinite_progression"
-version="1.0.6"
+version="1.0.7"
 displayName="Infinite Progression"
 displayTest="IGNORE_ALL_VERSION"
 authors="LastNahaj"
