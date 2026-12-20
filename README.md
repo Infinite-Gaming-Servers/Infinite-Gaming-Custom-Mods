@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="InfiniteProgression/resourcepack/assets/infinite_progression/textures/gui/branding/igs_emblem.png" width="92" alt="Infinite Gaming Servers">
+<a href="https://infinitegamingservers.com/"><img src="docs/assets/infinite-mark.png" width="144" alt="Infinite Gaming Servers"></a>
 
 # Infinite Gaming Custom Mods
 
