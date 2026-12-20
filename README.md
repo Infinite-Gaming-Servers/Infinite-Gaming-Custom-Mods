@@ -1,130 +1,187 @@
+<div align="center">
+
+<img src="InfiniteProgression/resourcepack/assets/infinite_progression/textures/gui/branding/igs_emblem.png" width="92" alt="Infinite Gaming Servers">
+
 # Infinite Gaming Custom Mods
 
-Minecraft projects maintained by LastNahaj for Infinite Gaming Servers.
+**Minecraft server and client tools for Infinite Gaming Servers**<br>
+Maintained by **LastNahaj**
 
-| Project | Install on | What it does | Start here |
-| --- | --- | --- | --- |
-| Infinite Communications Bridge 1.6.8 | Server | Network chat, Discord, verification, reports, moderation and announcements | [Server guide](Infinite-Communications/neoforge/bridge/README.md) |
-| Infinite Communications Chat 0.9.10 | Client | Conversation tabs, Rooms, themes and permission-based staff tools | [Player guide](Infinite-Communications/neoforge/chat/README.md) |
-| Infinite Progression | Server | Playtime-based LuckPerms promotions and network totals | [Progression guide](InfiniteProgression/README.md) |
-| Infinite Prism | Server | Block history, rollback and entity cleanup | [Prism guide](#infinite-prism) |
+[Bridge](#infinite-bridge) &nbsp;·&nbsp; [Chat](#infinite-chat) &nbsp;·&nbsp; [Progression](#infinite-progression) &nbsp;·&nbsp; [Prism](#infinite-prism)
 
-[Communications downloads](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [Installation and upgrades](Infinite-Communications/docs/Install.md) · [Changes and test coverage](Infinite-Communications/CHANGELOG.md) · [Build instructions](Infinite-Communications/README.md#building)
+[**Downloads**](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases) &nbsp; / &nbsp; [**Compatibility**](#compatibility) &nbsp; / &nbsp; [**LuckPerms**](#luckperms-and-operator-access) &nbsp; / &nbsp; [**Builds**](#repository-map)
 
-The root Gradle project builds Prism. Communications has separate wrappers under `Infinite-Communications/`. Use the module matching your loader. Each project retains its own licensing and credits.
+</div>
 
-| Loader | Mod | Minecraft |
-| --- | --- | --- |
-| [Forge](Forge/) | Infinite Prism | [1.19.2](Forge/Infinite-Prism/1.19.2/) and [1.20.1](Forge/Infinite-Prism/1.20.1/) |
-| [Fabric](Fabric/) | Infinite Prism | [1.21.1](Fabric/Infinite-Prism/1.21.1/) |
-| [NeoForge](NeoForge/) | Infinite Prism | [1.21.1](NeoForge/Infinite-Prism/1.21.1/) |
+## Choose a mod
 
-Add future targets under `<Loader>/<Mod>/<Minecraft version>/`. Code used across loaders belongs under `shared/<Mod>/`. Code used across versions of one loader belongs under `<Loader>/<Mod>/shared/`.
+| Mod | Install on | What it does | Guide |
+| :--- | :---: | :--- | :--- |
+| **[Infinite Bridge](#infinite-bridge)** | Server | Links Minecraft servers and Discord. Handles verification, network chat, reports and punishments. | [Server setup](Infinite-Communications/neoforge/bridge/README.md) |
+| **[Infinite Chat](#infinite-chat)** | Client | Adds conversation tabs, Rooms, themes, server selection and staff tools. | [Player controls](Infinite-Communications/neoforge/chat/README.md) |
+| **[Infinite Progression](#infinite-progression)** | Server | Tracks playtime and promotes players along a LuckPerms track. | [Rank setup](InfiniteProgression/INSTALLATION.md) |
+| **[Infinite Prism](#infinite-prism)** | Server | Records block changes, previews rollbacks and cleans up eligible items and mobs. | [Operator guide](docs/Prism.md) |
 
-## Infinite Prism
+> [!TIP]
+> **Setting up network chat?** [Download Bridge 1.6.8 and Chat 0.9.10](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10). The filenames use **Infinite Communications**. Put Bridge in each server’s `mods/` folder and Chat in each player’s client profile. Match the loader and Minecraft version on each side.
 
-Infinite Gaming Servers’ dedicated-server mod by LastNahaj. It combines player-attributed block auditing, claim-aware rollback, and configurable dropped-item and mob cleanup in one JAR per Minecraft version and loader.
+## Compatibility
 
-| Minecraft | Loader | Java |
-| --- | --- | --- |
-| 1.19.2 | Forge 43 | 17 |
-| 1.20.1 | Forge 47 | 17 |
-| 1.21.1 | NeoForge 21.1.250 or newer 21.1.x | 21 |
-| 1.21.1 | Fabric Loader 0.19.5 or newer, with Fabric API | 21 |
+| Loader | Minecraft | Java | Bridge | Chat | Progression | Prism |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| NeoForge | 1.21.1 | 21 | Yes | Yes | Yes | Yes |
+| Fabric | 1.21.1 | 21 | Yes | Yes | Yes | Yes |
+| Forge | 1.20.1 | 17 | Yes | Yes | Yes | Yes |
+| Forge | 1.19.2 | 17 | Yes | Yes | — | Yes |
 
-Install the matching JAR in the dedicated server’s `mods` directory. If ICL is currently installed, remove its JAR when switching cleanup over to avoid overlapping jobs. Configure Infinite Prism from its own generated properties file.
+These are the targets in this repository. A dash means there is no build target. Fabric installations need Fabric API. Check each project’s guide for loader versions and dependencies.
 
-## Prism
+## Infinite Bridge
 
-- `/prism claims` checks the command position for MineColonies, Open Parties and Claims (OPAC), Flan, or FTB Chunks. Optional providers are detected by the loader. Multiple providers can be reported at the same position.
-- `/prism lookup <radius> <minutes> [player]` shows up to 15 recent block changes in the current dimension. Radius is measured in blocks along all three axes around the command position. Results include the claim status at the time of the change. The maximum radius is 128 blocks and the maximum search window is seven days.
-- `/prism rollback preview <radius> <minutes> <player>` stages recent changes by the named player. `/prism rollback confirm` has a two-minute confirmation window and skips claims. Use `/prism rollback confirm-claimed` to include known claims explicitly. Both skip positions with unavailable claim status, unloaded chunks, block entities, and states that differ from the preview.
-- `/prism restore last` reverses the blocks changed by your latest rollback in this server session. `/prism restore last-claimed` also includes known claims. Restore checks current blocks and claims again.
+**Server setup** · [Installation](Infinite-Communications/docs/Install.md) · [Discord verification](Infinite-Communications/docs/Standalone-verifier.md) · [Change history](Infinite-Communications/CHANGELOG.md)
 
-### Command and permission reference
+1. Start once to generate `config/infinite-communications-bridge.toml`, then stop the server before editing. Back up existing configuration and data before upgrading.
+2. Give each server a unique `serverId`. For network chat, use the same MySQL database and table prefix, then enable `crossServer`. Keep credentials outside Git.
+3. Restart and check the database connection. Send a message in each direction with `/chat global`, then switch back with `/chat local`.
+4. For one Discord verification command across the network, run the standalone verifier once and set `verifyCommandEnabled = false` on each Bridge bot.
 
-| Command | Minecraft permission level | What it does |
-| --- | --- | --- |
-| `/prism claims` | 3 | Checks current claim protection at the command position in a loaded chunk. |
-| `/prism lookup <radius> <minutes> [player]` | 3 | Shows the newest matching changes first. Omit the player to search all actors. |
-| `/prism rollback preview <radius> <minutes> <player>` | 4 | Stages a candidate list for one player without editing the world. |
-| `/prism rollback confirm` | 4 | Applies your current preview outside claims. |
-| `/prism rollback confirm-claimed` | 4 | Applies your current preview and includes positions with known claims. |
-| `/prism restore last` | 4 | Reverses your latest rollback outside claims. |
-| `/prism restore last-claimed` | 4 | Reverses your latest rollback and includes positions with known claims. |
-| `/clearlag preview` | 4 | Counts eligible loaded entities. |
-| `/clearlag run` | 4 | Starts a cleanup using the active filters. |
-| `/clearlag cancel` | 4 | Stops the current job and resets the countdown. Entities already removed stay removed. |
-| `/clearlag status` | 4 | Shows the current job or the automatic cleanup schedule. |
-| `/clearlag reload` | 4 | Loads the properties file and resets the schedule. Invalid settings preserve the previous active configuration. |
+<details>
+<summary><strong>Player commands and Discord settings</strong></summary>
 
-### LuckPerms
-
-Install LuckPerms on the same Minecraft server to grant Prism commands to staff without OP. Prism reads the player's resolved LuckPerms permissions in their active context. An explicit denial overrides the Minecraft permission level. An unset node, an unavailable LuckPerms API, or a non-player command source uses the Minecraft level in the command table above. [LuckPerms developer API](https://luckperms.net/wiki/Developer-API-Usage)
-
-| LuckPerms node | Grants |
+| Action | How to use it |
 | --- | --- |
-| `infiniteprism.lookup` | `/prism lookup` |
-| `infiniteprism.claims` | `/prism claims` |
-| `infiniteprism.rollback` | `/prism rollback preview` and `/prism rollback confirm` |
-| `infiniteprism.rollback.claimed` | `/prism rollback confirm-claimed` when staff also have the base rollback permission |
-| `infiniteprism.restore` | `/prism restore last` |
-| `infiniteprism.restore.claimed` | `/prism restore last-claimed` when staff also have the base restore permission |
-| `infiniteprism.clearlag` | `/clearlag preview`, `run`, `cancel`, `status`, and `reload` |
+| Join Discord | Set `inviteUrl` on the server. Players run `/discord`. |
+| Link an account | Request a code with `/ic_verify` in Minecraft and redeem it with `/verify` in Discord. |
+| Show the local player count | Set `botPresenceScope` to `local` on the corresponding server. |
+| Change a display name | Use `/nickname Zoë`. FTB Essentials supplies the nickname when installed. Use the real username in commands. |
+| Message or report a player | Use `/msg Alex Hello` or `/report Alex <reason>`. Report availability depends on server settings. |
 
-For an existing LuckPerms group named `staff`, run these from the server console for read-only access.
+</details>
 
-```text
-lp group staff permission set infiniteprism.lookup true
-lp group staff permission set infiniteprism.claims true
-```
+## Infinite Chat
 
-For an existing `moderator` group, grant any of these independently as needed.
+**Client setup** · [Controls and settings](Infinite-Communications/neoforge/chat/README.md) · [ChatPlus integration](Infinite-Communications/forge/chatplus)
 
-```text
-lp group moderator permission set infiniteprism.rollback true
-lp group moderator permission set infiniteprism.restore true
-lp group moderator permission set infiniteprism.clearlag true
-```
+- Open Minecraft chat. Select a tab, or use **Ctrl+Tab** to cycle. Use the **…** menu to search conversations.
+- Choose the **globe** in classic chat or **Servers** in Rooms to talk to another server. Both servers can read that conversation. Choose **Private** for one player or **Team** for your FTB team.
+- Open **Settings → Themes** to customize the interface. **Settings → Tabs** restores Global and Staff, which start hidden. Bridge controls staff access.
+- Open **Shield** to review reports, check punishment history or manage announcements, depending on your [permissions](#luckperms-and-operator-access).
 
-Grant the claimed-area nodes only to roles authorized to edit claimed land. Avoid granting `infiniteprism.*` to read-only staff. If a newly granted command is absent from tab completion, reconnect to refresh the command tree.
+<details>
+<summary><strong>Rooms, ChatPlus and announcement formatting</strong></summary>
 
-### Example investigation
+Rooms keeps separate drafts and shows unread counts. For Forge 1.20.1 packs using ChatPlus 2.8.1 through 2.x, install the optional ChatPlus integration alongside Chat. ChatPlus keeps its standard screen and **Alt+R** opens Rooms.
 
-1. Stand near the affected blocks and run `/prism claims` to check current claims.
-2. Run `/prism lookup 25 60 Alex` to inspect Alex’s last hour of block changes within 25 blocks along each axis. From the console, target a location with `execute in minecraft:overworld positioned 120 64 -40 run prism lookup 25 60 Alex`.
-3. Run `/prism rollback preview 25 60 Alex` and review the candidate count. Preview stages up to 4,096 candidate positions. Narrow the radius or time window for larger incidents.
-4. Run `/prism rollback confirm` from the same dimension within two minutes. Use the claimed variant only when the affected claims are intentionally part of the operation. An unavailable claim provider still blocks edits at that position.
-5. Run `/prism restore last` during the same server session if you need to reverse the rollback. Restore only applies where the current block still matches the rolled-back state.
+The announcement editor previews MiniMessage gradients. Discord receives plain text. Some players without Chat have reported raw formatting codes. [Check the known limitation](Infinite-Communications/CHANGELOG.md#known-limitation) before scheduling a formatted announcement.
 
-Lookup and preview accept a radius from 1 to 128 and a window from 1 to 10,080 minutes. Prism checks recorded state transitions and skips edits that would overwrite later changes by another actor. Confirm and restore also skip unloaded chunks and block entities. Their completion messages show changed and skipped counts.
-
-Audit records are written asynchronously as daily JSONL files under `<world>/infinite-prism/journal/`. Entries include UTC time, player name and UUID, action, dimension, coordinates, before and after block states, and claim status. Preserve this directory with the world backups. Journal files are retained until an administrator archives them.
-
-The audit covers immediate block state changes caused by player break and interaction handlers. Container contents, inventories, chat, mob actions, console edits, scheduled effects, and historical Paper Prism databases are outside this release’s audit and rollback coverage. This is a native implementation inspired by [Prism](https://github.com/prism/prism).
-
-Cobbleverse uses the Flan adapter. Tensura servers use the adapter for their installed claim provider. Tensura: Sovereign Rebirth documents FTB Chunks and MineColonies. The Tensura OPAC compatibility mod uses Open Parties and Claims. [Cobbleverse claims](https://lastnahaj.github.io/Cobbleverse-Wiki/getting-started/claims/) · [Tensura mod manifest](https://github.com/lastnahaj/Tensura-Sovereign-Rebirth/blob/main/docs/mod-manifest.md) · [Tensura OPAC compatibility](https://modrinth.com/mod/tensura-compat-open-parties-and-claims)
-
-## ClearLag
-
-All commands require permission level 4.
-
-- `/clearlag preview` counts eligible dropped stacks, item units, and mobs.
-- `/clearlag run` starts a five-second countdown before cleaning loaded areas. Scheduled cleanup also announces 5, 4, 3, 2, and 1 seconds in chat, in addition to the configured early warning. `/clearlag cancel` cancels a countdown or stops a running job and resets the automatic timer.
-- `/clearlag status` shows the running job or next scheduled cleanup. `/clearlag reload` validates and reloads `config/infinite-prism-clearlag.properties`.
-
-Automatic cleanup and mob removal are off by default. Set `automatic=true` for a repeating schedule and `clearMobs=true` to allow mob cleanup. Configure `mobTypes` as an allowlist. Use `excludedMobTypes`, `excludedItemTypes`, and `excludedDimensions` to keep selected entries. Lists accept comma-separated registry IDs and patterns such as `tensura:*`. Exclusions take precedence.
-
-ClearLag keeps NeoPlushies, plushie gacha drops, and Cobblemon items by default. It also keeps drops with custom names, data, models, or profiles, including collectibles carried by a vanilla item ID. Leave `clearCustomItemDrops=false` for this protection. The Forge 1.19.2 and 1.20.1 builds keep stacks with item NBT by default.
-
-Pokémon cleanup is separately disabled. To opt in, set `clearWildPokemon=true` and include `cobblemon:pokemon` in `mobTypes`. ClearLag checks that a Pokémon is wild, idle, and untethered before clearing it. When NeoPlushies is installed, keep `allowPokemonCleanupWithNeoPlushies=false` to protect placed plushies that use Pokémon entities. Opting into that setting also allows eligible decorative Pokémon to be cleared.
-
-The cleanup also keeps named entities and stacks, tamed and leashed mobs, mobs with persistence requirements, riders and mounts, vanilla bosses, items still on pickup delay, and items with an infinite despawn timer. The default minimum age for dropped items and time loaded for mobs are each 120 seconds.
-
-## Build
-
-Run `gradlew.bat build` with Gradle running on Java 21 or newer and Java 17 and Java 21 toolchains available. Each production JAR is in `<Loader>/Infinite-Prism/<Minecraft version>/build/libs/`. The individual Gradle targets are `:forge119:build`, `:forge120:build`, `:fabric:build`, and `:neoforge:build`.
+</details>
 
 ## Infinite Progression
 
-Server-side playtime ranks, shared network totals, and an optional in-game guide. See the [Infinite Progression README](InfiniteProgression/README.md) for supported loaders, installation, commands, and changes.
+[**Progression builds**](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Track and network configuration](InfiniteProgression/INSTALLATION.md) · [Commands and changes](InfiniteProgression/README.md) · [Testing](InfiniteProgression/TESTING.md)
+
+Open a successful workflow run and download the artifact for your loader. Extract the archive and install the server JAR alongside LuckPerms. Set the rank order and thresholds under `config/infinite_progression/`. For shared playtime, configure `network.json` with a stable source ID for each backend. The optional resource pack styles the book guide.
+
+| Who | First steps |
+| --- | --- |
+| Player | Use `/rank` for progress, `/ranks` for milestones and `/progression benefits` for supported claim limits. If an alias conflicts, use `/progression rank` or `/progression ranks`. |
+| Operator | Keep `dryRun` enabled. Run `/infiniteprogression validate`, then `/infiniteprogression inspect Alex` with Alex online. Confirm the expected group before setting `dryRun` to `false` and running `/infiniteprogression reload`. |
+
+## Infinite Prism
+
+[**Build Prism**](docs/Prism.md#build) · [All commands, safety checks and cleanup filters](docs/Prism.md)
+
+Install Prism on the dedicated server. If replacing ICL, remove its JAR to avoid overlapping cleanup jobs. Automatic cleanup and mob removal start disabled. Configure `config/infinite-prism-clearlag.properties`.
+
+| Task | Start here | Effect |
+| --- | --- | --- |
+| Check claims | `/prism claims` | Checks protection at your current position. |
+| Investigate damage | `/prism lookup 25 60 Alex` | Shows Alex’s recent block changes within 25 blocks along each axis over the last hour. |
+| Plan a rollback | `/prism rollback preview 25 60 Alex` | Stages candidates for two minutes without editing blocks. |
+| Check cleanup | `/clearlag preview` | Counts eligible loaded entities without removing them. |
+
+> [!WARNING]
+> Review the [rollback and cleanup guide](docs/Prism.md#example-investigation) before confirming changes. Ordinary rollback skips claims. Cancelling cleanup cannot recover removed entities.
+
+## LuckPerms and operator access
+
+| Mod | What to grant |
+| --- | --- |
+| **Bridge** | Assign the individual nodes below to existing LuckPerms groups. Ordinary chat and verification need no staff node. |
+| **Chat** | Uses Bridge’s server checks. There are no separate client nodes. Revealing a tab grants no privileges. |
+| **Progression** | LuckPerms supplies tracks and groups. Player commands need no extra node. `/infiniteprogression` administration requires Minecraft level **3**. |
+| **Prism** | [Native LuckPerms nodes](docs/Prism.md#luckperms) for lookup, claims, rollback, restore, claimed-area edits and ClearLag. Minecraft levels 3 and 4 are the fallback. |
+
+### Bridge permissions
+
+When using Bridge’s built-in defaults, staff actions require Minecraft level **2**, administration requires **3**, and verification bypass defaults to **off**. A configured permission provider can override player defaults.
+
+| Staff action | Full LuckPerms node |
+| :--- | :--- |
+| Staff channel and `/sc` | `infinite_communications_bridge.chat.staff` |
+| Review and handle reports when enabled | `infinite_communications_bridge.chat.reports` |
+| Punishment history and `/ic_history` | `infinite_communications_bridge.command.history` |
+| Warn with `/ic_warn` | `infinite_communications_bridge.command.warn` |
+| `/ic_mute`, `/ic_tempmute`, `/ic_unmute` | `infinite_communications_bridge.command.mute` |
+| `/ic_ban`, `/ic_tempban`, `/ic_unban` | `infinite_communications_bridge.command.ban` |
+| Slow mode, lock, unlock, pins and chat rule exemption | `infinite_communications_bridge.chat.moderate` |
+| Manage announcements | `infinite_communications_bridge.chat.announcements` |
+| Manage word filters | `infinite_communications_bridge.chat.filter` |
+| Manage channels | `infinite_communications_bridge.chat.channels.manage` |
+| Create and end polls | `infinite_communications_bridge.chat.polls` |
+| Mention everyone | `infinite_communications_bridge.chat.mention.everyone` |
+| Unlink accounts with `/ic_unlink` | `infinite_communications_bridge.command.unlink` |
+| `/ic_bridge` administration and `/ic_trigger` settings | `infinite_communications_bridge.command.admin` |
+| Exempt a player from Discord verification | `infinite_communications_bridge.verification.bypass` |
+
+> [!IMPORTANT]
+> Report access alone cannot mute or ban. Grant the corresponding action separately. Keep verification bypass restricted. Minecraft operator levels affect other commands across the server.
+
+<details>
+<summary><strong>Copyable LuckPerms examples for an existing moderator group</strong></summary>
+
+Replace `moderator` and `Alex` with your group and test account. Run each line separately in game as an authorized LuckPerms administrator. Omit the leading slash in the server console.
+
+**Review reports and history**
+
+```text
+/lp group moderator permission set infinite_communications_bridge.chat.staff true
+/lp group moderator permission set infinite_communications_bridge.chat.reports true
+/lp group moderator permission set infinite_communications_bridge.command.history true
+```
+
+**Allow muting and unmuting if the role requires it**
+
+```text
+/lp group moderator permission set infinite_communications_bridge.command.mute true
+```
+
+**Verify the effective permission, then remove the group grant if needed**
+
+```text
+/lp user Alex permission check infinite_communications_bridge.command.mute
+/lp group moderator permission unset infinite_communications_bridge.command.mute
+```
+
+Check again after removing a grant. A parent group or direct assignment can still provide access. Test with a non-operator in the intended server context.
+
+</details>
+
+## Repository map
+
+| Project | Source and build entry point |
+| --- | --- |
+| Bridge and Chat | [Infinite-Communications](Infinite-Communications/README.md#building) contains the NeoForge, Fabric and Forge wrappers, shared branding and optional integrations. |
+| Progression | [InfiniteProgression](InfiniteProgression/README.md#build-and-verify) builds NeoForge from its project root and Forge and Fabric from subprojects. |
+| Prism | [Root Gradle project](settings.gradle) with [Fabric](Fabric/Infinite-Prism/1.21.1/), [NeoForge](NeoForge/Infinite-Prism/1.21.1/), [Forge 1.19.2](Forge/Infinite-Prism/1.19.2/), [Forge 1.20.1](Forge/Infinite-Prism/1.20.1/) and [shared code](shared/Infinite-Prism/). See [build tasks](docs/Prism.md#build). |
+
+<details>
+<summary><strong>Adding a new target or updating a release</strong></summary>
+
+Use the existing project wrapper for each mod. For new loader-first projects, place targets under `<Loader>/<Mod>/<Minecraft version>/`, cross-loader code under `shared/<Mod>/`, and loader-specific shared code under `<Loader>/<Mod>/shared/`.
+
+Update the compatibility table, commands, defaults and permission reference with the code. Keep server and client downloads separate. Include the loader, Minecraft version and mod version in each filename. Preserve project licenses and credits.
+
+</details>
+
+<p align="center"><a href="#infinite-gaming-custom-mods">Back to top</a></p>
