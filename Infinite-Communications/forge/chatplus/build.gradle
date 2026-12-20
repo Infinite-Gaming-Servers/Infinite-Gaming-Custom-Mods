@@ -1,0 +1,20 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.147'
+}
+
+group = 'com.infinitecommunications'
+version = '1.0.2'
+base.archivesName = 'infinite-communications-chatplus-forge-1.20.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+legacyForge {
+    enable {
+        forgeVersion = '1.20.1-47.4.23'
+        disableRecompilation = true
+    }
+}
+
+dependencies {
+    compileOnly project(':chat').sourceSets.main.output
+}

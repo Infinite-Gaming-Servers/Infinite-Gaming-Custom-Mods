@@ -1,0 +1,36 @@
+apply plugin: 'com.gradleup.shadow'
+version = '0.9.10'
+apply from: '../../neoforge/chat/branding/chat.gradle'
+
+dependencies {
+    implementation 'com.electronwill.night-config:toml:3.8.3'
+    include 'com.electronwill.night-config:toml:3.8.3'
+    include 'com.electronwill.night-config:core:3.8.3'
+}
+
+jar { from('LICENSE') }
+
+// Isolate the preview parser from Adventure versions provided by other mods.
+configurations { previewParser }
+dependencies {
+    previewParser 'net.kyori:adventure-text-minimessage:4.17.0'
+    previewParser('net.kyori:adventure-text-serializer-gson:4.17.0') {
+        exclude group: 'com.google.code.gson'
+    }
+}
+def previewLibrary = tasks.register('previewLibrary', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    archiveClassifier = 'preview'
+    destinationDirectory = layout.buildDirectory.dir('preview')
+    configurations = [project.configurations.previewParser]
+    relocate 'net.kyori', 'icchat.internal.kyori'
+    relocate 'org.jetbrains.annotations', 'icchat.internal.annotations'
+    relocate 'org.intellij', 'icchat.internal.intellij'
+    exclude 'module-info.class', 'META-INF/versions/**', 'META-INF/MANIFEST.MF'
+    mergeServiceFiles()
+}
+def parserJar = previewLibrary.flatMap { it.archiveFile }
+dependencies { implementation files(parserJar) }
+jar { from(parserJar.map { zipTree(it) }) { exclude 'META-INF/MANIFEST.MF' } }
+
+// Only the isolated parser needs relocation. Keep the loader's normal production JAR.
+tasks.named('shadowJar') { enabled = false }

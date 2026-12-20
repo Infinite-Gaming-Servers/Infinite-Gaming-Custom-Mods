@@ -1,0 +1,107 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.147'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+group = 'com.infinitecommunications'
+version = '1.6.8'
+
+def techRevolution = providers.gradleProperty('techRevolution').isPresent()
+if (techRevolution) apply from: rootProject.file('forge119.gradle')
+base.archivesName = 'infinite-communications-bridge-forge-' + (techRevolution ? '1.19.2' : '1.20.1')
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+tasks.named('processResources') {
+    def modVersion = project.version.toString()
+    inputs.property('mod_version', modVersion)
+    filesMatching('META-INF/mods.toml') { expand(mod_version: modVersion) }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+legacyForge {
+    enable {
+        forgeVersion = techRevolution ? '1.19.2-43.5.2' : '1.20.1-47.4.23'
+        disableRecompilation = true
+    }
+    mods {
+        infinite_communications_bridge { sourceSet sourceSets.main }
+    }
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+}
+
+configurations {
+    shade
+    implementation.extendsFrom shade
+    additionalRuntimeClasspath.extendsFrom shade
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
+    jarJar('io.github.llamalad7:mixinextras-forge:0.5.3')
+    shade('net.dv8tion:JDA:6.6.0') {
+        exclude module: 'opus-java'
+        exclude module: 'tink'
+        exclude group: 'org.slf4j'
+        exclude group: 'com.google.code.findbugs'
+    }
+    shade('com.mysql:mysql-connector-j:9.4.0') {
+        exclude group: 'com.google.protobuf'
+    }
+    shade('com.zaxxer:HikariCP:6.3.3') {
+        exclude group: 'org.slf4j'
+    }
+    shade 'net.kyori:adventure-text-minimessage:4.17.0'
+    shade('net.kyori:adventure-text-serializer-gson:4.17.0') {
+        exclude group: 'com.google.code.gson'
+    }
+    compileOnly 'net.luckperms:api:5.4'
+}
+
+mixin {
+    add sourceSets.main, 'infinite_communications_bridge.refmap.json'
+    config 'infinite_communications_bridge.mixins.json'
+}
+
+jar {
+    archiveClassifier = 'slim'
+    manifest.attributes('MixinConfigs': 'infinite_communications_bridge.mixins.json')
+}
+
+shadowJar {
+    archiveClassifier = ''
+    dependsOn tasks.named('jarJar')
+    from(layout.buildDirectory.dir('generated/jarJar'))
+    from(layout.buildDirectory.file('mixin/infinite_communications_bridge.refmap.json'))
+    manifest.attributes('MixinConfigs': 'infinite_communications_bridge.mixins.json')
+    configurations = [project.configurations.shade]
+    [
+        'net.kyori', 'net.dv8tion', 'com.neovisionaries', 'okhttp3', 'okio', 'kotlin',
+        'org.intellij', 'org.jetbrains.annotations', 'org.apache.commons.collections4',
+        'gnu.trove', 'com.fasterxml.jackson', 'com.mysql', 'com.zaxxer.hikari'
+    ].each { pkg -> relocate pkg, "com.infinitecommunications.bridge.shadow.${pkg}" }
+    from(file('COPYING'), file('COPYING.LESSER'))
+    mergeServiceFiles()
+    exclude 'module-info.class', 'META-INF/versions/*/module-info.class'
+    exclude 'META-INF/maven/**', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'META-INF/proguard/**', 'META-INF/*.kotlin_module'
+}
+
+obfuscation {
+    reobfuscate(tasks.named('shadowJar'), sourceSets.main)
+}
+
+tasks.named('assemble') { dependsOn tasks.named('reobfShadowJar') }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

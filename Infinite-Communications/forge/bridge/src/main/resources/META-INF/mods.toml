@@ -1,0 +1,24 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "infinite_communications_bridge"
+version = "${mod_version}"
+displayName = "Infinite Communications Bridge"
+displayTest = "IGNORE_ALL_VERSION"
+description = "Connects Minecraft and Discord with shared chat, account linking, and synchronized moderation."
+
+[[dependencies.infinite_communications_bridge]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.infinite_communications_bridge]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "SERVER"

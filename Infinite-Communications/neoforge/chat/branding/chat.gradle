@@ -1,0 +1,17 @@
+ext.chatBrand = [
+    mod_name: 'Infinite Communications Chat',
+    mod_authors: 'LastNahaj',
+    mod_description: 'A configurable chat interface with conversation tabs, message history, mentions, reactions, and network communication rooms.',
+    mod_license: 'All Rights Reserved',
+    mod_icon: 'infinite-chat.png'
+]
+def icon = new File(buildscript.sourceFile.parentFile, chatBrand.mod_icon)
+tasks.named('processResources') {
+    from(icon)
+    inputs.file(icon)
+    inputs.properties(chatBrand)
+    inputs.property('chatVersion', project.version.toString())
+    filesMatching(['fabric.mod.json', 'META-INF/mods.toml']) {
+        expand(chatBrand + [mod_version: project.version.toString()])
+    }
+}

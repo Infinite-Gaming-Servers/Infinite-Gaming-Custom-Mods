@@ -1,0 +1,75 @@
+// Keep the default Forge 1.20.1 outputs separate from TechRevolution.
+layout.buildDirectory.set(file('build119'))
+tasks.named('processResources') {
+    inputs.file(rootProject.file('forge119.gradle'))
+    // 1.19.2 lacks the reference provider. Use its bundled Unicode glyph pages.
+    filesMatching('assets/infinite_communications_chat/font/ui*.json') {
+        filter { it.replace('"type": "reference"', '"type": "legacy_unicode"')
+                .replace('"id": "minecraft:default"', '"sizes": "minecraft:font/glyph_sizes.bin", "template": "minecraft:font/unicode_page_%s.png"') }
+    }
+    filesMatching('META-INF/mods.toml') {
+        filter { it.replace('[47,)', '[43,44)').replace('[1.20.1,1.20.2)', '[1.19.2,1.19.3)') }
+    }
+    filesMatching('infinite_communications_bridge.mixins.json') {
+        filter { it.replace('"ServerPlayerChatMixin"', '"SubmittedChatMixin", "OutgoingAccessor", "UntrackedAccessor", "ServerPlayerChatMixin"') }
+    }
+    filesMatching('pack.mcmeta') { filter { it.replace('"pack_format":15', '"pack_format":9') } }
+}
+
+// Share the Forge implementation and override only version-specific classes.
+// The GUI renderer used a PoseStack directly until Minecraft 1.20.
+def overrides = file('src/forge119/java')
+def prepare119 = tasks.register('prepare119', Sync) {
+    inputs.file(rootProject.file('forge119.gradle'))
+    from('src/main/java') {
+        exclude { !it.directory && new File(overrides, it.path).isFile() }
+        filter { String line ->
+            // 1.19.2 has no post-login key negotiation. Do not offer an ineffective toggle.
+            if (line.contains('ChatConfig.UNSIGNED_CHAT') || line.contains('BooleanValue UNSIGNED_CHAT')
+                    || line.contains('UNSIGNED_CHAT = b.comment') || line.contains('.define("unsignedChat",')) return null
+            line.replace('net.minecraft.client.gui.GuiGraphics', 'com.mojang.blaze3d.vertex.PoseStack')
+                .replace('getGuiGraphics()', 'getPoseStack()')
+                .replace('GuiGraphics ', 'PoseStack ')
+                .replace('graphics.pose()', 'graphics')
+                .replace('g.pose()', 'g')
+                .replace('graphics.drawString(font, Emojis.glyph(', 'graphics.drawString(Minecraft.getInstance().font, Emojis.glyph(')
+                .replace('graphics.drawManaged(draw)', 'draw.run()')
+                .replace('graphics.setColor(', 'com.mojang.blaze3d.systems.RenderSystem.setShaderColor(')
+                .replace('graphics.guiHeight()', 'net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight()')
+                .replace('graphics.guiWidth()', 'net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledWidth()')
+                .replace('net.minecraft.core.registries.Registries', 'net.minecraft.core.Registry')
+                .replace('Registries.CHAT_TYPE', 'Registry.CHAT_TYPE_REGISTRY')
+                .replace('PlayerFaceRenderer.draw(', 'LegacyGui.face(')
+                .replace('event.getPoseStack().renderTooltip(Minecraft.getInstance().font,', 'screen.renderTooltip(event.getPoseStack(),')
+                .replaceAll(/\.defineListAllowEmpty\("([a-zA-Z]+)",/, '.defineListAllowEmpty(List.of("$1"), () ->')
+                .replace('.sendSuccess(() -> ', '.sendSuccess(')
+                .replace('sendSuccess(invite::get,', 'sendSuccess(invite.get(),')
+                .replace('.level().dimension()', '.level.dimension()')
+                .replace('player.connection.getRemoteAddress()', 'player.connection.connection.getRemoteAddress()')
+                .replace('Component.translatableWithFallback(translation.getKey(), translation.getFallback(), arguments)', 'Component.translatable(translation.getKey(), arguments)')
+                .replace('event.getSender() == null', 'event.getPlayerChatMessage() == null')
+                .replace('event.getSender()', 'event.getPlayerChatMessage().signedHeader().sender()')
+                .replace('connection.sendCommand(', 'LegacyGui.command(')
+                .replace('mc.getConnection().sendCommand(', 'LegacyGui.command(')
+                .replace('connection.sendChat(', 'LegacyGui.chat(')
+                .replace('ServerChatEvent event)', 'ServerChatEvent.Submitted event)')
+                .replace('if (Shares.hasToken(event.getRawText()))', 'if (event.canChangeMessage() && Shares.hasToken(event.getRawText()))')
+                .replace('old.signature()', 'old.headerSignature()')
+                .replace('ServerAddress.parseString(server.address()), data, false)', 'ServerAddress.parseString(server.address()), data)')
+                .replace('RenderType.textBackground()', 'RenderType.text(new net.minecraft.resources.ResourceLocation("textures/block/white_concrete.png"))')
+                .replace(').uv2(light).endVertex()', ').uv(0.5F, 0.5F).uv2(light).endVertex()')
+                .replace('searchBox = new EditBox(', 'searchBox = new FlatEditBox(')
+                .replaceAll(/\bEditBox (newName|players|searchBox|word|message|minutes|term|box = FlatEditBox|search = FlatEditBox|input\(String label)/, 'FlatEditBox $1')
+                .replaceAll(/\bButton (slow|text) = FlatButton/, 'FlatButton $1 = FlatButton')
+                .replace('b.getX()', 'b.x').replace('b.getY()', 'b.y')
+                .replace('org.joml.Matrix4f', 'com.mojang.math.Matrix4f')
+                .replace('net.minecraft.client.gui.components.Tooltip', 'com.infinitecommunications.chat.client.Tooltip')
+                .replaceAll(/\b(graphics|g)\.(drawString|fill|blit|enableScissor|disableScissor)\(/, 'LegacyGui.$2($1, ')
+                .replace('LegacyGui.disableScissor(graphics, )', 'LegacyGui.disableScissor()')
+        }
+    }
+    from(overrides)
+    filteringCharset = 'UTF-8'
+    into(layout.buildDirectory.dir('generated/sources/forge119'))
+}
+sourceSets.main.java.setSrcDirs([prepare119])

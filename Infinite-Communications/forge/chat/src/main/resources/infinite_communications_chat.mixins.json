@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.infinitecommunications.chat.mixin",
+  "plugin": "com.infinitecommunications.chat.mixin.ChatMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "infinite_communications_chat.refmap.json",
+  "client": [
+    "ChatComponentMixin",
+    "ChatHeadRenderMixin",
+    "ChatScreenAccessor",
+    "EditBoxAccessor",
+    "FontAccessor",
+    "ForgeLoginConnectionMixin",
+    "ChatScreenMixin",
+    "ChatComposerMixin",
+    "ClientPacketListenerMixin",
+    "ClientSuggestionProviderMixin",
+    "CommandSuggestionsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
