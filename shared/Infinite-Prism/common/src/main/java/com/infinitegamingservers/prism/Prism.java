@@ -15,10 +15,12 @@ public final class Prism {
     private static Prism instance;
     final MinecraftServer server;
     final PrismAudit audit;
+    final boolean luckPermsLoaded;
     private final ClearLag cleanup;
 
     private Prism(MinecraftServer server, Path configDirectory, Predicate<String> installed) {
         this.server = server;
+        this.luckPermsLoaded = installed.test("luckperms");
         this.audit = new PrismAudit(server, new ClaimDetection(installed),
             new AuditJournal(server.getWorldPath(LevelResource.ROOT).resolve("infinite-prism").resolve("journal")));
         this.cleanup = new ClearLag(server, configDirectory, installed.test("neoplushies"));
@@ -57,7 +59,7 @@ public final class Prism {
     private static final class ClearLagCommands {
         static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
             dispatcher.register(net.minecraft.commands.Commands.literal("clearlag")
-                .requires(source -> source.hasPermission(4))
+                .requires(PrismPermission.CLEARLAG::allows)
                 .then(command("preview", (service, source) -> service.start(source, true)))
                 .then(command("run", (service, source) -> service.start(source, false)))
                 .then(command("cancel", ClearLag::cancel))

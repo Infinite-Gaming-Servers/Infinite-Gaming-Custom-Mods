@@ -60,7 +60,34 @@ Install the matching JAR in the dedicated server’s `mods` directory. If ICL is
 
 ### LuckPerms
 
-Infinite Prism 1.0.0 checks Minecraft command-source permission levels directly. It exposes **zero native LuckPerms permission nodes**. Assigning a guessed node such as `prism.lookup`, `prism.*`, or `clearlag.run` with `/lp` has no effect on the stock mod. Use the dedicated console or accounts with the levels listed above. Minecraft operator levels apply server-wide, so giving someone level 4 also grants other administrative commands. Per-command delegation through LuckPerms requires a separate command-permission integration compatible with your loader and server version. [LuckPerms FAQ](https://luckperms.net/wiki/FAQ)
+Install LuckPerms on the same Minecraft server to grant Prism commands to staff without OP. Prism reads the player's resolved LuckPerms permissions in their active context. An explicit denial overrides the Minecraft permission level. An unset node, an unavailable LuckPerms API, or a non-player command source uses the Minecraft level in the command table above. [LuckPerms developer API](https://luckperms.net/wiki/Developer-API-Usage)
+
+| LuckPerms node | Grants |
+| --- | --- |
+| `infiniteprism.lookup` | `/prism lookup` |
+| `infiniteprism.claims` | `/prism claims` |
+| `infiniteprism.rollback` | `/prism rollback preview` and `/prism rollback confirm` |
+| `infiniteprism.rollback.claimed` | `/prism rollback confirm-claimed` when staff also have the base rollback permission |
+| `infiniteprism.restore` | `/prism restore last` |
+| `infiniteprism.restore.claimed` | `/prism restore last-claimed` when staff also have the base restore permission |
+| `infiniteprism.clearlag` | `/clearlag preview`, `run`, `cancel`, `status`, and `reload` |
+
+For an existing LuckPerms group named `staff`, run these from the server console for read-only access.
+
+```text
+lp group staff permission set infiniteprism.lookup true
+lp group staff permission set infiniteprism.claims true
+```
+
+For an existing `moderator` group, grant any of these independently as needed.
+
+```text
+lp group moderator permission set infiniteprism.rollback true
+lp group moderator permission set infiniteprism.restore true
+lp group moderator permission set infiniteprism.clearlag true
+```
+
+Grant the claimed-area nodes only to roles authorized to edit claimed land. Avoid granting `infiniteprism.*` to read-only staff. If a newly granted command is absent from tab completion, reconnect to refresh the command tree.
 
 ### Example investigation
 

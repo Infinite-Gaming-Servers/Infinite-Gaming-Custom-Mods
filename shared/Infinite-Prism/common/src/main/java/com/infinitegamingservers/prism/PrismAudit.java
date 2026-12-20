@@ -42,16 +42,21 @@ final class PrismAudit {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("prism").requires(source -> source.hasPermission(3))
-            .then(Commands.literal("claims").executes(ctx -> invoke(ctx, PrismAudit::showClaims)))
-            .then(Commands.literal("lookup").then(area(false)))
-            .then(Commands.literal("rollback").requires(source -> source.hasPermission(4))
+        dispatcher.register(Commands.literal("prism").requires(source ->
+                PrismPermission.CLAIMS.allows(source) || PrismPermission.LOOKUP.allows(source)
+                    || PrismPermission.ROLLBACK.allows(source) || PrismPermission.RESTORE.allows(source))
+            .then(Commands.literal("claims").requires(PrismPermission.CLAIMS::allows)
+                .executes(ctx -> invoke(ctx, PrismAudit::showClaims)))
+            .then(Commands.literal("lookup").requires(PrismPermission.LOOKUP::allows).then(area(false)))
+            .then(Commands.literal("rollback").requires(PrismPermission.ROLLBACK::allows)
                 .then(Commands.literal("preview").then(area(true)))
                 .then(Commands.literal("confirm").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, false, false))))
-                .then(Commands.literal("confirm-claimed").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, false, true)))))
-            .then(Commands.literal("restore").requires(source -> source.hasPermission(4))
+                .then(Commands.literal("confirm-claimed").requires(PrismPermission.ROLLBACK_CLAIMED::allows)
+                    .executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, false, true)))))
+            .then(Commands.literal("restore").requires(PrismPermission.RESTORE::allows)
                 .then(Commands.literal("last").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, true, false))))
-                .then(Commands.literal("last-claimed").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, true, true))))));
+                .then(Commands.literal("last-claimed").requires(PrismPermission.RESTORE_CLAIMED::allows)
+                    .executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, true, true))))));
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> area(boolean rollback) {
