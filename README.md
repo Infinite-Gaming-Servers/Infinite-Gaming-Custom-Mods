@@ -18,7 +18,38 @@ Install the matching JAR in the dedicated server’s `mods` directory. If ICL is
 - `/prism rollback preview <radius> <minutes> <player>` stages recent changes by the named player. `/prism rollback confirm` has a two-minute confirmation window and skips claims. Use `/prism rollback confirm-claimed` to include known claims explicitly. Both skip positions with unavailable claim status, unloaded chunks, block entities, and states that differ from the preview.
 - `/prism restore last` reverses the blocks changed by your latest rollback in this server session. `/prism restore last-claimed` also includes known claims. Restore checks current blocks and claims again.
 
-Lookup and claim inspection require permission level 3. Rollback and restore require level 4. Console commands can use `execute positioned` to choose the inspection or search center. Audit records are written asynchronously as daily JSONL files under `<world>/infinite-prism/journal/`. Preserve this directory with the world backups. Journal files are retained until an administrator archives them.
+### Command and permission reference
+
+| Command | Minecraft permission level | What it does |
+| --- | --- | --- |
+| `/prism claims` | 3 | Checks current claim protection at the command position in a loaded chunk. |
+| `/prism lookup <radius> <minutes> [player]` | 3 | Shows the newest matching changes first. Omit the player to search all actors. |
+| `/prism rollback preview <radius> <minutes> <player>` | 4 | Stages a candidate list for one player without editing the world. |
+| `/prism rollback confirm` | 4 | Applies your current preview outside claims. |
+| `/prism rollback confirm-claimed` | 4 | Applies your current preview and includes positions with known claims. |
+| `/prism restore last` | 4 | Reverses your latest rollback outside claims. |
+| `/prism restore last-claimed` | 4 | Reverses your latest rollback and includes positions with known claims. |
+| `/clearlag preview` | 4 | Counts eligible loaded entities. |
+| `/clearlag run` | 4 | Starts a cleanup using the active filters. |
+| `/clearlag cancel` | 4 | Stops the current job and resets the countdown. Entities already removed stay removed. |
+| `/clearlag status` | 4 | Shows the current job or the automatic cleanup schedule. |
+| `/clearlag reload` | 4 | Loads the properties file and resets the schedule. Invalid settings preserve the previous active configuration. |
+
+### LuckPerms
+
+Infinite Prism 1.0.0 checks Minecraft command-source permission levels directly. It exposes **zero native LuckPerms permission nodes**. Assigning a guessed node such as `prism.lookup`, `prism.*`, or `clearlag.run` with `/lp` has no effect on the stock mod. Use the dedicated console or accounts with the levels listed above. Minecraft operator levels apply server-wide, so giving someone level 4 also grants other administrative commands. Per-command delegation through LuckPerms requires a separate command-permission integration compatible with your loader and server version. [LuckPerms FAQ](https://luckperms.net/wiki/FAQ)
+
+### Example investigation
+
+1. Stand near the affected blocks and run `/prism claims` to check current claims.
+2. Run `/prism lookup 25 60 Alex` to inspect Alex’s last hour of block changes within 25 blocks along each axis. From the console, target a location with `execute in minecraft:overworld positioned 120 64 -40 run prism lookup 25 60 Alex`.
+3. Run `/prism rollback preview 25 60 Alex` and review the candidate count. Preview stages up to 4,096 candidate positions. Narrow the radius or time window for larger incidents.
+4. Run `/prism rollback confirm` from the same dimension within two minutes. Use the claimed variant only when the affected claims are intentionally part of the operation. An unavailable claim provider still blocks edits at that position.
+5. Run `/prism restore last` during the same server session if you need to reverse the rollback. Restore only applies where the current block still matches the rolled-back state.
+
+Lookup and preview accept a radius from 1 to 128 and a window from 1 to 10,080 minutes. Prism checks recorded state transitions and skips edits that would overwrite later changes by another actor. Confirm and restore also skip unloaded chunks and block entities. Their completion messages show changed and skipped counts.
+
+Audit records are written asynchronously as daily JSONL files under `<world>/infinite-prism/journal/`. Entries include UTC time, player name and UUID, action, dimension, coordinates, before and after block states, and claim status. Preserve this directory with the world backups. Journal files are retained until an administrator archives them.
 
 The audit covers immediate block state changes caused by player break and interaction handlers. Container contents, inventories, chat, mob actions, console edits, scheduled effects, and historical Paper Prism databases are outside this release’s audit and rollback coverage. This is a native implementation inspired by [Prism](https://github.com/prism/prism).
 
