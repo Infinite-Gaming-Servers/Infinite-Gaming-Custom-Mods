@@ -24,3 +24,23 @@ jobs:
             21
       - uses: gradle/actions/setup-gradle@v4
       - run: bash gradlew -p "${{ matrix.target }}" build distributionChecksums
+      - name: Stage and verify downloads
+        working-directory: InfiniteProgression/${{ matrix.target }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/progression"
+          while read -r digest filename; do
+            case "$filename" in
+              *.jar) source="build/libs/$filename" ;;
+              *.zip) source="build/distributions/$filename" ;;
+              *) exit 1 ;;
+            esac
+            cp "$source" "$RUNNER_TEMP/progression/$filename"
+          done < build/distributions/SHA256SUMS
+          cp build/distributions/SHA256SUMS "$RUNNER_TEMP/progression/"
+          cd "$RUNNER_TEMP/progression"
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Infinite-Progression-${{ matrix.target == '.' && 'neoforge' || matrix.target }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/progression/
