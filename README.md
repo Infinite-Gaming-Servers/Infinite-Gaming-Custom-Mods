@@ -1,13 +1,13 @@
 <div align="center">
 
-<a href="https://infinitegamingservers.com/"><img src="docs/assets/infinite-mark.png" width="120" alt="Infinite Gaming Servers"></a>
+<img src="docs/assets/infinite-hero.jpg" width="100%" alt="A red glass infinity symbol on dark graphite">
 
 # Infinite Gaming Custom Mods
 
-**Network chat, playtime ranks, and server moderation for Minecraft.**<br>
-Maintained by **LastNahaj** for Infinite Gaming Servers.
+**Minecraft tools for a connected server network.**<br>
+Network chat, playtime ranks, and server moderation. Maintained by **LastNahaj**.
 
-[**Find your download**](#find-your-download) · [**Player guides**](#player-guides) · [**Operator docs**](docs/OPERATIONS.md) · [**Verification**](#verification)
+[**Download**](#find-your-download) &nbsp;·&nbsp; [**Explore the mods**](#mod-guides) &nbsp;·&nbsp; [**Player guides**](#player-guides) &nbsp;·&nbsp; [**Operator guide**](docs/OPERATIONS.md)
 
 </div>
 
@@ -15,50 +15,55 @@ Maintained by **LastNahaj** for Infinite Gaming Servers.
 
 ## Find your download
 
-Match the **Minecraft version and mod loader** of the server or client you’re installing on. The server names below are shortcuts, not substitutes for checking the instance version.
+**Infinite Communications** · [Bridge 1.6.8 + Chat 0.9.10](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10)
 
-| Minecraft target | Bridge · server | Chat · client | Progression · server | Prism · server |
-| :--- | :--- | :--- | :--- | :--- |
-| **Forge 1.20.1** · Java 17<br>Soulrend, Craft to Exile 2 | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.20.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.20.1-0.9.10.jar) | [CI build](#infinite-progression) | [Build from source](#infinite-prism) |
-| **NeoForge 1.21.1** · Java 21<br>All the Mods 10, Tensura: Sovereign Rebirth | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-neoforge-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-neoforge-1.21.1-0.9.10.jar) | [CI build](#infinite-progression) | [Build from source](#infinite-prism) |
-| **Fabric 1.21.1** · Java 21<br>Cobbleverse | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-fabric-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-fabric-1.21.1-0.9.10.jar) | [CI build](#infinite-progression) | [Build from source](#infinite-prism) |
-| **Forge 1.19.2** · Java 17<br>Other Forge 1.19.2 instances | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.19.2-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.19.2-0.9.10.jar) | Not targeted | [Build from source](#infinite-prism) |
+Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s client profile. Pick the row that matches the loader and Minecraft version; the pack names are shortcuts.
+
+| Minecraft target | Server | Client |
+| :--- | :--- | :--- |
+| **Forge 1.20.1** · Java 17<br>Soulrend, Craft to Exile 2 | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.20.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.20.1-0.9.10.jar) |
+| **NeoForge 1.21.1** · Java 21<br>All the Mods 10, Tensura: Sovereign Rebirth | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-neoforge-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-neoforge-1.21.1-0.9.10.jar) |
+| **Fabric 1.21.1** · Java 21<br>Cobbleverse | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-fabric-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-fabric-1.21.1-0.9.10.jar) |
+| **Forge 1.19.2** · Java 17<br>Other Forge 1.19.2 instances | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.19.2-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.19.2-0.9.10.jar) |
 
 > [!NOTE]
-> This repository is private. Sign in with a GitHub account that has access before downloading. Fabric targets also require Fabric API. Chat is the client interface; Bridge is installed on the server, not in the player’s mod folder.
+> Sign in with a GitHub account that can access this private repository. Fabric also requires Fabric API.
 
-**Released JAR** means a tagged GitHub Release has a downloadable JAR for this target. **CI build** means a temporary Actions artifact, not a tagged release. **Build from source** means there is a build target, but no tagged download here.
+**Other server tools**
+
+| Project | Availability | Minecraft targets |
+| :--- | :--- | :--- |
+| [Infinite Progression](#infinite-progression) | **CI build only.** [GitHub Actions](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) | Forge 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Infinite Prism](#infinite-prism) | **Build from source.** [Build instructions](docs/Prism.md#build) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
 
 ## Mod guides
 
 ### Infinite Bridge
 
-Connects Minecraft servers and Discord for network chat, account verification, player reports, and moderation. Install Bridge on each participating server.
+**Server** · Connects Minecraft and Discord for network chat, account verification, reports, and staff moderation.
 
-[Installation and network setup](Infinite-Communications/docs/Install.md) · [Server configuration](Infinite-Communications/neoforge/bridge/README.md) · [Commands and permissions](docs/OPERATIONS.md#infinite-bridge)
+[Install Bridge](Infinite-Communications/docs/Install.md) · [Configure the server](Infinite-Communications/neoforge/bridge/README.md) · [Commands and permissions](docs/OPERATIONS.md#infinite-bridge)
 
 ### Infinite Chat
 
-Adds chat tabs, Rooms, themes, server selection, and staff tools to the Minecraft client. Bridge controls staff access on the server.
+**Client** · Adds chat tabs, Rooms, themes, server selection, and staff tools. The server’s Bridge controls access to staff features.
 
-[Client controls and settings](Infinite-Communications/neoforge/chat/README.md) · [Rooms and ChatPlus notes](docs/OPERATIONS.md#infinite-chat)
+[Player controls](Infinite-Communications/neoforge/chat/README.md) · [Rooms and ChatPlus](docs/OPERATIONS.md#infinite-chat)
 
 ### Infinite Progression
 
-Tracks qualifying playtime and promotes players through a LuckPerms track. The optional resource pack styles the vanilla rank book without a client mod.
+**Server** · Tracks qualifying playtime and promotes players along a LuckPerms track. An optional resource pack styles the rank book without a client mod.
 
-[CI builds](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Install and roll back](InfiniteProgression/INSTALLATION.md) · [Commands and configuration](InfiniteProgression/README.md)
+[Install and roll back](InfiniteProgression/INSTALLATION.md) · [Commands and configuration](InfiniteProgression/README.md)
 
-<details>
-<summary><strong>Preview: the rank guide</strong></summary>
-
-<img src="InfiniteProgression/reference/previews/overview.png" width="720" alt="Infinite Progression rank guide overview with the graphite frame and rank navigation">
-
-</details>
+<p align="center">
+  <a href="InfiniteProgression/reference/previews/overview.png"><img src="InfiniteProgression/reference/previews/overview.png" width="560" alt="Infinite Progression rank overview with the graphite frame and rank navigation"></a><br>
+  <sub>Infinite Progression rank guide · <a href="InfiniteProgression/reference/previews/rank_details.png">Rank details</a> · <a href="InfiniteProgression/reference/previews/rank_journey.png">Rank roadmap</a></sub>
+</p>
 
 ### Infinite Prism
 
-Records supported block changes, previews claim-aware rollbacks, and provides configurable item and mob cleanup. Automatic cleanup and mob removal are off by default.
+**Server** · Records supported block changes, previews claim-aware rollbacks, and cleans up eligible dropped items and mobs. Automatic cleanup and mob removal are off by default.
 
 [Build and install](docs/Prism.md#build) · [Claim checks, rollback, and cleanup filters](docs/Prism.md) · [Operator quick start](docs/OPERATIONS.md#infinite-prism)
 
@@ -72,9 +77,9 @@ Records supported block changes, previews claim-aware rollbacks, and provides co
 
 | Project | Evidence to check before installing |
 | :--- | :--- |
-| **Communications** | [Bridge 1.6.8 / Chat 0.9.10 release](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [SHA-256 manifest](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt) · [Local test scope and known limitations](Infinite-Communications/CHANGELOG.md#verification-for-bridge-168-with-chat-0910) |
+| **Communications** | [Bridge 1.6.8 / Chat 0.9.10 release](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [SHA-256 manifest](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt) · [Release test scope and known limitations](Infinite-Communications/CHANGELOG.md#verification-for-bridge-168-with-chat-0910) |
 | **Progression** | [CI runs](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Dedicated-server and client test notes](InfiniteProgression/TESTING.md). Match the test notes to the build you’re installing. |
-| **Prism** | [Build and operator guide](docs/Prism.md). The loader targets do not by themselves establish claim-provider compatibility on a particular modpack. Preview before applying. |
+| **Prism** | [Build workflow](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-prism.yml) · [Build and operator guide](docs/Prism.md). The loader targets do not by themselves establish claim-provider compatibility on a particular modpack. Preview before applying. |
 
 [Forge 1.20.1 ChatPlus integration](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chatplus-forge-1.20.1-1.0.2.jar) and the [standalone Discord verifier](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-verifier-1.6.2.jar) are optional separate downloads.
 
