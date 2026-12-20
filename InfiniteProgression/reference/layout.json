@@ -1,0 +1,763 @@
+{
+  "canvas": [
+    1200,
+    800
+  ],
+  "header": {
+    "logo": [
+      47,
+      30,
+      56,
+      56
+    ],
+    "brand": [
+      119,
+      35
+    ],
+    "title": [
+      119,
+      53
+    ],
+    "server_label_right": [
+      1148,
+      38
+    ]
+  },
+  "tabs": {
+    "overview": [
+      48,
+      109,
+      168,
+      42
+    ],
+    "journey": [
+      228,
+      109,
+      182,
+      42
+    ],
+    "comparison": [
+      422,
+      109,
+      180,
+      42
+    ],
+    "close": [
+      1109,
+      109,
+      43,
+      42
+    ]
+  },
+  "overview": {
+    "current_card": [
+      48,
+      168,
+      544,
+      350
+    ],
+    "next_card": [
+      608,
+      168,
+      544,
+      350
+    ],
+    "emblem_relative": [
+      202,
+      29,
+      140,
+      140
+    ],
+    "progress_panel": [
+      48,
+      534,
+      1104,
+      194
+    ],
+    "progress_bar": [
+      70,
+      615,
+      1060,
+      22
+    ],
+    "playtime_icon": [
+      70,
+      652,
+      46,
+      46
+    ],
+    "remaining_time_icon": [
+      610,
+      652,
+      46,
+      46
+    ]
+  },
+  "journey": {
+    "origin": [
+      48,
+      207
+    ],
+    "columns": 4,
+    "rows": 4,
+    "spacing": [
+      280,
+      128
+    ],
+    "card_size": [
+      264,
+      116
+    ]
+  },
+  "details": {
+    "rank_card": [
+      48,
+      224,
+      432,
+      504
+    ],
+    "benefit_card": [
+      496,
+      224,
+      656,
+      504
+    ]
+  },
+  "comparison": {
+    "panel": [
+      48,
+      168,
+      1104,
+      560
+    ]
+  },
+  "promotion": {
+    "panel": [
+      310,
+      126,
+      580,
+      555
+    ],
+    "continue": [
+      450,
+      613,
+      300,
+      44
+    ]
+  },
+  "nine_slice_px": 16,
+  "palette": {
+    "background": "#0c1016",
+    "panel": "#151b24",
+    "border": "#313a48",
+    "text": "#e9eef3",
+    "muted": "#9eacbb",
+    "cyan": "#92dce2",
+    "blue": "#73aafa",
+    "violet": "#b5a1f3",
+    "positive": "#8ccca9",
+    "time_remaining": "#e5c48d"
+  },
+  "typography": {
+    "preview_font": "Inter (not bundled)",
+    "header_px": 30,
+    "rank_name_px": 30,
+    "body_px": 15,
+    "labels_px": 12,
+    "percentage_px": 35
+  },
+  "assets": [
+    {
+      "path": "backgrounds/dashboard.png",
+      "size": [
+        1200,
+        800
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "branding/igs_emblem.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/completed.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/default.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/disabled.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/equipped.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/hovered.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/locked.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/newly_unlocked.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/pressed.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "buttons/selected.png",
+      "size": [
+        240,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/back.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/chevron.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/claimed_chunks.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/close.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/comparison.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/completed_milestone.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/current_rank.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/force_loaded_chunks.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/forward.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/information.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/journey.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/locked_milestone.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/maximum_rank.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/newly_unlocked.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/next_rank.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/overview.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/playtime.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/rank_benefits.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/rank_progression.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/remaining_time.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/scroll_down.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "icons/scroll_up.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "navigation/scroll_thumb.png",
+      "size": [
+        28,
+        100
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "navigation/scroll_thumb_hover.png",
+      "size": [
+        28,
+        100
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "navigation/scroll_track.png",
+      "size": [
+        24,
+        100
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "notifications/promotion_panel.png",
+      "size": [
+        400,
+        260
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "notifications/radiant_ring.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "overlays/modal_scrim.png",
+      "size": [
+        64,
+        64
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "overlays/selection_frame.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "panels/completed.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "panels/current.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "panels/equipped.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "panels/locked.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "panels/newly_unlocked.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "panels/next.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "panels/standard.png",
+      "size": [
+        256,
+        160
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "previews/insignia_sheet.png",
+      "size": [
+        1200,
+        850
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "previews/maximum_rank.png",
+      "size": [
+        1200,
+        800
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "previews/overview.png",
+      "size": [
+        1200,
+        800
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "previews/rank_comparison.png",
+      "size": [
+        1200,
+        800
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "previews/rank_details.png",
+      "size": [
+        1200,
+        800
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "previews/rank_journey.png",
+      "size": [
+        1200,
+        800
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "previews/rank_promotion.png",
+      "size": [
+        1200,
+        800
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "progress/complete.png",
+      "size": [
+        1024,
+        44
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "progress/empty.png",
+      "size": [
+        1024,
+        44
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "progress/filled.png",
+      "size": [
+        1024,
+        44
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/archduke.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/baron.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/champion.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/count.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/duke.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/emperor.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/eternal.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/high_king.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/king.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/knight.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/lord.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/marshal.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/serf.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/squire.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/viscount.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "ranks/wanderer.png",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "tooltips/tooltip.png",
+      "size": [
+        300,
+        160
+      ],
+      "mode": "RGBA"
+    }
+  ]
+}

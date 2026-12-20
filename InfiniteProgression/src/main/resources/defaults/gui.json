@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "assumeLocalPack": false,
+  "refreshSeconds": 10,
+  "pack": {
+    "sha1": "",
+    "url": "",
+    "id": "930cb590-8011-48d5-8c97-f1bf950ddb21",
+    "required": false,
+    "prompt": "Load IGS Resources to see the progression dashboard."
+  }
+}

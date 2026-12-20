@@ -74,3 +74,7 @@ The cleanup also keeps named entities and stacks, tamed and leashed mobs, mobs w
 ## Build
 
 Run `gradlew.bat build` with Gradle running on Java 21 or newer and Java 17 and Java 21 toolchains available. Each target’s production JAR is in `<target>/build/libs/`.
+
+## Infinite Progression
+
+Server-side playtime ranks, shared network totals, and an optional in-game guide. See the [Infinite Progression README](InfiniteProgression/README.md) for supported loaders, installation, commands, and changes.

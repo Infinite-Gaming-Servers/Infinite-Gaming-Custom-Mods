@@ -1,0 +1,164 @@
+{
+  "sources": [
+    {
+      "resource": "infinite_progression:gui/icons/back",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/claimed_chunks",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/close",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/comparison",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/force_loaded_chunks",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/forward",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/journey",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/overview",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/playtime",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/refresh",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/icons/remaining_time",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_00",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_01",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_02",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_03",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_04",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_05",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_06",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_07",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_08",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_09",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/progress/segment_10",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/archduke",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/baron",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/champion",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/count",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/duke",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/emperor",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/eternal",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/high_king",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/king",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/knight",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/lord",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/marshal",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/serf",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/squire",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/viscount",
+      "type": "single"
+    },
+    {
+      "resource": "infinite_progression:gui/ranks/wanderer",
+      "type": "single"
+    },
+    {
+      "type": "single",
+      "resource": "infinite_progression:gui/dashboard/click_target"
+    },
+    {
+      "type": "single",
+      "resource": "infinite_progression:gui/dashboard/overview_mask"
+    }
+  ]
+}

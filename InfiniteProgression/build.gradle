@@ -1,0 +1,37 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.147'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+group = 'com.infinitegamingservers'
+version = '1.0.6'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+sourceSets.main.java.srcDirs 'src/neoforge/java', 'src/mc121/java'
+repositories { mavenCentral() }
+dependencies {
+    compileOnly 'net.luckperms:api:5.4'
+    testImplementation 'net.luckperms:api:5.4'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+neoForge {
+    version = providers.gradleProperty('neoVersion').getOrElse('21.1.250')
+    mods { infinite_progression { sourceSet sourceSets.main } }
+    runs {
+        server { server(); programArgument '--nogui'; gameDirectory = project.file('run/server') }
+        client { client() }
+    }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+test { useJUnitPlatform() }
+jar { destinationDirectory = layout.buildDirectory.dir('devlibs') }
+
+ext.releaseJarName = "infinite-progression-${project.version}-neoforge-1.21.1.jar"
+ext.releaseJarTask = 'shadowJar'
+ext.packSourceRoot = projectDir
+apply from: 'gradle/nickname-formatting.gradle'
+shadowJar { archiveFileName = releaseJarName }
+
+ext.packMinecraftVersion = '1.21.1'
+apply from: 'gradle/distribution.gradle'
