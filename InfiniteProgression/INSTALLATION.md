@@ -8,7 +8,7 @@
 | Forge | 1.20.1 / Java 17 | `infinite-progression-forge-1.20.1-1.0.7.jar` | `IGS-Resources-1.0.7-MC1.20.1.zip` |
 | Fabric | 1.21.1 / Java 21 | `infinite-progression-fabric-1.21.1-1.0.7.jar` | `IGS-Resources-1.0.7-MC1.21.1.zip` |
 
-These JAR and pack pairs are from the [CI archive](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/runs/50655023767), not a tagged release. Verify the archive checksum manifest and choose the matching LuckPerms mod. Fabric also requires Fabric API. Do not install more than one loader variant in the same server.
+These JAR and pack pairs are from the [CI archive](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50655023767), not a tagged release. Verify the archive checksum manifest and choose the matching LuckPerms mod. Fabric also requires Fabric API. Do not install more than one loader variant in the same server.
 
 ## Stage the server
 

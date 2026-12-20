@@ -7,7 +7,7 @@ A successful Gradle build is not a runtime verification. Do not tag a release un
 ## Freeze the candidates
 
 - **Prism:** Download the per-target `Prism-test-…` Actions artifacts from one build run. Keep the exact JAR, `BUILD-INFO.txt`, and `SHA256SUMS.txt`. On Linux, run `sha256sum --check --strict SHA256SUMS.txt` after extracting each archive; on Windows use `Get-FileHash` and compare each file with the manifest.
-- **Progression:** Use the per-loader artifacts from one successful [Progression workflow run](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml). Keep each selected JAR and its matching resource pack, and verify the included `SHA256SUMS`. Record the mod versions independently per loader; they need not match. Verify the source revision or identical project tree if the run precedes a documentation-only change.
+- **Progression:** Use the per-loader artifacts from one successful [Progression workflow run](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml). Keep each selected JAR and its matching resource pack, and verify the included `SHA256SUMS`. Record the mod versions independently per loader; they need not match. Verify the source revision or identical project tree if the run precedes a documentation-only change.
 - Record loader, Java, modpack or test-stack version, optional integrations, and SHA-256 before copying files to test instances. Never use production worlds, bots or writable databases. A copied world must point to an isolated database before starting.
 
 ## Prism: separate disposable worlds

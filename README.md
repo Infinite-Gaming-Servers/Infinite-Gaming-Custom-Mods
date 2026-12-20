@@ -15,25 +15,25 @@ Network chat, playtime ranks, and server moderation. Maintained by **LastNahaj**
 
 ## Find your download
 
-**Infinite Communications** · [Bridge 1.6.8 + Chat 0.9.10](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10)
+**Infinite Communications** · [Bridge 1.6.8 + Chat 0.9.10](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10)
 
 Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s client profile. Pick the row that matches the loader and Minecraft version; the pack names are shortcuts.
 
 | Minecraft target | Server | Client |
 | :--- | :--- | :--- |
-| **Forge 1.20.1** · Java 17<br>Soulrend, Craft to Exile 2 | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.20.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.20.1-0.9.10.jar) |
-| **NeoForge 1.21.1** · Java 21<br>All the Mods 10, Tensura: Sovereign Rebirth | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-neoforge-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-neoforge-1.21.1-0.9.10.jar) |
-| **Fabric 1.21.1** · Java 21<br>Cobbleverse | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-fabric-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-fabric-1.21.1-0.9.10.jar) |
-| **Forge 1.19.2** · Java 17<br>Other Forge 1.19.2 instances | [Bridge JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.19.2-1.6.8.jar) | [Chat JAR](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.19.2-0.9.10.jar) |
+| **Forge 1.20.1** · Java 17<br>Soulrend, Craft to Exile 2 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.20.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.20.1-0.9.10.jar) |
+| **NeoForge 1.21.1** · Java 21<br>All the Mods 10, Tensura: Sovereign Rebirth | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-neoforge-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-neoforge-1.21.1-0.9.10.jar) |
+| **Fabric 1.21.1** · Java 21<br>Cobbleverse | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-fabric-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-fabric-1.21.1-0.9.10.jar) |
+| **Forge 1.19.2** · Java 17<br>Other Forge 1.19.2 instances | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.19.2-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.19.2-0.9.10.jar) |
 
 > [!NOTE]
-> Sign in with a GitHub account that can access this private repository. Fabric also requires Fabric API.
+> Fabric builds also require Fabric API.
 
 **Other server tools**
 
 | Project | Availability | Minecraft targets |
 | :--- | :--- | :--- |
-| [Infinite Progression](#infinite-progression) | **CI build only.** [GitHub Actions](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) | Forge 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Infinite Progression](#infinite-progression) | **CI build only.** [GitHub Actions](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) | Forge 1.20.1; Fabric and NeoForge 1.21.1 |
 | [Infinite Prism](#infinite-prism) | **Test builds only.** [Build from source](docs/Prism.md#build) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
 
 ## Mod guides
@@ -79,11 +79,11 @@ A passing build confirms packaging, not in-game behavior. The [separate-server r
 
 | Project | Evidence to check before installing |
 | :--- | :--- |
-| **Communications** | [Bridge 1.6.8 / Chat 0.9.10 release](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [SHA-256 manifest](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt) · [Release test scope and known limitations](Infinite-Communications/CHANGELOG.md#verification-for-bridge-168-with-chat-0910) |
-| **Progression** | [CI runs](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Dedicated-server and client test notes](InfiniteProgression/TESTING.md). Match the test notes to the build you’re installing. |
-| **Prism** | [Test build results](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/runs/50666018445) · [Build and operator guide](docs/Prism.md). The loader targets do not by themselves establish claim-provider compatibility on a particular modpack. Preview before applying. |
+| **Communications** | [Bridge 1.6.8 / Chat 0.9.10 release](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [SHA-256 manifest](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt) · [Release test scope and known limitations](Infinite-Communications/CHANGELOG.md#verification-for-bridge-168-with-chat-0910) |
+| **Progression** | [CI runs](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Dedicated-server and client test notes](InfiniteProgression/TESTING.md). Match the test notes to the build you’re installing. |
+| **Prism** | [Test build results](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50666018445) · [Build and operator guide](docs/Prism.md). The loader targets do not by themselves establish claim-provider compatibility on a particular modpack. Preview before applying. |
 
-[Forge 1.20.1 ChatPlus integration](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chatplus-forge-1.20.1-1.0.2.jar) and the [standalone Discord verifier](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-verifier-1.6.2.jar) are optional separate downloads.
+[Forge 1.20.1 ChatPlus integration](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chatplus-forge-1.20.1-1.0.2.jar) and the [standalone Discord verifier](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-verifier-1.6.2.jar) are optional separate downloads.
 
 > [!IMPORTANT]
 > Players without Chat have reported seeing raw announcement formatting codes. Use plain text for important announcements to mixed clients until you verify what players receive. [Known limitation](Infinite-Communications/CHANGELOG.md#known-limitation)

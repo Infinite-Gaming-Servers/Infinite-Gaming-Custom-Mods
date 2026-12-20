@@ -54,7 +54,7 @@ The announcement editor previews MiniMessage gradients. Discord receives plain t
 
 ## Infinite Progression
 
-[**Progression builds**](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Track and network configuration](../InfiniteProgression/INSTALLATION.md) · [Commands and changes](../InfiniteProgression/README.md) · [Testing](../InfiniteProgression/TESTING.md)
+[**Progression builds**](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Track and network configuration](../InfiniteProgression/INSTALLATION.md) · [Commands and changes](../InfiniteProgression/README.md) · [Testing](../InfiniteProgression/TESTING.md)
 
 Open a successful workflow run and download the artifact for your loader. Extract the archive and install the server JAR alongside LuckPerms. Set the rank order and thresholds under `config/infinite_progression/`. For shared playtime, configure `network.json` with a stable source ID for each backend. The optional resource pack styles the book guide.
 
