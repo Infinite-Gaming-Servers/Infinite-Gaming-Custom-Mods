@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "infinite_progression",
+  "version": "1.0.7",
+  "name": "Infinite Progression",
+  "environment": "server",
+  "entrypoints": {"main": ["com.infinitegamingservers.progression.InfiniteProgression"]},
+  "mixins": ["infinite_progression.fabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "1.21.1",
+    "java": ">=21"
+  }
+}

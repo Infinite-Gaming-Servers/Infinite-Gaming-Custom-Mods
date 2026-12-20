@@ -1,0 +1,74 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.147'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+group = 'com.infinitegamingservers'
+version = '1.0.6'
+base.archivesName = 'infinite-progression-forge-1.20.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets {
+    main {
+        java.srcDir '../src/main/java'
+    }
+    test.java.srcDir '../src/test/java'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+legacyForge {
+    enable {
+        forgeVersion = providers.gradleProperty('forgeVersion').getOrElse('1.20.1-47.4.23')
+        disableRecompilation = true
+    }
+    mods { infinite_progression { sourceSet sourceSets.main } }
+    runs {
+        server { server(); programArgument '--nogui'; gameDirectory = project.file('run/server') }
+        client { client() }
+    }
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly 'net.luckperms:api:5.4'
+    testImplementation 'net.luckperms:api:5.4'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+mixin {
+    add sourceSets.main, 'infinite_progression.forge.refmap.json'
+    config 'infinite_progression.forge.mixins.json'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+test { useJUnitPlatform() }
+jar {
+    archiveClassifier = 'slim'
+    manifest.attributes('MixinConfigs': 'infinite_progression.forge.mixins.json')
+}
+processResources { from('../src/main/resources') { include 'defaults/**' } }
+
+ext.packSourceRoot = file('..')
+apply from: '../gradle/nickname-formatting.gradle'
+shadowJar {
+    from(layout.buildDirectory.file('mixin/infinite_progression.forge.refmap.json'))
+    manifest.attributes('MixinConfigs': 'infinite_progression.forge.mixins.json')
+    addMultiReleaseAttribute = false
+}
+obfuscation {
+    reobfuscate(tasks.named('shadowJar'), sourceSets.main)
+}
+tasks.named('reobfJar') { enabled = false }
+tasks.assemble { dependsOn tasks.named('reobfShadowJar') }
+ext.releaseJarName = "${base.archivesName.get()}-${project.version}.jar"
+ext.releaseJarTask = 'reobfShadowJar'
+
+ext.packMinecraftVersion = '1.20.1'
+apply from: '../gradle/distribution.gradle'

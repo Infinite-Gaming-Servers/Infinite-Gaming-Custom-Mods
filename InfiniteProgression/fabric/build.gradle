@@ -1,0 +1,45 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+group = 'com.infinitegamingservers'
+version = '1.0.7'
+base.archivesName = 'infinite-progression-fabric-1.21.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+sourceSets {
+    main {
+        java.srcDir '../src/main/java'
+        java.srcDir '../src/mc121/java'
+    }
+    test.java.srcDir '../src/test/java'
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.19.5'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.18+1.21.1'
+    compileOnly 'net.luckperms:api:5.4'
+    testImplementation 'net.luckperms:api:5.4'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+test { useJUnitPlatform() }
+processResources { from('../src/main/resources') { include 'defaults/**' } }
+ext.packSourceRoot = file('..')
+apply from: '../gradle/nickname-formatting.gradle'
+shadowJar { archiveClassifier = 'dev-all' }
+remapJar {
+    dependsOn shadowJar
+    inputFile.set(shadowJar.archiveFile)
+}
+ext.releaseJarName = "${base.archivesName.get()}-${project.version}.jar"
+ext.releaseJarTask = 'remapJar'
+ext.packMinecraftVersion = '1.21.1'
+apply from: '../gradle/distribution.gradle'

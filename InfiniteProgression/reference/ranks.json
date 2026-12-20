@@ -1,0 +1,114 @@
+[
+  {
+    "id": "serf",
+    "hours": 0,
+    "claims": 10,
+    "force": 2,
+    "color": "#AAAAAA"
+  },
+  {
+    "id": "wanderer",
+    "hours": 6,
+    "claims": 18,
+    "force": 4,
+    "color": "#86EFAC"
+  },
+  {
+    "id": "squire",
+    "hours": 24,
+    "claims": 26,
+    "force": 6,
+    "color": "#55FF55"
+  },
+  {
+    "id": "knight",
+    "hours": 72,
+    "claims": 34,
+    "force": 8,
+    "color": "#55FFFF"
+  },
+  {
+    "id": "champion",
+    "hours": 168,
+    "claims": 42,
+    "force": 10,
+    "color": "#2DD4BF"
+  },
+  {
+    "id": "marshal",
+    "hours": 336,
+    "claims": 52,
+    "force": 12,
+    "color": "#60A5FA"
+  },
+  {
+    "id": "lord",
+    "hours": 504,
+    "claims": 62,
+    "force": 14,
+    "color": "#A5B4FC"
+  },
+  {
+    "id": "viscount",
+    "hours": 720,
+    "claims": 72,
+    "force": 16,
+    "color": "#C084FC"
+  },
+  {
+    "id": "baron",
+    "hours": 1080,
+    "claims": 84,
+    "force": 18,
+    "color": "#E879F9"
+  },
+  {
+    "id": "count",
+    "hours": 1440,
+    "claims": 96,
+    "force": 20,
+    "color": "#F472B6"
+  },
+  {
+    "id": "duke",
+    "hours": 1800,
+    "claims": 110,
+    "force": 22,
+    "color": "#FDA4AF"
+  },
+  {
+    "id": "archduke",
+    "hours": 2160,
+    "claims": 124,
+    "force": 24,
+    "color": "#FDBA74"
+  },
+  {
+    "id": "king",
+    "hours": 2520,
+    "claims": 140,
+    "force": 26,
+    "color": "#FDE047"
+  },
+  {
+    "id": "high_king",
+    "hours": 2880,
+    "claims": 160,
+    "force": 28,
+    "color": "#FFF4B0"
+  },
+  {
+    "id": "emperor",
+    "hours": 3600,
+    "claims": 180,
+    "force": 30,
+    "color": "#FFCC33"
+  },
+  {
+    "id": "eternal",
+    "hours": 4320,
+    "claims": 200,
+    "force": 32,
+    "color": "#E879F9"
+  }
+]

@@ -84,3 +84,7 @@ The cleanup also keeps named entities and stacks, tamed and leashed mobs, mobs w
 ## Build
 
 Run `gradlew.bat build` with Gradle running on Java 21 or newer and Java 17 and Java 21 toolchains available. Each production JAR is in `<Loader>/Infinite-Prism/<Minecraft version>/build/libs/`. The individual Gradle targets are `:forge119:build`, `:forge120:build`, `:fabric:build`, and `:neoforge:build`.
+
+## Infinite Progression
+
+Server-side playtime ranks, shared network totals, and an optional in-game guide. See the [Infinite Progression README](InfiniteProgression/README.md) for supported loaders, installation, commands, and changes.

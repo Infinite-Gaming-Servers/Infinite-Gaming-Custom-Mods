@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="infinite_progression"
+version="1.0.6"
+displayName="Infinite Progression"
+authors="LastNahaj"
+description="Playtime ranks for Infinite Gaming Servers."
+[[dependencies.infinite_progression]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.infinite_progression]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.250,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.infinite_progression]]
+modId="luckperms"
+type="optional"
+versionRange="[5.4,6)"
+ordering="AFTER"
+side="SERVER"
+
+
+[[mixins]]
+config="infinite_progression.mixins.json"
