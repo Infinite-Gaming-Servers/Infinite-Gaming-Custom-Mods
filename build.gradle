@@ -1,0 +1,21 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.147' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.147' apply false
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.10' apply false
+    id 'com.gradleup.shadow' version '9.6.1' apply false
+}
+
+subprojects {
+    group = 'com.infinitegamingservers'
+    version = '1.0.0'
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+}
+
+configure([project(':forge119'), project(':forge120')]) {
+    apply from: rootProject.file('gradle/forge.gradle')
+}

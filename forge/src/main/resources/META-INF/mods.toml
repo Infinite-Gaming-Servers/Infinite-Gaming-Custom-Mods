@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "${loaderRange}"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "infinite_prism"
+version = "${modVersion}"
+displayName = "Infinite Prism"
+authors = "LastNahaj"
+description = "Claim-aware block audit and configurable dropped item and mob cleanup."
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.infinite_prism]]
+modId = "forge"
+mandatory = true
+versionRange = "${loaderRange}"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.infinite_prism]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraftRange}"
+ordering = "NONE"
+side = "SERVER"

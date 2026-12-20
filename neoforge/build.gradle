@@ -1,0 +1,22 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+base.archivesName = 'infinite-prism-neoforge-1.21.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+sourceSets.main {
+    java.srcDirs rootProject.file('common/src/main/java'), rootProject.file('modern/src/main/java'),
+        rootProject.file('mc121/src/main/java')
+    resources.srcDir rootProject.file('common/src/main/resources')
+}
+neoForge {
+    version = '21.1.250'
+    mods { infinite_prism { sourceSet sourceSets.main } }
+}
+dependencies { compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3' }
+processResources {
+    def metadata = [modVersion: version]
+    inputs.properties metadata
+    filesMatching('META-INF/neoforge.mods.toml') { expand(metadata) }
+}

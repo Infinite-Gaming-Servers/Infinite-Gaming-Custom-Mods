@@ -1,0 +1,24 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom-remap'
+}
+
+base.archivesName = 'infinite-prism-fabric-1.21.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+sourceSets.main {
+    java.srcDirs rootProject.file('common/src/main/java'), rootProject.file('modern/src/main/java'),
+        rootProject.file('mc121/src/main/java')
+    resources.srcDir rootProject.file('common/src/main/resources')
+}
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.19.5'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.18+1.21.1'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
+}
+processResources {
+    def metadata = [modVersion: version]
+    inputs.properties metadata
+    filesMatching('fabric.mod.json') { expand(metadata) }
+}

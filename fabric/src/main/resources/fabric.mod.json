@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "infinite_prism",
+  "version": "${modVersion}",
+  "name": "Infinite Prism",
+  "description": "Claim-aware block audit and configurable dropped item and mob cleanup.",
+  "authors": ["LastNahaj"],
+  "license": "All Rights Reserved",
+  "environment": "server",
+  "entrypoints": { "server": ["com.infinitegamingservers.prism.FabricPrism"] },
+  "mixins": ["infinite_prism.mixins.json"],
+  "depends": {
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabricloader": ">=0.19.5",
+    "fabric-api": ">=0.116.18"
+  }
+}

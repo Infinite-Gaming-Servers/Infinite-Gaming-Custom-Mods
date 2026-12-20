@@ -1,0 +1,62 @@
+apply plugin: 'java-library'
+apply plugin: 'net.neoforged.moddev.legacyforge'
+apply plugin: 'com.gradleup.shadow'
+
+def old = name == 'forge119'
+def minecraftVersion = old ? '1.19.2' : '1.20.1'
+def minecraftRange = old ? '[1.19.2,1.19.3)' : '[1.20.1,1.20.2)'
+def loaderRange = old ? '[43,44)' : '[47,48)'
+base.archivesName = "infinite-prism-forge-${minecraftVersion}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets.main {
+    java.srcDirs rootProject.file('common/src/main/java'), rootProject.file('forge/src/main/java'),
+        rootProject.file(old ? 'mc119/src/main/java' : 'modern/src/main/java')
+    resources.srcDirs rootProject.file('common/src/main/resources'), rootProject.file('forge/src/main/resources')
+}
+
+legacyForge {
+    enable {
+        forgeVersion = minecraftVersion + (old ? '-43.5.2' : '-47.4.23')
+        disableRecompilation = true
+    }
+    mods { infinite_prism { sourceSet sourceSets.main } }
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.3'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
+    jarJar 'io.github.llamalad7:mixinextras-forge:0.5.3'
+}
+
+mixin {
+    add sourceSets.main, 'infinite_prism.refmap.json'
+    config 'infinite_prism.mixins.json'
+}
+
+processResources {
+    def metadata = [modVersion: version, minecraftRange: minecraftRange, loaderRange: loaderRange,
+                    packFormat: old ? 9 : 15]
+    inputs.properties metadata
+    filesMatching('META-INF/mods.toml') { expand(metadata) }
+    filesMatching('pack.mcmeta') { expand(metadata) }
+    filesMatching('infinite_prism.mixins.json') {
+        filter { it.replace('"required": true,', '"required": true, "refmap": "infinite_prism.refmap.json",') }
+    }
+}
+
+jar { archiveClassifier = 'dev' }
+
+shadowJar {
+    archiveClassifier = ''
+    configurations = []
+    dependsOn tasks.named('jarJar')
+    from layout.buildDirectory.dir('generated/jarJar')
+    from layout.buildDirectory.file('mixin/infinite_prism.refmap.json')
+    manifest.attributes('MixinConfigs': 'infinite_prism.mixins.json')
+}
+
+obfuscation { reobfuscate(tasks.named('shadowJar'), sourceSets.main) }
+tasks.named('reobfJar') { enabled = false }
+assemble.dependsOn tasks.named('reobfShadowJar')

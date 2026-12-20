@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "description": "Infinite Prism",
+    "pack_format": ${packFormat}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.infinitegamingservers.prism.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "server": ["PlayerActionMixin", "LevelMutationMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
