@@ -1,0 +1,116 @@
+plugins {
+    id 'com.gradleup.shadow' version '9.6.1'
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.147'
+}
+
+version = mod_version
+apply from: 'branding/chat.gradle'
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+
+    runs {
+        // Client de test : se connecte au serveur de dev d'InfiniteCommunicationsBridge (localhost).
+        client {
+            client()
+            programArgument '--quickPlayMultiplayer'
+            programArgument 'localhost:25565'
+            gameDirectory = project.file('runClient')
+        }
+
+        // Second joueur (Dev2), sur le second serveur de dev : conversations privees, frappe, liens entre serveurs.
+        client2 {
+            client()
+            programArgument '--username'
+            programArgument 'Dev2'
+            programArgument '--quickPlayMultiplayer'
+            programArgument 'localhost:25566'
+            gameDirectory = project.file('runClient2')
+        }
+    }
+}
+
+// Licence (tous droits reserves) et mentions des composants tiers, livrees avec le mod
+jar {
+    from(file('LICENSE'))
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_version            : mod_version
+    ] + chatBrand
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
+
+// Isolate the preview parser from Adventure versions provided by other mods.
+configurations { previewParser }
+dependencies {
+    previewParser 'net.kyori:adventure-text-minimessage:4.17.0'
+    previewParser('net.kyori:adventure-text-serializer-gson:4.17.0') {
+        exclude group: 'com.google.code.gson'
+    }
+}
+def previewLibrary = tasks.register('previewLibrary', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    archiveClassifier = 'preview'
+    destinationDirectory = layout.buildDirectory.dir('preview')
+    configurations = [project.configurations.previewParser]
+    relocate 'net.kyori', 'icchat.internal.kyori'
+    relocate 'org.jetbrains.annotations', 'icchat.internal.annotations'
+    relocate 'org.intellij', 'icchat.internal.intellij'
+    exclude 'module-info.class', 'META-INF/versions/**', 'META-INF/MANIFEST.MF'
+    mergeServiceFiles()
+}
+def parserJar = previewLibrary.flatMap { it.archiveFile }
+dependencies { implementation files(parserJar) }
+// Include the isolated parser in both the development mod and the packaged JAR.
+processResources { from(parserJar.map { zipTree(it) }) { exclude 'META-INF/MANIFEST.MF' } }
+
+// Only the isolated parser needs relocation. Keep the loader's normal production JAR.
+tasks.named('shadowJar') { enabled = false }
+tasks.named('jar') { includeEmptyDirs = false }

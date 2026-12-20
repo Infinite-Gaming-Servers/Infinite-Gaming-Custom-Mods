@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.infinitecommunications.bridge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CommonHooksMixin",
+    "DedicatedServerMixin",
+    "FtbTeamMessageMixin",
+    "LpcSendMixin",
+    "ReLpChatPrefixMixin",
+    "PlayerListMixin",
+    "PlayerDisconnectMixin",
+    "ServerPlayerChatMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

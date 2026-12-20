@@ -1,5 +1,18 @@
 # Infinite Gaming Custom Mods
 
+Minecraft projects maintained by LastNahaj for Infinite Gaming Servers.
+
+| Project | Install on | What it does | Start here |
+| --- | --- | --- | --- |
+| Infinite Communications Bridge 1.6.8 | Server | Network chat, Discord, verification, reports, moderation and announcements | [Server guide](Infinite-Communications/neoforge/bridge/README.md) |
+| Infinite Communications Chat 0.9.10 | Client | Conversation tabs, Rooms, themes and permission-based staff tools | [Player guide](Infinite-Communications/neoforge/chat/README.md) |
+| Infinite Progression | Server | Playtime-based LuckPerms promotions and network totals | [Progression guide](InfiniteProgression/README.md) |
+| Infinite Prism | Server | Block history, rollback and entity cleanup | [Prism guide](#infinite-prism) |
+
+[Communications downloads](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [Installation and upgrades](Infinite-Communications/docs/Install.md) · [Changes and test coverage](Infinite-Communications/CHANGELOG.md) · [Build instructions](Infinite-Communications/README.md#building)
+
+The root Gradle project builds Prism. Communications has separate wrappers under `Infinite-Communications/`. Use the module matching your loader. Each project retains its own licensing and credits.
+
 | Loader | Mod | Minecraft |
 | --- | --- | --- |
 | [Forge](Forge/) | Infinite Prism | [1.19.2](Forge/Infinite-Prism/1.19.2/) and [1.20.1](Forge/Infinite-Prism/1.20.1/) |
