@@ -17,6 +17,29 @@ Set a unique server ID for each server in config/infinite-communications-bridge.
 
 Bridge applies schema migrations at startup. Back up the database and allow ALTER when upgrading. Keep the current table prefix so existing links, messages, and moderation records remain available.
 
+## First start and upgrades
+
+1. Back up the configuration and database. Stop the server, replace the previous Bridge JAR and start once to generate the configuration. Keep a single Bridge JAR in `mods/`.
+2. Stop before editing. Set `serverId` to a distinct stable value such as `atm10` or `soulrend`. Use the same database and table prefix for participating servers. Keep the credentials in the server configuration and restrict access to it.
+3. Enable `crossServer` for public network chat. Start each server and check the MySQL connection and table initialization in its log. Confirm that one server becomes primary. Check that both servers can send and receive a test message.
+4. Assign LuckPerms nodes per role. Test staff controls with a permitted player and an ordinary account. Use the [verification guide](../../docs/Standalone-verifier.md) if one Discord application should handle linking for the network.
+
+## Daily operation
+
+- **Names and ranks.** Use `/nickname Zoë` with the active provider. Bridge honors FTB Essentials where installed. The chat template supplies the rank. Avoid adding a fixed copy of that rank to the nickname or running a second chat formatter.
+- **Channel scope.** Global reaches the network. A server conversation reaches both participating servers. Private messages use real usernames. Test FTB team chat with both a teammate and an outsider before opening a new network.
+- **Staff.** Check `/ic_history` before changing a punishment. Use `/ic_unmute` or `/ic_unban` with the account name. Ordinary player suggestions stay local. Authorized Bridge staff commands can resolve remote players.
+- **Announcements.** In Chat, open Shield and the announcement editor. Choose the target servers, interval and Discord option. Preview and send a test to one server before scheduling network delivery. Discord receives plain text. See the [client limitation](../../CHANGELOG.md#known-limitation).
+
+## Troubleshooting
+
+| Symptom | First checks |
+| --- | --- |
+| Messages travel only one way | Compare server IDs, database name, prefix and cross-server settings. Check both server logs and the selected conversation. |
+| Two copies of a rank | Confirm the sending server runs 1.6.8, inspect the nickname and LuckPerms prefix, and check for a second formatter. |
+| Several Discord verification commands | Disable command registration on each Bridge bot when using the standalone verifier. Check that the verifier is running in the intended guild. |
+| Incorrect player count | Check `botPresenceScope` on that bot's server and use `local` for a per-server count. |
+
 ## Commands and permissions
 
 | Command | Purpose | LuckPerms permission where required |
@@ -47,7 +70,7 @@ Public chat can relay to Discord. Staff and private team chat use their separate
 
 ## Development
 
-Use the Gradle wrapper for the matching loader project. Build with ./gradlew build on Unix or .\gradlew.bat build on Windows. Use the isolated MariaDB workflow in TESTING.md for integration tests.
+Use the [loader build commands](../../README.md#building). Use the isolated MariaDB workflow in TESTING.md for integration tests.
 
 ## License
 
