@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/infinite-hero.jpg" width="100%" alt="A red glass infinity symbol on dark graphite">
+<a href="https://infinitegamingservers.com/"><img src="docs/assets/infinite-mark.png" width="120" alt="Infinite Gaming Servers"></a>
 
 # Infinite Gaming Custom Mods
 
