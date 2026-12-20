@@ -16,6 +16,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 
 final class ClearLag {
     private static final int BATCH = 256;
+    private static final int COUNTDOWN_TICKS = 100;
     private final MinecraftServer server;
     private final Path path;
     private final boolean neoPlushiesLoaded;
@@ -24,6 +25,8 @@ final class ClearLag {
     private int remaining;
     private Job job;
     private boolean reloading;
+    private int manualCountdown;
+    private CommandSourceStack manualSource;
 
     ClearLag(MinecraftServer server, Path configDirectory, boolean neoPlushiesLoaded) {
         this.server = server;
@@ -32,7 +35,7 @@ final class ClearLag {
     }
 
     int reload(CommandSourceStack source) {
-        if (reloading || job != null) return say(source, "ClearLag is busy. Try again once the job finishes.");
+        if (reloading || job != null || manualCountdown > 0) return say(source, "ClearLag is busy. Try again once the job finishes.");
         reloading = true;
         CompletableFuture.supplyAsync(() -> {
             try {
@@ -57,18 +60,44 @@ final class ClearLag {
     void tick() {
         if (job != null) {
             step();
+        } else if (manualCountdown > 0) {
+            if (--manualCountdown == 0) {
+                CommandSourceStack source = manualSource;
+                manualSource = null;
+                scan(source, false);
+            } else if (manualCountdown % 20 == 0) {
+                announce(manualCountdown);
+            }
         } else if (config != null && config.automatic() && !reloading) {
             remaining--;
-            if (remaining == config.warning() && remaining > 0) {
-                tell(null, "ClearLag cleanup in " + remaining / 20 + " seconds.");
+            if (remaining > 0 && (remaining == config.warning()
+                    || remaining <= COUNTDOWN_TICKS && remaining % 20 == 0)) {
+                announce(remaining);
             }
-            if (remaining <= 0) start(null, false);
+            if (remaining <= 0) scan(null, false);
         }
+    }
+
+    private void announce(int ticks) {
+        int seconds = ticks / 20;
+        tell(null, "ClearLag: Clearing eligible entities in " + seconds + (seconds == 1 ? " second." : " seconds."));
     }
 
     int start(CommandSourceStack source, boolean preview) {
         if (config == null || reloading) return say(source, "ClearLag settings are unavailable or loading.");
-        if (job != null) return say(source, "A ClearLag job is already in progress.");
+        if (job != null || manualCountdown > 0) return say(source, "A ClearLag job is already in progress.");
+        if (preview) {
+            scan(source, true);
+        } else {
+            manualSource = source;
+            manualCountdown = COUNTDOWN_TICKS;
+            announce(manualCountdown);
+            say(source, "ClearLag cleanup scheduled in 5 seconds.");
+        }
+        return 1;
+    }
+
+    private void scan(CommandSourceStack source, boolean preview) {
         Job next = new Job(source, preview);
         for (ServerLevel level : server.getAllLevels()) {
             if (CleanupConfig.matches(config.excludedDimensions(), level.dimension().location().toString())) continue;
@@ -78,7 +107,6 @@ final class ClearLag {
         }
         job = next;
         step();
-        return 1;
     }
 
     private boolean eligible(Entity entity) {
@@ -125,6 +153,11 @@ final class ClearLag {
 
     int cancel(CommandSourceStack source) {
         if (config == null) return say(source, "ClearLag settings are unavailable.");
+        if (manualCountdown > 0 || config.automatic() && remaining <= COUNTDOWN_TICKS) {
+            tell(null, "ClearLag cleanup cancelled.");
+        }
+        manualCountdown = 0;
+        manualSource = null;
         String message = job == null ? "ClearLag timer reset." :
             "ClearLag stopped after processing " + job.items + " dropped stacks and " + job.mobs + " mobs.";
         job = null;
@@ -134,6 +167,7 @@ final class ClearLag {
 
     String status() {
         if (config == null) return "ClearLag settings are unavailable.";
+        if (manualCountdown > 0) return "Manual ClearLag runs in " + (manualCountdown + 19) / 20 + " seconds.";
         if (job != null) return "ClearLag has " + job.candidates.size() + " candidates remaining.";
         return config.automatic() ? "ClearLag next runs in " + (remaining + 19) / 20 + " seconds."
             : "Automatic ClearLag is off.";

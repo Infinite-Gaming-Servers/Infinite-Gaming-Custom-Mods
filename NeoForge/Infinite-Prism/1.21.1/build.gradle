@@ -6,9 +6,9 @@ plugins {
 base.archivesName = 'infinite-prism-neoforge-1.21.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 sourceSets.main {
-    java.srcDirs rootProject.file('common/src/main/java'), rootProject.file('modern/src/main/java'),
-        rootProject.file('mc121/src/main/java')
-    resources.srcDir rootProject.file('common/src/main/resources')
+    java.srcDirs rootProject.file('shared/Infinite-Prism/common/src/main/java'), rootProject.file('shared/Infinite-Prism/modern/src/main/java'),
+        rootProject.file('shared/Infinite-Prism/mc121/src/main/java')
+    resources.srcDir rootProject.file('shared/Infinite-Prism/common/src/main/resources')
 }
 neoForge {
     version = '21.1.250'

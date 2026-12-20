@@ -10,9 +10,9 @@ base.archivesName = "infinite-prism-forge-${minecraftVersion}"
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 sourceSets.main {
-    java.srcDirs rootProject.file('common/src/main/java'), rootProject.file('forge/src/main/java'),
-        rootProject.file(old ? 'mc119/src/main/java' : 'modern/src/main/java')
-    resources.srcDirs rootProject.file('common/src/main/resources'), rootProject.file('forge/src/main/resources')
+    java.srcDirs rootProject.file('shared/Infinite-Prism/common/src/main/java'), rootProject.file('Forge/Infinite-Prism/shared/src/main/java'),
+        rootProject.file(old ? 'shared/Infinite-Prism/mc119/src/main/java' : 'shared/Infinite-Prism/modern/src/main/java')
+    resources.srcDirs rootProject.file('shared/Infinite-Prism/common/src/main/resources'), rootProject.file('Forge/Infinite-Prism/shared/src/main/resources')
 }
 
 legacyForge {

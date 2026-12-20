@@ -10,3 +10,8 @@ pluginManagement {
 
 rootProject.name = 'Infinite-Prism'
 include 'forge119', 'forge120', 'neoforge', 'fabric'
+
+project(':forge119').projectDir = file('Forge/Infinite-Prism/1.19.2')
+project(':forge120').projectDir = file('Forge/Infinite-Prism/1.20.1')
+project(':fabric').projectDir = file('Fabric/Infinite-Prism/1.21.1')
+project(':neoforge').projectDir = file('NeoForge/Infinite-Prism/1.21.1')
