@@ -2,13 +2,20 @@
 
 ## Choose the server target
 
-For Forge 1.20.1, configure AMP to use Java 17 and stage with Forge 47.4.23. Use `infinite-progression-forge-1.20.1-1.0.6.jar` and the IGS Resources pack for Minecraft 1.20.1. Install LuckPerms for Forge 1.20.1. The staging steps below apply to the Forge instance with its corresponding Minecraft, LuckPerms and optional FTB builds.
+| Loader | Minecraft / Java | JAR in the current verified build archive | Matching optional resource pack |
+| :--- | :--- | :--- | :--- |
+| NeoForge | 1.21.1 / Java 21 | `infinite-progression-1.0.6-neoforge-1.21.1.jar` | `IGS-Resources-1.0.6-MC1.21.1.zip` |
+| Forge | 1.20.1 / Java 17 | `infinite-progression-forge-1.20.1-1.0.7.jar` | `IGS-Resources-1.0.7-MC1.20.1.zip` |
+| Fabric | 1.21.1 / Java 21 | `infinite-progression-fabric-1.21.1-1.0.7.jar` | `IGS-Resources-1.0.7-MC1.21.1.zip` |
+
+These JAR and pack pairs are from the [CI archive](https://github.com/lastnahaj/Infinite-Gaming-Custom-Mods/actions/runs/50655023767), not a tagged release. Verify the archive checksum manifest and choose the matching LuckPerms mod. Fabric also requires Fabric API. Do not install more than one loader variant in the same server.
 
 ## Stage the server
 
-1. Clone or restore the ATM10 instance into an isolated AMP staging instance. Back up the live world (including its statistics), LuckPerms storage, and server and mod configuration.
-2. Confirm Java 21, Minecraft 1.21.1, the exact NeoForge build and the installed FTB Chunks, FTB Teams, FTB Library and FTB XMod Compat versions. The mod was compiled against NeoForge 21.1.250. Read the startup log of your AMP instance to confirm its actual version.
-3. With staging stopped, replace the Infinite Progression JAR in the instance's `mods/` directory through AMP File Manager or SFTP. Keep the installed LuckPerms NeoForge mod. Replace the old IGS Resources ZIP with the matching release ZIP through server delivery or by enabling it on each client.
+1. Clone or restore the matching pack into a separate AMP instance. Use separate storage credentials for staging so that testing cannot write to the live ranks database. Back up the live world (including its statistics), LuckPerms storage, and server and mod configuration.
+2. Confirm the Java and Minecraft versions and exact loader build in the AMP startup log. The reference builds use NeoForge 21.1.250 and Forge 47.4.23. Record optional claims and FTB mods only if installed; record Fabric Loader and Fabric API versions for Fabric.
+3. Stop the test instance before replacing its Infinite Progression JAR. Keep the corresponding LuckPerms mod. For the graphical guide, pair the JAR with the resource pack in the same archive.
+
 4. Start staging with dry-run enabled. In the AMP console, run `infiniteprogression validate`, `infiniteprogression inspect <online-player>` and `infiniteprogression dryrun @a`. For a manual write test after staging review, disable dry-run in staging and run `infiniteprogression sync <online-player>`.
 5. Compare vanilla playtime with historical FTB Ranks records before enabling writes. The mod reads `minecraft:play_time` at 72,000 ticks per hour, including AFK time and in-game tick-rate variation. Record verified missing historical time in `config/infinite_progression/migrations.json` as `{"schemaVersion":1,"additionalTicks":{"<player-uuid>":72000}}`. An offset is added to vanilla time and leaves the world statistic intact. Review offsets after any world migration.
 6. On staging, check promotion persistence, simultaneous staff/donor memberships, GUI interactions, pack acceptance and decline, and actual FTB Chunks team limits before and after promotion. FTB XMod Compat is the bridge from LuckPerms metadata to FTB. If the staging instance also has FTB Ranks, verify which backend supplies limits using accounts with distinct test values.

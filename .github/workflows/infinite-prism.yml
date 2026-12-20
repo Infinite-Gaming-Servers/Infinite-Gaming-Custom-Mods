@@ -22,12 +22,24 @@ jobs:
         include:
           - target: Forge 1.19.2
             task: ':forge119:build'
+            id: forge-1.19.2
+            output: Forge/Infinite-Prism/1.19.2/build/libs
+            metadata: META-INF/mods.toml
           - target: Forge 1.20.1
             task: ':forge120:build'
+            id: forge-1.20.1
+            output: Forge/Infinite-Prism/1.20.1/build/libs
+            metadata: META-INF/mods.toml
           - target: Fabric 1.21.1
             task: ':fabric:build'
+            id: fabric-1.21.1
+            output: Fabric/Infinite-Prism/1.21.1/build/libs
+            metadata: fabric.mod.json
           - target: NeoForge 1.21.1
             task: ':neoforge:build'
+            id: neoforge-1.21.1
+            output: NeoForge/Infinite-Prism/1.21.1/build/libs
+            metadata: META-INF/neoforge.mods.toml
     defaults:
       run:
         working-directory: Infinite-Prism
@@ -46,3 +58,18 @@ jobs:
         env:
           GRADLE_TASK: ${{ matrix.task }}
         run: bash gradlew --no-daemon "$GRADLE_TASK"
+      - name: Stage the exact JAR for separate-server testing
+        if: github.event_name != 'pull_request'
+        env:
+          TARGET_ID: ${{ matrix.id }}
+          GRADLE_OUTPUT: ${{ matrix.output }}
+          MOD_METADATA: ${{ matrix.metadata }}
+        shell: bash
+        run: bash scripts/stage-test-artifact.sh
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: Prism-test-${{ matrix.id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/prism-test
+          if-no-files-found: error
+          retention-days: 30
