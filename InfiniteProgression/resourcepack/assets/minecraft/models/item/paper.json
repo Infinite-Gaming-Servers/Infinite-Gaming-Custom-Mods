@@ -1,0 +1,272 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/paper"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 910000
+      },
+      "model": "infinite_progression:item/asset_910000"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910001
+      },
+      "model": "infinite_progression:item/asset_910001"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910002
+      },
+      "model": "infinite_progression:item/asset_910002"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910003
+      },
+      "model": "infinite_progression:item/asset_910003"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910004
+      },
+      "model": "infinite_progression:item/asset_910004"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910005
+      },
+      "model": "infinite_progression:item/asset_910005"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910006
+      },
+      "model": "infinite_progression:item/asset_910006"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910007
+      },
+      "model": "infinite_progression:item/asset_910007"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910008
+      },
+      "model": "infinite_progression:item/asset_910008"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910009
+      },
+      "model": "infinite_progression:item/asset_910009"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910010
+      },
+      "model": "infinite_progression:item/asset_910010"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910011
+      },
+      "model": "infinite_progression:item/asset_910011"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910012
+      },
+      "model": "infinite_progression:item/asset_910012"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910013
+      },
+      "model": "infinite_progression:item/asset_910013"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910014
+      },
+      "model": "infinite_progression:item/asset_910014"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910015
+      },
+      "model": "infinite_progression:item/asset_910015"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910016
+      },
+      "model": "infinite_progression:item/plain_paper"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910100
+      },
+      "model": "infinite_progression:item/asset_910100"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910101
+      },
+      "model": "infinite_progression:item/asset_910101"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910102
+      },
+      "model": "infinite_progression:item/asset_910102"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910103
+      },
+      "model": "infinite_progression:item/asset_910103"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910104
+      },
+      "model": "infinite_progression:item/asset_910104"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910105
+      },
+      "model": "infinite_progression:item/asset_910105"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910106
+      },
+      "model": "infinite_progression:item/asset_910106"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910107
+      },
+      "model": "infinite_progression:item/asset_910107"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910108
+      },
+      "model": "infinite_progression:item/asset_910108"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910109
+      },
+      "model": "infinite_progression:item/asset_910109"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910110
+      },
+      "model": "infinite_progression:item/asset_910110"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910111
+      },
+      "model": "infinite_progression:item/plain_paper"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910120
+      },
+      "model": "infinite_progression:item/asset_910120"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910121
+      },
+      "model": "infinite_progression:item/asset_910121"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910122
+      },
+      "model": "infinite_progression:item/asset_910122"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910123
+      },
+      "model": "infinite_progression:item/asset_910123"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910124
+      },
+      "model": "infinite_progression:item/asset_910124"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910125
+      },
+      "model": "infinite_progression:item/asset_910125"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910126
+      },
+      "model": "infinite_progression:item/asset_910126"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910127
+      },
+      "model": "infinite_progression:item/asset_910127"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910128
+      },
+      "model": "infinite_progression:item/asset_910128"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910129
+      },
+      "model": "infinite_progression:item/asset_910129"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910130
+      },
+      "model": "infinite_progression:item/asset_910130"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910131
+      },
+      "model": "infinite_progression:item/plain_paper"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910132
+      },
+      "model": "infinite_progression:item/click_target"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910133
+      },
+      "model": "infinite_progression:item/overview_mask"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 910134
+      },
+      "model": "infinite_progression:item/plain_paper"
+    }
+  ]
+}

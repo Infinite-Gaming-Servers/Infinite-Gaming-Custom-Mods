@@ -1,0 +1,47 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "": -8,
+        "": -153
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "infinite_progression:gui/backgrounds/overview_container.png",
+      "height": 126,
+      "ascent": 15,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "chars": [
+        ""
+      ],
+      "height": 126,
+      "ascent": 15,
+      "type": "bitmap",
+      "file": "infinite_progression:gui/backgrounds/journey_container.png"
+    },
+    {
+      "chars": [
+        ""
+      ],
+      "height": 126,
+      "ascent": 15,
+      "type": "bitmap",
+      "file": "infinite_progression:gui/backgrounds/details_container.png"
+    },
+    {
+      "chars": [
+        ""
+      ],
+      "height": 126,
+      "ascent": 15,
+      "type": "bitmap",
+      "file": "infinite_progression:gui/backgrounds/benefits_container.png"
+    }
+  ]
+}

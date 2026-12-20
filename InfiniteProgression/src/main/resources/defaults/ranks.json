@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "track": "playtime",
+  "ranks": [
+    {
+      "id": "serf",
+      "name": "Serf",
+      "hours": 0,
+      "texture": "infinite_progression:textures/gui/ranks/serf.png"
+    },
+    {
+      "id": "wanderer",
+      "name": "Wanderer",
+      "hours": 6,
+      "texture": "infinite_progression:textures/gui/ranks/wanderer.png"
+    },
+    {
+      "id": "squire",
+      "name": "Squire",
+      "hours": 24,
+      "texture": "infinite_progression:textures/gui/ranks/squire.png"
+    },
+    {
+      "id": "knight",
+      "name": "Knight",
+      "hours": 72,
+      "texture": "infinite_progression:textures/gui/ranks/knight.png"
+    },
+    {
+      "id": "champion",
+      "name": "Champion",
+      "hours": 168,
+      "texture": "infinite_progression:textures/gui/ranks/champion.png"
+    },
+    {
+      "id": "marshal",
+      "name": "Marshal",
+      "hours": 336,
+      "texture": "infinite_progression:textures/gui/ranks/marshal.png"
+    },
+    {
+      "id": "lord",
+      "name": "Lord",
+      "hours": 504,
+      "texture": "infinite_progression:textures/gui/ranks/lord.png"
+    },
+    {
+      "id": "viscount",
+      "name": "Viscount",
+      "hours": 720,
+      "texture": "infinite_progression:textures/gui/ranks/viscount.png"
+    },
+    {
+      "id": "baron",
+      "name": "Baron",
+      "hours": 1080,
+      "texture": "infinite_progression:textures/gui/ranks/baron.png"
+    },
+    {
+      "id": "count",
+      "name": "Count",
+      "hours": 1440,
+      "texture": "infinite_progression:textures/gui/ranks/count.png"
+    },
+    {
+      "id": "duke",
+      "name": "Duke",
+      "hours": 1800,
+      "texture": "infinite_progression:textures/gui/ranks/duke.png"
+    },
+    {
+      "id": "archduke",
+      "name": "Archduke",
+      "hours": 2160,
+      "texture": "infinite_progression:textures/gui/ranks/archduke.png"
+    },
+    {
+      "id": "king",
+      "name": "King",
+      "hours": 2520,
+      "texture": "infinite_progression:textures/gui/ranks/king.png"
+    },
+    {
+      "id": "high_king",
+      "name": "High King",
+      "hours": 2880,
+      "texture": "infinite_progression:textures/gui/ranks/high_king.png"
+    },
+    {
+      "id": "emperor",
+      "name": "Emperor",
+      "hours": 3600,
+      "texture": "infinite_progression:textures/gui/ranks/emperor.png"
+    },
+    {
+      "id": "eternal",
+      "name": "Eternal",
+      "hours": 4320,
+      "texture": "infinite_progression:textures/gui/ranks/eternal.png"
+    }
+  ],
+  "protectedTracks": [
+    "staff",
+    "donor"
+  ]
+}

@@ -1,0 +1,60 @@
+import java.security.MessageDigest
+
+def dashboardClasses = layout.buildDirectory.dir('dashboard-generator')
+def dashboardPack = layout.buildDirectory.dir('generated/dashboard-pack')
+def dashboardResources = layout.buildDirectory.dir('generated/dashboard-resources')
+def compileDashboard = tasks.register('compileDashboardGenerator', JavaCompile) {
+    source files(new File(packSourceRoot, 'tools/GenerateDashboardPack.java'),
+            new File(packSourceRoot, 'src/main/java/com/infinitegamingservers/progression/DashboardLayout.java'),
+            new File(packSourceRoot, 'src/main/java/com/infinitegamingservers/progression/RankHomeLayout.java'))
+    classpath = files()
+    destinationDirectory = dashboardClasses
+    javaCompiler = javaToolchains.compilerFor(java.toolchain)
+}
+def generateDashboard = tasks.register('generateDashboardPack', JavaExec) {
+    dependsOn compileDashboard
+    classpath = files(dashboardClasses)
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    mainClass = 'com.infinitegamingservers.progression.GenerateDashboardPack'
+    inputs.files(fileTree(new File(packSourceRoot, 'resourcepack/assets')) {
+        include '**/gui/ranks/**', '**/branding/igs_emblem.png', '**/gui/icons/refresh.png'
+    })
+    inputs.dir(new File(packSourceRoot, 'tools/fonts'))
+    outputs.dirs(dashboardPack, dashboardResources)
+    args new File(packSourceRoot, 'resourcepack'), dashboardPack.get().asFile, dashboardResources.get().asFile, new File(packSourceRoot, 'tools/fonts')
+}
+tasks.processResources {
+    dependsOn generateDashboard
+    from dashboardResources
+}
+tasks.test {
+    systemProperty 'dashboard.font', dashboardPack.get().file('assets/infinite_progression/font/dashboard.json').asFile
+}
+def pack = tasks.register('resourcePack', Zip) {
+    dependsOn generateDashboard
+    from(new File(packSourceRoot, 'resourcepack')) {
+        if (packMinecraftVersion == '1.20.1') exclude 'pack.mcmeta'
+        exclude 'assets/infinite_progression/font/dashboard.json'
+        exclude 'assets/infinite_progression/textures/gui/dashboard/**'
+    }
+    if (packMinecraftVersion == '1.20.1') from('resourcepack/pack.mcmeta')
+    from dashboardPack
+    archiveFileName = 'IGS-Resources-' + project.version + '-MC' + packMinecraftVersion + '.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('distributionChecksums') {
+    dependsOn releaseJarTask, pack
+    doLast {
+        File packFile = pack.get().archiveFile.get().asFile
+        File jarFile = layout.buildDirectory.file("libs/${releaseJarName}").get().asFile
+        def hash = { String type, File input ->
+            MessageDigest.getInstance(type).digest(input.bytes).encodeHex().toString()
+        }
+        new File(packFile.parentFile, packFile.name + '.sha1').text = "${hash('SHA-1', packFile)}  ${packFile.name}\n"
+        new File(packFile.parentFile, 'SHA256SUMS').text =
+            "${hash('SHA-256', jarFile)}  ${jarFile.name}\n${hash('SHA-256', packFile)}  ${packFile.name}\n"
+    }
+}

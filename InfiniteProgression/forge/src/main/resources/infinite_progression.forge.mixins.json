@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.infinitegamingservers.progression.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "infinite_progression.forge.refmap.json",
+  "mixins": ["ResourcePackResponseMixin"],
+  "injectors": {"defaultRequire": 1}
+}
