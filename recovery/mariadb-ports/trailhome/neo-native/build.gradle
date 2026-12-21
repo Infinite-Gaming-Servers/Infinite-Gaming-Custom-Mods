@@ -1,0 +1,69 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.147'
+}
+group='net.william278.huskhomes'
+version='4.11.2-neo-recovery'
+base.archivesName='trailhome-neoforge-1.21.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories { mavenCentral() }
+neoForge {
+    version='21.1.250'
+    mods { trailhome { sourceSet sourceSets.main } }
+}
+def pinnedCommon=files('libraries/common.jar')
+def commonUnpack=tasks.register('extractCommon',Sync) {
+    from(zipTree(file('libraries/common.jar'))) {
+        exclude 'fabric.mod.json', 'META-INF/**',
+            'net/william278/huskhomes/database/Database.class', 'net/william278/huskhomes/database/Database$*.class',
+            'net/william278/huskhomes/database/MySqlDatabase.class', 'net/william278/huskhomes/database/MySqlDatabase$*.class',
+            'net/william278/huskhomes/teleport/Teleport.class',
+            'net/william278/huskhomes/teleport/Teleport$*.class'
+    }
+    into layout.buildDirectory.dir('upstream-common')
+}
+sourceSets.main.output.dir(commonUnpack)
+def localLibs=fileTree('libraries/game') { include '*.jar' }
+// Isolated qualification only. Release must review and replace this fixture
+// classpath bridge with correctly versioned, attributable module packaging.
+if (providers.gradleProperty('nativeProof').isPresent()) {
+    def proofLibs=tasks.register('extractProofLibraries',Sync) {
+        duplicatesStrategy=DuplicatesStrategy.EXCLUDE
+        from({ localLibs.files.findAll { !it.name.startsWith('toilet-') }.collect { zipTree(it) } }) {
+            exclude 'fabric.mod.json', 'META-INF/**', 'module-info.class'
+        }
+        from({ localLibs.files.findAll { it.name.startsWith('toilet-') }.collect { zipTree(it) } }) {
+            include 'net/william278/toilet/**'
+            exclude 'net/william278/toilet/fabric/**'
+        }
+        into layout.buildDirectory.dir('proof-libraries')
+    }
+    sourceSets.main.output.dir(proofLibs)
+}
+
+dependencies {
+    compileOnly pinnedCommon
+    compileOnly localLibs
+    compileOnly files('libraries/api-5.5.jar')
+    compileOnly 'org.jetbrains:annotations:26.1.0'
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    jarJar(implementation('org.mariadb.jdbc:mariadb-java-client:3.5.11')) {
+      version { strictly '[3.5.11]'; prefer '3.5.11' }
+    }
+    additionalRuntimeClasspath 'org.mariadb.jdbc:mariadb-java-client:3.5.11'
+}
+// No installable release output until production libraries are correctly packaged.
+tasks.named('jar') { enabled=false }
+if (providers.gradleProperty('nativeProof').isPresent()) {
+    sourceSets.main.java.srcDir 'src/proof/java'
+    sourceSets.main.resources.srcDir 'src/proof/resources'
+    neoForge.runs {
+        gameTestServer {
+            type='gameTestServer'
+            gameDirectory=project.file('lab')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'trailhome'
+            systemProperty 'java.net.preferIPv4Stack', 'true'
+        }
+    }
+}

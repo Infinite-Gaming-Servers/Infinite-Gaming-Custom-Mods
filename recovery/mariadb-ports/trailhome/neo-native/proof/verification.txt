@@ -1,0 +1,28 @@
+Actual NeoForge 21.1.250 ModDev GameTest on Minecraft 1.21.1; Temurin 21.0.13.1; real MariaDB 11.8.9 and verified TLS; synthetic Survival actor.
+== native-neoforge ==
+PASS official NeoForge server lifecycle enabled the mod
+PASS MariaDB database loaded without local fallback
+PASS real NeoForge RegisterCommandsEvent installed namespaced sethome
+PASS survival player cannot invoke operator warp command
+PASS native player login registered exact actor identity
+PASS native login created owner row in MariaDB
+PASS actual survival player invokes sethome
+PASS exact stored home coordinates match real player
+PASS owner runs upstream home listing
+PASS server emitted owner home in a native Adventure-converted chat packet
+PASS native player runs original home teleport command
+PASS server-thread teleport reaches exact MariaDB-backed home
+PASS Adventure player-source sound becomes a native PLAYERS packet
+All 1 required tests passed :)
+BUILD SUCCESSFUL in 20s
+== native-restart ==
+PASS official NeoForge server lifecycle enabled the mod
+PASS MariaDB database loaded without local fallback
+PASS real NeoForge RegisterCommandsEvent installed namespaced sethome
+PASS fresh NeoForge process reloads migrated schema and same owner home
+PASS saved native orientation survives restart
+PASS real native teleport uses persisted coordinates in fresh JVM
+All 1 required tests passed :)
+BUILD SUCCESSFUL in 18s
+PASS existing config bytes were unchanged
+PASS existing config bytes and eula=false unchanged on restart
