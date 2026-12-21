@@ -50,8 +50,11 @@ jobs:
           printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\n' > server.properties
           api='https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.18+1.21.1/fabric-api-0.116.18+1.21.1.jar'
           curl --retry 3 -fsSL "$api" -o mods/fabric-api.jar
-          api_sha=$(curl --retry 3 -fsSL "$api.sha1")
-          printf '%s  mods/fabric-api.jar\n' "$api_sha" | sha1sum --check --strict
+          printf '%s  mods/fabric-api.jar\n' '1cb46442dda6d3be9979a2619610eb1c1f6641cd7ed7cb3eec058589ce9eed46' | sha256sum --check --strict
+          # The aggregate Fabric API POM declares GameTest, but its runtime JAR does not embed it.
+          gametest='https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-gametest-api-v1/2.0.5+6fc22b9919/fabric-gametest-api-v1-2.0.5+6fc22b9919.jar'
+          curl --retry 3 -fsSL "$gametest" -o mods/fabric-gametest.jar
+          printf '%s  mods/fabric-gametest.jar\n' '8d7efad10a5ed4c5eec43f134f9e441f0d09ca6c442ee67f16ee18b054a5f6b4' | sha256sum --check --strict
           curl --retry 3 -fsSL 'https://meta.fabricmc.net/v2/versions/loader/1.21.1/0.19.5/1.1.0/server/jar' -o launcher.jar
           timeout 420 java -Xmx2500m -Dfabric-api.gametest=true \
             -Dfabric-api.gametest.report-file="$run/report.xml" \
