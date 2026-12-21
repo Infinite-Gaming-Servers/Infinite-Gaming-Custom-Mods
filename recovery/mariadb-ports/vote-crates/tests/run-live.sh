@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 cd "$(dirname "$0")/.."
 : "${MARIADB_TOOLS:?Path to extracted signed MariaDB tools (usr/ inside this path)}"
 : "${JAVA_HOME:?Path to a JDK 17 or newer}"
@@ -74,3 +75,35 @@ sleep 1.1
 start_db
 phase "$delivery" | grep '^PASS '
 echo '28 live checks passed'
+
+# Opt-in socket-level test; requires the separately built pinned upstream adapter.
+if [[ ${RUN_GATEWAY_TESTS:-0} == 1 ]]; then
+    gateway_port=${FIXTURE_GATEWAY_PORT:-25527}
+    token=$(openssl rand -hex 32)
+    wrong_token=$(openssl rand -hex 32)
+    cat > "$root/gateway.properties" <<EOF
+bind.host=127.0.0.1
+bind.port=$gateway_port
+reward.key=normal
+reward.amount=2
+database.endpoint=localhost:$port/votes_prod
+database.user=fixture_votes
+database.password=$votes
+database.ca=$root/ca.pem
+database.network=igs
+provider.site=$token
+player.NetPlayer=c74d521e-0d08-450c-a07b-061e5f2463a8,target
+EOF
+    gc="gateway/build/gateway.jar:gateway/build/nuvotifier-core.jar:gateway/vendor/*"
+    "$JAVA_HOME/bin/java" -cp "$gc" dev.igs.recovery.gateway.GatewayMain "$root/gateway.properties" > "$root/gateway.log" 2>&1 &
+    gpid=$!
+    trap 'kill -TERM "$gpid" 2>/dev/null || :; wait "$gpid" 2>/dev/null || :; cleanup' EXIT
+    for _ in {1..80}; do
+        if grep -q 'Vote gateway ready' "$root/gateway.log"; then break; fi
+        if ! kill -0 "$gpid" 2>/dev/null; then cat "$root/gateway.log"; exit 1; fi
+        sleep 0.15
+    done
+    "$JAVA_HOME/bin/javac" --release 17 -Xlint:all -Werror -cp "$gc:$root/classes" -d "$root/classes" $(find gateway/test -name '*.java' -type f)
+    FIX_TOKEN="$token" FIX_OTHER_TOKEN="$wrong_token" FIX_KEYS="$keys" FIX_VOTES="$votes" FIX_ADMIN="$admin" \
+        "$JAVA_HOME/bin/java" -cp "$gc:$root/classes" dev.igs.recovery.GatewayChecks "$port" "$gateway_port" "$root/ca.pem"
+fi

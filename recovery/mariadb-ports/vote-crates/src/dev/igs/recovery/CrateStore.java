@@ -71,6 +71,8 @@ public final class CrateStore {
         }
     }
 
+    String configuredRealm() { return realm; }
+
     static byte[] uuid(UUID u) {
         Objects.requireNonNull(u);
         return ByteBuffer.allocate(16).putLong(u.getMostSignificantBits()).putLong(u.getLeastSignificantBits()).array();

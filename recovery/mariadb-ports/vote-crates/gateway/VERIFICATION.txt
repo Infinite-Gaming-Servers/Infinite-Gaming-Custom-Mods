@@ -1,0 +1,44 @@
+PASS 1 real MariaDB 11.8.9
+PASS 2 certificate hostname enforced
+PASS 3 wrong schema realm refused
+PASS 4 first grant
+PASS 5 exact replay no second credit
+PASS 6 wrong player conflict
+PASS 7 changed amount conflict
+PASS 8 unprovisioned key rolls back receipt
+PASS 9 overflow cancels receipt and balance
+PASS 10 concurrent grant and replay serialize
+PASS 11 vote retry holds original ID and destination
+PASS 12 incompatible identity refused
+PASS 13 active lease excludes other worker
+PASS 14 wrong destination cannot ack
+PASS 15 first durable Crates credit
+PASS 16 expired ack refused
+PASS 17 new worker sees same delivery and fresh token
+PASS 18 post-credit retry does not increase balance
+PASS 19 superseded token refused
+PASS 20 right receipt acknowledged once
+PASS 21 acknowledged receipt cannot lease
+PASS 22 distinct principal cannot query other schema
+PASS 23 wrong network sentinel refused
+PASS 24 nontransactional table refuses new intake
+PASS 25 unsafe durable setting refuses both writers
+PASS 26 durability restored without spurious prior grant
+26 passed
+PASS 27 durable grant and pending acknowledgement before daemon interruption
+PASS 28 actual daemon and JVM restart retained ID and exactly one credit
+28 live checks passed
+PASS G1 official V2 sender received acknowledgment
+PASS G2 acknowledged input is already committed
+PASS G3 case and seconds/milliseconds replay accepted
+PASS G4 normalized replay leaves one vote
+PASS G5 wrong token is not accepted
+PASS G6 unknown provider is not accepted
+PASS G7 unmapped username acknowledged only as failure
+PASS G8 future timestamp refused
+PASS G9 no credit to wrong world
+PASS G10 real ingress reaches the one-time reward worker
+PASS G11 worker repeat adds no credit
+PASS G12 undurable writes never receive a success response
+PASS G13 rejected votes were not retained
+13 live gateway checks passed

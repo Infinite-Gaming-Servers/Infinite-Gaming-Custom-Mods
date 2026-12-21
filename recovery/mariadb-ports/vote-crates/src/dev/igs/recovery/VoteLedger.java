@@ -98,6 +98,8 @@ public final class VoteLedger {
         });
     }
 
+    public void verifyReady() throws SQLException { tx(c -> null); }
+
     @FunctionalInterface private interface Work<T> { T apply(Connection c) throws SQLException; }
     private <T> T tx(Work<T> w) throws SQLException {
         try (Connection c = Maria.open(db, "vote_scope", "vote_delivery")) {
