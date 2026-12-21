@@ -1,0 +1,78 @@
+name: Infinite Prism exact Fabric runtime proof
+on:
+  push:
+    branches: ['recovery/mariadb-ports']
+    paths: ['.github/workflows/prism-fabric-recovery-runtime.yml', 'Infinite-Prism/runtime-proof/fabric/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-fabric-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Prism-test-fabric-1.21.1-attempt-1
+          run-id: 50713737338
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/prism-exact
+      - name: Build and remap the separate fixture only
+        working-directory: Infinite-Prism
+        run: |
+          printf '\napply from: rootProject.file("runtime-proof/fabric/runtime-proof.gradle")\n' >> Fabric/Infinite-Prism/1.21.1/build.gradle
+          bash gradlew --no-daemon :fabric:prismFabricProofJar
+      - name: Run official Fabric GameTest with exact archived JAR
+        env:
+          PRISM_EXPECTED_SHA: 9c1562f9c35f0a94176466c9ea92d1b93517098626d458ad61fc27c9b01527e2
+        shell: bash
+        run: |
+          set -euo pipefail
+          run="$RUNNER_TEMP/prism-runtime"
+          mkdir -p "$run/mods"
+          product="$RUNNER_TEMP/prism-exact/infinite-prism-fabric-1.21.1-1.0.0.jar"
+          grep -Fxq 'commit=78da2a4ebc0adfb8dc0e823cbc2a68efeab7b905' "$RUNNER_TEMP/prism-exact/BUILD-INFO.txt"
+          printf '%s  %s\n' "$PRISM_EXPECTED_SHA" "$product" | sha256sum --check --strict
+          install -m 0644 "$product" "$run/mods/infinite-prism-fabric-1.21.1-1.0.0.jar"
+          install -m 0644 Infinite-Prism/Fabric/Infinite-Prism/1.21.1/build/runtime-proof/prism-fabric-fixture.jar "$run/mods/"
+          cd "$run"
+          printf 'eula=false\n' > eula.txt
+          printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\n' > server.properties
+          api='https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.18+1.21.1/fabric-api-0.116.18+1.21.1.jar'
+          curl --retry 3 -fsSL "$api" -o mods/fabric-api.jar
+          api_sha=$(curl --retry 3 -fsSL "$api.sha1")
+          printf '%s  mods/fabric-api.jar\n' "$api_sha" | sha1sum --check --strict
+          curl --retry 3 -fsSL 'https://meta.fabricmc.net/v2/versions/loader/1.21.1/0.19.5/1.1.0/server/jar' -o launcher.jar
+          timeout 420 java -Xmx2500m -Dfabric-api.gametest=true \
+            -Dfabric-api.gametest.report-file="$run/report.xml" \
+            -Dprism.expectedJarSha256="$PRISM_EXPECTED_SHA" -jar launcher.jar nogui 2>&1 | tee runtime.log
+          grep -qx 'eula=false' eula.txt
+          grep -Fq 'PRISM_RUNTIME_FIXTURE_DONE 17' runtime.log
+          test "$(grep -c PRISM_RUNTIME_PASS runtime.log)" -eq 17
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root=ET.parse('report.xml').getroot()
+          cases=list(root.iter('testcase'))
+          if len(cases)!=1 or any(list(c.iter('failure')) or list(c.iter('error')) or list(c.iter('skipped')) for c in cases):
+              raise SystemExit('Expected one passing Prism GameTest')
+          PY
+          printf '%s  mods/infinite-prism-fabric-1.21.1-1.0.0.jar\n' "$PRISM_EXPECTED_SHA" | sha256sum --check --strict
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Prism-fabric-runtime-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/prism-runtime/runtime.log
+            ${{ runner.temp }}/prism-runtime/report.xml
+          if-no-files-found: ignore
+          retention-days: 14

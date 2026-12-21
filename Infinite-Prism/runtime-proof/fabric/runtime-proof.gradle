@@ -1,0 +1,22 @@
+sourceSets {
+    prismFabricProof {
+        java.srcDir rootProject.file('runtime-proof/fabric/src/main/java')
+        resources.srcDir rootProject.file('runtime-proof/fabric/src/main/resources')
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+def proofJar = tasks.register('prismFabricProofNamedJar', Jar) {
+    archiveFileName = 'prism-fabric-fixture-named.jar'
+    destinationDirectory = layout.buildDirectory.dir('runtime-proof')
+    from sourceSets.prismFabricProof.output
+}
+def remapClass = tasks.named('remapJar').get().class.classLoader.loadClass('net.fabricmc.loom.task.RemapJarTask')
+tasks.register('prismFabricProofJar', remapClass) {
+    dependsOn proofJar
+    inputFile.set(proofJar.flatMap { it.archiveFile })
+    archiveFileName = 'prism-fabric-fixture.jar'
+    destinationDirectory = layout.buildDirectory.dir('runtime-proof')
+    addNestedDependencies.set(false)
+}
