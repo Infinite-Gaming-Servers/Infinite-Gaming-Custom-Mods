@@ -31,6 +31,7 @@ final class PrismAudit {
     private final MinecraftServer server;
     private final ClaimDetection claims;
     private final AuditJournal journal;
+    private final LookupPages<AuditJournal.Entry> pages = new LookupPages<>(System::nanoTime);
     private final Map<String, Plan> previews = new HashMap<>();
     private final Map<String, Plan> restores = new HashMap<>();
     private Job job;
@@ -53,6 +54,10 @@ final class PrismAudit {
                 .then(Commands.literal("where").then(Commands.argument("selectors", StringArgumentType.greedyString())
                     .executes(ctx -> invoke(ctx, (audit, source) ->
                         audit.lookupWhere(source, StringArgumentType.getString(ctx, "selectors")))))))
+            .then(Commands.literal("page").requires(PrismPermission.LOOKUP::allows)
+                .then(Commands.argument("page", IntegerArgumentType.integer(1, LookupPages.MAX_PAGES))
+                    .executes(ctx -> invoke(ctx, (audit, source) ->
+                        audit.showPage(source, IntegerArgumentType.getInteger(ctx, "page"))))))
             .then(Commands.literal("rollback").requires(PrismPermission.ROLLBACK::allows)
                 .then(Commands.literal("preview").then(area(true)))
                 .then(Commands.literal("confirm").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, false, false))))
@@ -131,9 +136,12 @@ final class PrismAudit {
         long now = System.currentTimeMillis();
         ServerLevel level = source.getLevel();
         BlockPos pos = position(source);
+        final ServerPlayer paged = !rollback && matchUuid && source.getEntity() instanceof ServerPlayer lookupPlayer
+            ? lookupPlayer : null;
+        if (paged != null) pages.clear(paged.getUUID());
         var filter = new AuditJournal.Query(now - minutes * 60_000L, now, dimension(level),
             pos.getX(), pos.getY(), pos.getZ(), radius, rollback ? null : player,
-            rollback ? 50_000 : 15, rollback, action, matchUuid);
+            rollback ? 50_000 : (paged != null ? LookupPages.MAX_ROWS + 1 : 15), rollback, action, matchUuid);
         if (rollback) previews.remove(actor(source));
         queryPending = journal.query(filter, (entries, error) -> server.execute(() -> {
             queryPending = false;
@@ -143,6 +151,11 @@ final class PrismAudit {
                 say(source, "Prism query failed. " + error.getMessage());
             } else if (rollback) {
                 preview(source, player, entries);
+            } else if (paged != null) {
+                pages.replace(paged.getUUID(), paged, level, entries, entries.size() > LookupPages.MAX_ROWS);
+                var first = pages.get(paged.getUUID(), paged, level, 1, true);
+                if (first == null) paged.sendSystemMessage(Component.literal("Prism found 0 recent matching changes."));
+                else sendPage(paged, first);
             } else {
                 show(source, entries);
             }
@@ -158,13 +171,34 @@ final class PrismAudit {
         return current.getLevel() == requestedLevel && PrismPermission.LOOKUP.allows(current);
     }
 
+    private int showPage(CommandSourceStack source, int number) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) return say(source, "Prism pages are available only to players.");
+        boolean current = mayReturnLookup(source, source.getLevel());
+        var page = pages.get(player.getUUID(), player, source.getLevel(), number, current);
+        if (!current) return 0;
+        if (page == null) return say(source, "That Prism lookup page is unavailable. Run a fresh /prism lookup where.");
+        sendPage(player, page);
+        return 1;
+    }
+
+    private void sendPage(ServerPlayer player, LookupPages.Page<AuditJournal.Entry> page) {
+        String cap = page.clipped() ? "; more matches omitted, narrow the lookup" : " matching changes";
+        player.sendSystemMessage(Component.literal("Prism page " + page.number() + "/" + page.count()
+            + ": " + page.retained() + " retained" + cap + "."));
+        for (var entry : page.rows()) player.sendSystemMessage(Component.literal(describe(entry)));
+    }
+
+    private static String describe(AuditJournal.Entry entry) {
+        return Instant.ofEpochMilli(entry.time()) + " " + entry.player() + " " + entry.kind()
+            + " [" + entry.x() + ", " + entry.y() + ", " + entry.z() + "] "
+            + entry.before() + " -> " + entry.after() + " | " + entry.claims();
+    }
+
     private void show(CommandSourceStack source, List<AuditJournal.Entry> entries) {
         say(source, "Prism found " + entries.size() + " recent matching changes.");
         for (int i = entries.size() - 1; i >= 0; i--) {
             var entry = entries.get(i);
-            say(source, Instant.ofEpochMilli(entry.time()) + " " + entry.player() + " " + entry.kind()
-                + " [" + entry.x() + ", " + entry.y() + ", " + entry.z() + "] "
-                + entry.before() + " -> " + entry.after() + " | " + entry.claims());
+            say(source, describe(entry));
         }
     }
 

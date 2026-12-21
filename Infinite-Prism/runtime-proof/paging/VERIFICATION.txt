@@ -1,0 +1,26 @@
+Java 21 toolchain with javac --release 17 -Xlint:all -Werror.
+Standalone LookupPages proof, not native command coverage.
+PASS 1 first page starts newest
+PASS 2 page count and retained size are bounded
+PASS 3 overflow visible
+PASS 4 oldest retained row stable at end
+PASS 5 caller cannot mutate snapshot
+PASS 6 page result immutable
+PASS 7 zero and out-of-range pages refuse
+PASS 8 bad page does not consume valid snapshot
+PASS 9 other owner denied
+PASS 10 another owner cannot delete owner snapshot
+PASS 11 current permission denied
+PASS 12 denied snapshot not reopened
+PASS 13 same owner reconnect cannot reuse result
+PASS 14 dimension change invalidates result
+PASS 15 page valid before deadline
+PASS 16 reading page does not extend expiry
+PASS 17 monotonic clock wrap retains correct expiry
+PASS 18 empty new result clears old
+PASS 19 clipped query flag preserved
+PASS 20 bounded map evicts oldest scope
+PASS 21 latest independent scope retained
+PASS 22 explicit next-search invalidation
+3abc8194881327efeea3ae19c914d6d8b9bfd263c4bea0fb2c4ef06791c57945  LookupPages.java
+2aef4f87770013d6c9738003ea86e3f8c2ecebe9bb7a808b7456b1f8a655d1b5  LookupPagesProof.java
