@@ -16,3 +16,7 @@
 The other three JARs have build and archive verification only. ClearLag command registration was observed on Fabric; entity and scheduling behavior were not tested by this job. The exact runtime proof pertains to the named-filter build at `78da2a4`, not later recovery changes.
 
 These are engineering test artifacts, not GitHub Release assets. Native parity, live-world verification, MariaDB integration and other release gates remain open. Actions artifacts are retained for 30 days.
+
+## Native lookup paging
+
+The Fabric JAR from [build 50716579682](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50716579682) at `fd01ff34b635c3538036a8c958eb3a490623dc86` passed [18 native paging checks](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50716881607). Exact tested Fabric JAR SHA-256: `83958e6ce4f20c91e13d3251da6983412a568496663628803715aef78b1e7ff8`. Checks included actual in-engine synthetic players, permission revocation, cross-player refusal, and same-UUID reconnect isolation. This was not an online authentication or production deployment test.
