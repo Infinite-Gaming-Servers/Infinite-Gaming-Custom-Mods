@@ -2,7 +2,7 @@ name: Infinite Prism build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'recovery/mariadb-ports']
     paths: ['Infinite-Prism/**', '.github/workflows/infinite-prism.yml']
   pull_request:
     paths: ['Infinite-Prism/**', '.github/workflows/infinite-prism.yml']
