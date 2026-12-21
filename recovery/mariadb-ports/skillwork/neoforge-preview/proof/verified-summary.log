@@ -1,0 +1,62 @@
+Base: IGS recovery/mariadb-ports @ 05d141db333026778c8c9ede1dfb081f3acd6d12
+Normal NeoForge build: BUILD SUCCESSFUL in 53s
+PASS preview package structure, fixture exclusion, exact JDBC nest and notices
+b50104bac4f21e7680a6a347a9aa546d77367a4de9f2053eac3fbb6605838283  build/libs/skillwork-neoforge-1.21.1-0.1.0-dev.jar
+
+Worker and eligibility checks:
+PASS eligible native mining combination
+PASS non-ore denied
+PASS non-survival denied
+PASS automation fake player denied
+PASS incorrect tool denied
+PASS placed or unknown block denied
+PASS unaccepted native drop denied
+PASS unopened writer rejects awards
+PASS nonblocking initial enqueue
+PASS no success while datastore commit is blocked
+PASS one bounded pending award admitted
+PASS overflow refused without blocking
+PASS two FIFO durable acknowledgements only
+PASS balance request admitted on the same off-thread queue
+PASS queued balance reflects earlier confirmed awards
+PASS ledger calls and close stay off caller thread
+PASS stopped writer never accepts new awards
+PASS clean stop is not logged as a failure
+PASS faulting attempt entered queue
+PASS SQL failure exposed no award
+PASS SQL fault permanently fences this live writer
+21 checks passed; worker tests use a deterministic ledger double
+
+Real direct MariaDB integration, not game client:
+11.8.9-MariaDB-0+deb13u1 from Debian
+PASS zero XP refused
+PASS negative XP refused
+PASS minimum signed XP refused
+PASS supported noncombat skill MINING
+PASS supported noncombat skill WOODCUTTING
+PASS supported noncombat skill EXCAVATION
+PASS supported noncombat skill FISHING
+PASS supported noncombat skill HERBALISM
+PASS competing session cannot obtain lease
+PASS stale version refused
+PASS stale attempt changes no revision
+PASS new award returns only after SQL commit
+PASS same receipt stays idempotent
+PASS changed receipt delta refused
+PASS changed player refused
+PASS replay or conflict did not increase revision
+PASS requesting player sees committed balance
+PASS different player sees no award
+PASS new leased session reopens recorded receipt
+PASS real SQL XP overflow aborts whole transaction
+PASS failed live session remains fenced
+PASS failed write rolled back revision
+PASS failed transaction left no conflicting receipt
+PASS unknown world not provisioned on connect
+24 checks passed
+PASS independent SQL observed exactly two receipts and 13 XP
+
+Official NeoForge GameTest (preview off; native commands and SavedData):
+[20:44:04] [Server thread/INFO] [minecraft/GameTestServer]: ========= 2 GAME TESTS COMPLETE IN 359.0 ms ======================
+[20:44:04] [Server thread/INFO] [minecraft/GameTestServer]: All 2 required tests passed :)
+BUILD SUCCESSFUL in 1m 10s

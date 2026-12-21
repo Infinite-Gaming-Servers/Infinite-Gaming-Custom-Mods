@@ -1,0 +1,9 @@
+23d1d333be984acd6991140c77dddb47b0cca4ab0bdc5f802612b992d15101b5  mariadbd
+93209d5202c87e902050ea54618985a006ba0d0e48695a9c8cf8a08a50510e02  javac
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+Python 3.12.16
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)

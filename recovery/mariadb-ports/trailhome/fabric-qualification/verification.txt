@@ -1,0 +1,29 @@
+Official Fabric 1.21.1 GameTest, real loopback TLS MariaDB 11.8.9
+770b65a885470bd4489f97de3c58b5621fbbafd91808d2e44565d7419cd7cc60  lab/mods/trailhome-fabric-recovery-qualification.jar
+== native-maria.log ==
+[20:43:13] [main/INFO]: Starting test server
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 1 real Fabric entrypoint and registered Minecraft server
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 2 configured actual database selection is MariaDB
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 3 loaded native common database
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 4 real MariaDB users registered by application
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 5 application accepts a confirmed MariaDB transfer
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 6 verification connection negotiated TLS
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 7 fixture actually uses MariaDB 11.8.9
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 8 exact coordinates survive the confirmed write
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 9 application withholds broker permission after rejected swap
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 10 rejected replacement preserves first exact owner intent
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 11 application transaction rolls back rejected destination
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 12 second healthy replacement commits
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 13 reference owned by another player stays intact
+[20:43:17] [Server thread/INFO]: [STDOUT]: NATIVE PASS 14 application clear removes the current row
+[20:43:17] [Server thread/INFO]: All 1 required tests passed :)
+== native-restart.log ==
+[20:43:26] [main/INFO]: Starting test server
+[20:43:30] [Server thread/INFO]: [STDOUT]: NATIVE PASS 1 real Fabric entrypoint and registered Minecraft server
+[20:43:30] [Server thread/INFO]: [STDOUT]: NATIVE PASS 2 configured actual database selection is MariaDB
+[20:43:30] [Server thread/INFO]: [STDOUT]: NATIVE PASS 3 loaded native common database
+[20:43:30] [Server thread/INFO]: [STDOUT]: NATIVE PASS 4 existing stock schema opens without falling back
+[20:43:30] [Server thread/INFO]: [STDOUT]: NATIVE PASS 5 previous stock last-position opens after restart
+[20:43:30] [Server thread/INFO]: [STDOUT]: NATIVE PASS 6 application can make a new confirmed transfer after restart
+[20:43:30] [Server thread/INFO]: All 1 required tests passed :)
+EULA fixture: eula=false
