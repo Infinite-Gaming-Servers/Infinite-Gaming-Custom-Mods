@@ -9,6 +9,10 @@
 | Fabric 1.21.1 | [Download](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50713737338/artifacts/17401970085) | `9c1562f9c35f0a94176466c9ea92d1b93517098626d458ad61fc27c9b01527e2` |
 | NeoForge 1.21.1 | [Download](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50713737338/artifacts/17401567056) | `4420a332a2de88349ed556b7b77dfd38d81d6ed916e503439a6945e3633f0254` |
 
-Download the ZIP for your server loader and Minecraft version and extract its JAR. Use Java 17 for the two Forge builds or Java 21 for the 1.21.1 builds, with the loader's dependencies. GitHub may require sign-in for Actions artifacts.
+## Runtime verification
 
-These are lookup-recovery test artifacts, not a GitHub release or full Prism 4.5 port. The source checkpoint passed 22 isolated lookup checks. An in-game load of these exact artifacts was not confirmed. Test on a disposable server first; no production deployment is implied. Actions artifacts are retained for 30 days.
+[Exact Fabric GameTest run 50716198101](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50716198101) loaded the archived Fabric JAR listed above. All 17 assertions passed, including registration, operator permissions, legacy syntax, rejection of invalid filters, and actual asynchronous journal results. The job verified the JAR hash before and after running and kept the official disposable test environment's `eula=false`.
+
+The other three JARs have build and archive verification only. ClearLag command registration was observed on Fabric; entity and scheduling behavior were not tested by this job. The exact runtime proof pertains to the named-filter build at `78da2a4`, not later recovery changes.
+
+These are engineering test artifacts, not GitHub Release assets. Native parity, live-world verification, MariaDB integration and other release gates remain open. Actions artifacts are retained for 30 days.

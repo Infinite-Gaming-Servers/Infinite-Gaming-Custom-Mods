@@ -1,0 +1,12 @@
+PASS 1 actual NeoForge RegisterCommandsEvent registers common commands
+PASS 2 vanilla root command is not replaced
+PASS 3 collision still has a namespaced historical alias
+PASS 4 primary without arguments preserves empty array
+PASS 5 alias forwards original argument tokens to same common command
+PASS 6 existing huskhomes namespace remains usable
+PASS 7 real Brigadier filters shared upstream tab completion
+PASS 8 commands without usage receive no argument child
+PASS 9 permission is rechecked between parsing and execution
+PASS 10 denied users cannot parse a direct alias
+PASS 11 unresolved source is not promoted to console
+PASS 12 second permission resolution fails closed
