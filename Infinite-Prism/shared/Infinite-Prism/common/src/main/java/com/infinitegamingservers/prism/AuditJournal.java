@@ -143,10 +143,17 @@ final class AuditJournal {
                  int x, int y, int z, String before, String after, String claims) {}
 
     record Query(long since, long until, String dimension, int x, int y, int z, int radius,
-                 String actor, int limit, boolean complete) {
+                 String actor, int limit, boolean complete, String action, boolean matchUuid) {
+        Query(long since, long until, String dimension, int x, int y, int z, int radius,
+              String actor, int limit, boolean complete) {
+            this(since, until, dimension, x, y, z, radius, actor, limit, complete, null, false);
+        }
+
         boolean includes(Entry entry) {
             if (entry.time() < since || entry.time() > until || !dimension.equals(entry.dimension())
-                    || actor != null && !actor.equalsIgnoreCase(entry.player())) return false;
+                    || action != null && !action.equals(entry.kind())
+                    || actor != null && !actor.equalsIgnoreCase(matchUuid && actor.length() == 36
+                        ? entry.uuid() : entry.player())) return false;
             long dx = (long) entry.x() - x;
             long dy = (long) entry.y() - y;
             long dz = (long) entry.z() - z;

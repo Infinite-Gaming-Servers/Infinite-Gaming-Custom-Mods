@@ -20,6 +20,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,7 +48,11 @@ final class PrismAudit {
                     || PrismPermission.ROLLBACK.allows(source) || PrismPermission.RESTORE.allows(source))
             .then(Commands.literal("claims").requires(PrismPermission.CLAIMS::allows)
                 .executes(ctx -> invoke(ctx, PrismAudit::showClaims)))
-            .then(Commands.literal("lookup").requires(PrismPermission.LOOKUP::allows).then(area(false)))
+            .then(Commands.literal("lookup").requires(PrismPermission.LOOKUP::allows)
+                .then(area(false))
+                .then(Commands.literal("where").then(Commands.argument("selectors", StringArgumentType.greedyString())
+                    .executes(ctx -> invoke(ctx, (audit, source) ->
+                        audit.lookupWhere(source, StringArgumentType.getString(ctx, "selectors")))))))
             .then(Commands.literal("rollback").requires(PrismPermission.ROLLBACK::allows)
                 .then(Commands.literal("preview").then(area(true)))
                 .then(Commands.literal("confirm").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, false, false))))
@@ -106,6 +111,21 @@ final class PrismAudit {
     }
 
     private int query(CommandSourceStack source, int radius, int minutes, String player, boolean rollback) {
+        return query(source, radius, minutes, player, rollback, null, false);
+    }
+
+    private int lookupWhere(CommandSourceStack source, String selectors) {
+        LookupSelectors parsed;
+        try {
+            parsed = LookupSelectors.parse(selectors);
+        } catch (IllegalArgumentException invalid) {
+            return say(source, invalid.getMessage());
+        }
+        return query(source, parsed.radius(), parsed.minutes(), parsed.player(), false, parsed.action(), true);
+    }
+
+    private int query(CommandSourceStack source, int radius, int minutes, String player,
+            boolean rollback, String action, boolean matchUuid) {
         if (queryPending) return say(source, "Another Prism query is running.");
         if (rollback && !journal.healthy()) return say(source, "Rollback is paused because an audit write failed.");
         long now = System.currentTimeMillis();
@@ -113,11 +133,11 @@ final class PrismAudit {
         BlockPos pos = position(source);
         var filter = new AuditJournal.Query(now - minutes * 60_000L, now, dimension(level),
             pos.getX(), pos.getY(), pos.getZ(), radius, rollback ? null : player,
-            rollback ? 50_000 : 15, rollback);
+            rollback ? 50_000 : 15, rollback, action, matchUuid);
         if (rollback) previews.remove(actor(source));
         queryPending = journal.query(filter, (entries, error) -> server.execute(() -> {
             queryPending = false;
-            if (Prism.get(server) == null) return;
+            if (Prism.get(server) == null || !rollback && !mayReturnLookup(source, level)) return;
             if (error != null) {
                 Prism.LOG.warn("Prism query failed", error);
                 say(source, "Prism query failed. " + error.getMessage());
@@ -128,6 +148,14 @@ final class PrismAudit {
             }
         }));
         return say(source, queryPending ? "Searching Prism history." : "Prism journal is busy.");
+    }
+
+    private boolean mayReturnLookup(CommandSourceStack source, ServerLevel requestedLevel) {
+        if (!PrismPermission.LOOKUP.allows(source)) return false;
+        if (!(source.getEntity() instanceof ServerPlayer player)) return true;
+        if (server.getPlayerList().getPlayer(player.getUUID()) != player) return false;
+        CommandSourceStack current = player.createCommandSourceStack();
+        return current.getLevel() == requestedLevel && PrismPermission.LOOKUP.allows(current);
     }
 
     private void show(CommandSourceStack source, List<AuditJournal.Entry> entries) {
