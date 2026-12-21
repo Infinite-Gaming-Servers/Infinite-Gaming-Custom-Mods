@@ -1,0 +1,5 @@
+# mTLS realm bridge staging checkpoint
+
+Runs on loopback only. Java's standard JSSE requires a valid client certificate and the exact enrolled leaf certificate selects a single world-bound delivery worker. No request-provided world selector or body is accepted. The backend client requires normal HTTPS hostname validation, follows no redirects, and has explicit response limits. Native backends must obtain the UUID from an authenticated actual player connection before invoking the client; this slice does not implement player enrollment or a Minecraft hook.
+
+Build using `gateway/build.sh`, then invoke the disposable fixture as described in the parent README with `RUN_GATEWAY_TESTS=1 RUN_BRIDGE_TESTS=1`. It provisions two independent MariaDB test schemas and synthetic TLS certificates and uses an OS-selected loopback port. Twelve bridge tests exercise enrolled realm selection, rejected unregistered certificates even with the same subject, rejected plain HTTP and hostname mismatch, request shape, exact grant and restart-safe repeat. Prior 28 SQL and 13 V2 checks also reran. There is no distributed deployment or production kit.

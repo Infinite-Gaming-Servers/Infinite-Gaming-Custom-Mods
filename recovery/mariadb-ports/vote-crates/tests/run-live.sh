@@ -35,7 +35,7 @@ admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl ran
     echo "INSERT INTO vote_scope VALUES(1,'igs');"
     echo "FLUSH PRIVILEGES;"
     echo "CREATE USER 'fixture_admin'@'127.0.0.1' IDENTIFIED BY '$admin' REQUIRE SSL;"
-    echo "GRANT ALL ON *.* TO 'fixture_admin'@'127.0.0.1';"
+    echo "GRANT ALL ON *.* TO 'fixture_admin'@'127.0.0.1' WITH GRANT OPTION;"
     echo "CREATE USER 'fixture_keys'@'127.0.0.1' IDENTIFIED BY '$keys' REQUIRE SSL;"
     echo "GRANT SELECT,INSERT,UPDATE ON keys_prod.* TO 'fixture_keys'@'127.0.0.1';"
     echo "CREATE USER 'fixture_votes'@'127.0.0.1' IDENTIFIED BY '$votes' REQUIRE SSL;"
@@ -107,3 +107,4 @@ EOF
     FIX_TOKEN="$token" FIX_OTHER_TOKEN="$wrong_token" FIX_KEYS="$keys" FIX_VOTES="$votes" FIX_ADMIN="$admin" \
         "$JAVA_HOME/bin/java" -cp "$gc:$root/classes" dev.igs.recovery.GatewayChecks "$port" "$gateway_port" "$root/ca.pem"
 fi
+if [[ ${RUN_BRIDGE_TESTS:-0} == 1 ]]; then source bridge/run-live-addendum.sh; fi
