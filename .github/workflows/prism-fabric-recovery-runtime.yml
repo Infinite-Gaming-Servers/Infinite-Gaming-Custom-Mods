@@ -1,4 +1,4 @@
-name: Infinite Prism exact Fabric runtime proof
+name: Infinite Prism exact Fabric paging proof
 on:
   push:
     branches: ['recovery/mariadb-ports']
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Prism-test-fabric-1.21.1-attempt-1
-          run-id: 50713737338
+          run-id: 50716579682
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/prism-exact
       - name: Build and remap the separate fixture only
@@ -33,16 +33,17 @@ jobs:
           printf '\napply from: rootProject.file("runtime-proof/fabric/runtime-proof.gradle")\n' >> Fabric/Infinite-Prism/1.21.1/build.gradle
           bash gradlew --no-daemon :fabric:prismFabricProofJar
       - name: Run official Fabric GameTest with exact archived JAR
-        env:
-          PRISM_EXPECTED_SHA: 9c1562f9c35f0a94176466c9ea92d1b93517098626d458ad61fc27c9b01527e2
         shell: bash
         run: |
           set -euo pipefail
           run="$RUNNER_TEMP/prism-runtime"
           mkdir -p "$run/mods"
           product="$RUNNER_TEMP/prism-exact/infinite-prism-fabric-1.21.1-1.0.0.jar"
-          grep -Fxq 'commit=78da2a4ebc0adfb8dc0e823cbc2a68efeab7b905' "$RUNNER_TEMP/prism-exact/BUILD-INFO.txt"
-          printf '%s  %s\n' "$PRISM_EXPECTED_SHA" "$product" | sha256sum --check --strict
+          grep -Fxq 'commit=fd01ff34b635c3538036a8c958eb3a490623dc86' "$RUNNER_TEMP/prism-exact/BUILD-INFO.txt"
+          grep -Fxq 'run_id=50716579682' "$RUNNER_TEMP/prism-exact/BUILD-INFO.txt"
+          (cd "$RUNNER_TEMP/prism-exact"; sha256sum --check --strict SHA256SUMS.txt)
+          PRISM_EXPECTED_SHA=$(sha256sum "$product" | cut -d ' ' -f 1)
+          echo "PRISM_EXACT_PAGING_SHA256=$PRISM_EXPECTED_SHA"
           install -m 0644 "$product" "$run/mods/infinite-prism-fabric-1.21.1-1.0.0.jar"
           install -m 0644 Infinite-Prism/Fabric/Infinite-Prism/1.21.1/build/runtime-proof/prism-fabric-fixture.jar "$run/mods/"
           cd "$run"
@@ -60,8 +61,8 @@ jobs:
             -Dfabric-api.gametest.report-file="$run/report.xml" \
             -Dprism.expectedJarSha256="$PRISM_EXPECTED_SHA" -jar launcher.jar nogui 2>&1 | tee runtime.log
           grep -qx 'eula=false' eula.txt
-          grep -Fq 'PRISM_RUNTIME_FIXTURE_DONE 17' runtime.log
-          test "$(grep -c PRISM_RUNTIME_PASS runtime.log)" -eq 17
+          grep -Fq 'PRISM_PAGING_FIXTURE_DONE 18' runtime.log
+          test "$(grep -c PRISM_PAGING_PASS runtime.log)" -eq 18
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           root=ET.parse('report.xml').getroot()
@@ -73,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Prism-fabric-runtime-evidence-${{ github.run_attempt }}
+          name: Prism-fabric-paging-evidence-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/prism-runtime/runtime.log
             ${{ runner.temp }}/prism-runtime/report.xml

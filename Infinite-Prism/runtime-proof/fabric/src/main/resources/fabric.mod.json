@@ -5,7 +5,7 @@
   "environment": "server",
   "entrypoints": {
     "fabric-gametest": [
-      "igs.runtimeproof.PrismRecoveryGameTest"
+      "igs.runtimeproof.PrismPagingGameTest"
     ]
   },
   "depends": {
