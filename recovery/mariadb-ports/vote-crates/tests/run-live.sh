@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${MARIADB_TOOLS:?Path to extracted signed MariaDB tools (usr/ inside this path)}"
+: "${JAVA_HOME:?Path to a JDK 17 or newer}"
+: "${MARIADB_CONNECTOR:?Path to the pinned MariaDB Connector/J jar}"
+port=${FIXTURE_PORT:-25526}
+root=$(mktemp -d)
+pid=""
+cleanup() {
+    if [[ -n $pid ]]; then kill -TERM "$pid" 2>/dev/null || :; wait "$pid" 2>/dev/null || :; fi
+    rm -rf -- "$root"
+}
+trap cleanup EXIT
+export LD_LIBRARY_PATH="$MARIADB_TOOLS/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+DB="$MARIADB_TOOLS/usr/sbin/mariadbd"
+CLIENT="$MARIADB_TOOLS/usr/bin/mariadb"
+SHARE="$MARIADB_TOOLS/usr/share/mariadb"
+printf '%s  %s\n' 42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4 "$MARIADB_CONNECTOR" | sha256sum -c --status -
+"$MARIADB_TOOLS/usr/bin/mariadb-install-db" --no-defaults --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" \
+    --auth-root-authentication-method=normal --skip-test-db --socket= --skip-name-resolve --innodb-use-native-aio=0 >"$root/install.log" 2>&1 || { cat "$root/install.log"; exit 1; }
+openssl req -newkey rsa:2048 -nodes -x509 -days 1 -subj /CN=fixture-ca -keyout "$root/ca.key" -out "$root/ca.pem" >/dev/null 2>&1
+openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout "$root/server.key" -out "$root/server.csr" >/dev/null 2>&1
+echo 'subjectAltName=DNS:localhost' > "$root/server.ext"
+openssl x509 -req -days 1 -in "$root/server.csr" -CA "$root/ca.pem" -CAkey "$root/ca.key" -CAcreateserial -extfile "$root/server.ext" -out "$root/server.pem" >/dev/null 2>&1
+admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl rand -hex 18)
+{
+    printf '%s\n' "CREATE DATABASE keys_prod;" "CREATE DATABASE votes_prod;" "USE keys_prod;"
+    cat sql/install-keys.sql
+    echo "INSERT INTO crate_realm VALUES(1,'target');"
+    echo "INSERT INTO virtual_key_catalog VALUES('normal');"
+    echo 'USE votes_prod;'
+    cat sql/install-votes.sql
+    echo "INSERT INTO vote_scope VALUES(1,'igs');"
+    echo "FLUSH PRIVILEGES;"
+    echo "CREATE USER 'fixture_admin'@'127.0.0.1' IDENTIFIED BY '$admin' REQUIRE SSL;"
+    echo "GRANT ALL ON *.* TO 'fixture_admin'@'127.0.0.1';"
+    echo "CREATE USER 'fixture_keys'@'127.0.0.1' IDENTIFIED BY '$keys' REQUIRE SSL;"
+    echo "GRANT SELECT,INSERT,UPDATE ON keys_prod.* TO 'fixture_keys'@'127.0.0.1';"
+    echo "CREATE USER 'fixture_votes'@'127.0.0.1' IDENTIFIED BY '$votes' REQUIRE SSL;"
+    echo "GRANT SELECT,INSERT,UPDATE ON votes_prod.* TO 'fixture_votes'@'127.0.0.1';"
+} | "$DB" --no-defaults --bootstrap --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" --socket= --skip-networking --innodb-use-native-aio=0 > "$root/bootstrap.log" 2>&1 || { grep -E '(ERROR|Unknown collation|syntax|aborting)' "$root/bootstrap.log" | sed -E 's/[a-f0-9]{36}/REDACTED/g'; exit 1; }
+start_db() {
+"$DB" --no-defaults --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" --socket= --bind-address=127.0.0.1 \
+    --port="$port" --pid-file="$root/db.pid" --skip-name-resolve --innodb-use-native-aio=0 --require-secure-transport=ON \
+    --ssl-ca="$root/ca.pem" --ssl-cert="$root/server.pem" --ssl-key="$root/server.key" >"$root/db.log" 2>&1 &
+pid=$!
+for _ in {1..50}; do
+    if MYSQL_PWD="$admin" "$CLIENT" --no-defaults --protocol=tcp --host=localhost --port="$port" --ssl-ca="$root/ca.pem" --ssl-verify-server-cert --user=fixture_admin -Nse 'SELECT 1' >/dev/null 2>&1; then return 0; fi
+    if ! kill -0 "$pid" 2>/dev/null; then cat "$root/db.log"; exit 1; fi
+    sleep 0.2
+done
+echo "MariaDB fixture did not become ready" >&2
+return 1
+}
+start_db
+mkdir "$root/classes"
+"$JAVA_HOME/bin/javac" --release 17 -Xlint:all -Werror -d "$root/classes" src/dev/igs/recovery/*.java tests/dev/igs/recovery/*.java
+FIX_KEYS="$keys" FIX_VOTES="$votes" FIX_ADMIN="$admin" "$JAVA_HOME/bin/java" -cp "$root/classes:$MARIADB_CONNECTOR" \
+  dev.igs.recovery.LiveChecks "$port" "$root/ca.pem"
+
+phase() {
+    FIX_KEYS="$keys" FIX_VOTES="$votes" "$JAVA_HOME/bin/java" -cp "$root/classes:$MARIADB_CONNECTOR" \
+        dev.igs.recovery.RestartChecks "$port" "$root/ca.pem" "$1"
+}
+phase before > "$root/before.log"
+grep '^PASS ' "$root/before.log"
+delivery=$(tail -n1 "$root/before.log")
+kill -KILL "$pid"
+wait "$pid" 2>/dev/null || :
+pid=""
+rm -f -- "$root/db.pid"
+sleep 1.1
+start_db
+phase "$delivery" | grep '^PASS '
+echo '28 live checks passed'

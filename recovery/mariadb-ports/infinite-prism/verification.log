@@ -1,0 +1,22 @@
+PASS 1 selector mixed whitespace and case
+PASS 2 limits inclusive
+PASS 3 defaults
+PASS 4 canonical UUID
+PASS 5 minutes and hours
+PASS 6 blank selector
+PASS 7 duplicate key with case folding
+PASS 8 unknown selector
+PASS 9 malformed selector
+PASS 10 unsafe actor syntax
+PASS 11 invalid action
+PASS 12 zero or excessive space
+PASS 13 over-radius refused
+PASS 14 over-time refused
+PASS 15 negative time refused
+PASS 16 oversized arguments refused
+PASS 17 actual JSONL append and UUID/action/position/time
+PASS 18 JSONL legacy name equals ignoring case
+PASS 19 retains only most recent hits at bound
+PASS 20 existing positional query still includes all actions
+PASS 21 fresh journal can read same dated JSONL
+PASS 22 malformed row fails closed

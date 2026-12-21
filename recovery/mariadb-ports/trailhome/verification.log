@@ -1,0 +1,20 @@
+PASS 1 empty dedicated fixture schema
+PASS 2 actual TLS session
+PASS 3 first atomic transfer
+PASS 4 database rejects position insertion
+PASS 5 original intent preserved after insert failure
+PASS 6 database rejects pending row replacement
+PASS 7 replacement failure rolls back inserted orphan
+PASS 8 replacement failure preserves old intent
+PASS 9 replacement succeeds with referenced old position
+PASS 10 shared position survives replacement
+PASS 11 stale cleanup cannot delete new intent
+PASS 12 other owner cannot clear pending target
+PASS 13 concurrent owner lock blocks consumer
+PASS 14 current exact owner can settle transfer
+PASS 15 successful settlement collects unreferenced target
+PASS 16 lost commit acknowledgement never returns permission
+PASS 17 durable row remains after lost acknowledgement
+PASS 18 unsafe session foreign key setting refused
+PASS 19 unknown address cannot create a transfer
+PASS 20 successful fixture only

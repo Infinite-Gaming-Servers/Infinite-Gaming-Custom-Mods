@@ -1,0 +1,10 @@
+sql/install-keys.sql
+sql/install-votes.sql
+src/dev/igs/recovery/CrateStore.java
+src/dev/igs/recovery/Maria.java
+src/dev/igs/recovery/VoteLedger.java
+tests/dev/igs/recovery/LiveChecks.java
+tests/dev/igs/recovery/RestartChecks.java
+tests/run-live.sh
+README.md
+VERIFICATION.txt

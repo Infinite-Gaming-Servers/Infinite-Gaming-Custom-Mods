@@ -1,0 +1,25 @@
+11.8.9-MariaDB-0+deb13u1 from Debian
+PASS zero XP refused
+PASS negative XP refused
+PASS minimum signed XP refused
+PASS supported noncombat skill MINING
+PASS supported noncombat skill WOODCUTTING
+PASS supported noncombat skill EXCAVATION
+PASS supported noncombat skill FISHING
+PASS supported noncombat skill HERBALISM
+PASS competing session cannot obtain lease
+PASS stale version refused
+PASS stale attempt changes no revision
+PASS new award returns only after SQL commit
+PASS same receipt stays idempotent
+PASS changed receipt delta refused
+PASS changed player refused
+PASS replay or conflict did not increase revision
+PASS new leased session reopens recorded receipt
+PASS real SQL XP overflow aborts whole transaction
+PASS failed live session remains fenced
+PASS failed write rolled back revision
+PASS failed transaction left no conflicting receipt
+PASS unknown world not provisioned on connect
+22 checks passed
+PASS independent SQL observed exactly two receipts and 13 XP
