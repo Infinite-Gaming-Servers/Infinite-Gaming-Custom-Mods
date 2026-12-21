@@ -11,7 +11,7 @@ with ZipFile(jar) as file:
     paths = file.namelist()
     assert file.testzip() is None
     assert len(set(paths)) == len(paths)
-    assert not any("NativeProof" in p or p.startswith("data/skillwork/structure/") for p in paths)
+    assert not any("NativeProof" in p or "NativeSqlProof" in p or p.startswith("data/skillwork/structure/") for p in paths)
     assert not any(p.endswith((".key", ".p12", ".sqlite")) for p in paths)
     assert "LICENSE" in paths and "THIRD_PARTY_NOTICES.md" in paths
     assert "igs/skillwork/SkillworkNeo.class" in paths

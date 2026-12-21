@@ -19,7 +19,8 @@ public final class NativeProof {
         int result = h.getLevel().getServer().getCommands().getDispatcher().execute(
                 h.getLevel().getServer().getCommands().getDispatcher().parse("skillwork status",
                         h.getLevel().getServer().createCommandSourceStack()));
-        h.assertTrue(result == 0, "Unconfigured SQL must not report ready");
+        if (!"1".equals(System.getenv("SK_NATIVE_SQL_FIXTURE")))
+            h.assertTrue(result == 0, "Unconfigured SQL must not report ready");
         h.succeed();
     }
 

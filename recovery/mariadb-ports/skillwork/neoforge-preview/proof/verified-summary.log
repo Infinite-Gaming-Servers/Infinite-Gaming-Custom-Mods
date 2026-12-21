@@ -1,7 +1,10 @@
 Base: IGS recovery/mariadb-ports @ 05d141db333026778c8c9ede1dfb081f3acd6d12
-Normal NeoForge build: BUILD SUCCESSFUL in 53s
+Normal NeoForge build: BUILD SUCCESSFUL in 7s
 PASS preview package structure, fixture exclusion, exact JDBC nest and notices
-b50104bac4f21e7680a6a347a9aa546d77367a4de9f2053eac3fbb6605838283  build/libs/skillwork-neoforge-1.21.1-0.1.0-dev.jar
+d29bf60faec5d991c968420cc4e9dfeeb8abfb75d3f2df663c94fda769e75870  build/libs/skillwork-neoforge-1.21.1-0.1.0-dev.jar
+PASS all 14 product classfiles match loader-instantiated native SQL GameTest classfiles
+PASS exact same loader metadata as native SQL GameTest
+PASS disposable official GameTest ran without EULA file
 
 Worker and eligibility checks:
 PASS eligible native mining combination
@@ -29,6 +32,7 @@ PASS SQL fault permanently fences this live writer
 
 Real direct MariaDB integration, not game client:
 11.8.9-MariaDB-0+deb13u1 from Debian
+[0.001s][warning][perf,memops] Cannot use file /tmp/hsperfdata_agent/72 because it is locked by another process (errno = 11)
 PASS zero XP refused
 PASS negative XP refused
 PASS minimum signed XP refused
@@ -56,7 +60,9 @@ PASS unknown world not provisioned on connect
 24 checks passed
 PASS independent SQL observed exactly two receipts and 13 XP
 
-Official NeoForge GameTest (preview off; native commands and SavedData):
-[20:44:04] [Server thread/INFO] [minecraft/GameTestServer]: ========= 2 GAME TESTS COMPLETE IN 359.0 ms ======================
-[20:44:04] [Server thread/INFO] [minecraft/GameTestServer]: All 2 required tests passed :)
-BUILD SUCCESSFUL in 1m 10s
+Official NeoForge GameTest (real native Survival synthetic player; no live authenticator):
+[20:47:59] [Server thread/INFO] [minecraft/GameTestServer]: ========= 3 GAME TESTS COMPLETE IN 1.576 s ======================
+[20:47:59] [Server thread/INFO] [minecraft/GameTestServer]: All 3 required tests passed :)
+BUILD SUCCESSFUL in 23s
+PASS one native Survival ore; placed control denied; SQL balance 50
+PASS independent SQL has one 50-XP receipt for the exact saved Survival fixture UUID; NBT gzip valid; no EULA file

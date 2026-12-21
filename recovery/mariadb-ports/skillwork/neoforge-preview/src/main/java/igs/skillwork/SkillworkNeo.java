@@ -38,11 +38,13 @@ public final class SkillworkNeo {
     private static final int MAX_DROP_OBSERVATIONS = 256;
     private final ArrayDeque<Drop> drops = new ArrayDeque<>();
     private final Set<ItemEntity> seenDrops = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static SkillworkNeo loaded;
     private Session session;
     private record Session(MinecraftServer server, AwardWorker worker) { }
     private record Drop(ServerLevel level, ServerPlayer player, BlockPos pos, List<ItemEntity> entities) { }
 
     public SkillworkNeo() {
+        loaded = this;
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(this::started);
         bus.addListener(this::stopping);
@@ -67,7 +69,15 @@ public final class SkillworkNeo {
             LOG.error("Skillwork mining stays disabled: incomplete settings");
             return;
         }
-        session = new Session(event.getServer(), new AwardWorker(() -> {
+        begin(event.getServer(), host, port, schema, ca, user, password, world);
+    }
+
+    static SkillworkNeo loaded() { return loaded; }
+
+    void begin(MinecraftServer server, String host, int port, String schema, Path ca, String user,
+               String password, UUID world) {
+        if (!server.isSameThread() || session != null) throw new IllegalStateException("Unexpected Skillwork start");
+        session = new Session(server, new AwardWorker(() -> {
             var s = XpStore.open(host, port, schema, ca, user, password, world);
             return new AwardWorker.Ledger() {
                 public long revision() throws SQLException { return s.revision(); }
@@ -75,7 +85,31 @@ public final class SkillworkNeo {
                 public long balance(UUID player, XpStore.Skill skill) throws SQLException { return s.balance(player, skill); }
                 public void close() throws SQLException { s.close(); }
             };
-        }, () -> LOG.error("Skillwork MariaDB writer fenced; no XP awarded until a clean restart"), 256));
+        }, cause -> {
+            String code = cause instanceof SQLException sql ? sql.getSQLState() : null;
+            Throwable detail = cause;
+            // Type and SQLState are sufficient for operations; never log JDBC exceptions or URLs.
+            while (detail.getCause() != null && detail.getCause() != detail) detail = detail.getCause();
+            LOG.error("Skillwork MariaDB writer fenced (SQLState {}, cause {}); no XP until a clean restart",
+                    code, detail.getClass().getSimpleName());
+        }, 256));
+    }
+
+    boolean readyFor(MinecraftServer server) {
+        return session != null && session.server() == server && session.worker().isReady();
+    }
+
+    boolean requestCommittedMining(ServerPlayer player, java.util.function.LongConsumer callback) {
+        var active = session;
+        UUID playerId = player.getUUID();
+        return active != null && active.server() == player.getServer() && active.server().isSameThread()
+                && active.worker().balance(playerId, XpStore.Skill.MINING,
+                xp -> active.server().execute(() -> {
+                    if (session == active && active.server().getPlayerList().getPlayer(playerId) == player) {
+                        callback.accept(xp);
+                    }
+                }));
+
     }
 
     private static String setting(String key) {
@@ -95,21 +129,15 @@ public final class SkillworkNeo {
 
     private void commands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("skillwork").then(Commands.literal("status").executes(ctx -> {
-            boolean enabled = session != null && session.worker().isReady();
+            boolean enabled = readyFor(ctx.getSource().getServer());
             ctx.getSource().sendSuccess(() -> Component.literal(enabled
                     ? "Skillwork mining preview: MariaDB writer ready"
                     : "Skillwork mining preview: disabled or MariaDB unavailable"), false);
             return enabled ? 1 : 0;
         })).then(Commands.literal("mining").executes(ctx -> {
             var player = ctx.getSource().getPlayerOrException();
-            var active = session;
-            UUID playerId = player.getUUID();
-            if (active == null || !active.worker().balance(playerId, XpStore.Skill.MINING,
-                    xp -> active.server().execute(() -> {
-                        if (session == active && active.server().getPlayerList().getPlayer(playerId) == player) {
-                            player.sendSystemMessage(Component.literal("Skillwork mining XP: " + xp));
-                        }
-                    }))) {
+            if (!requestCommittedMining(player,
+                    xp -> player.sendSystemMessage(Component.literal("Skillwork mining XP: " + xp)))) {
                 ctx.getSource().sendFailure(Component.literal("Skillwork MariaDB is unavailable or busy"));
                 return 0;
             }

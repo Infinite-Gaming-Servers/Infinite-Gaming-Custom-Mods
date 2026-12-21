@@ -63,7 +63,7 @@ public final class WorkerChecks {
                     successfulClose.countDown();
                 }
             };
-        }, failure::countDown, 1);
+        }, failureReason -> failure.countDown(), 1);
         check(!worker.submit(award(), (a,r) -> {}), "unopened writer rejects awards");
         opens.countDown();
         ready(worker);
@@ -96,7 +96,7 @@ public final class WorkerChecks {
             public XpStore.Result award(long r, XpStore.Award a) throws SQLException { throw new SQLException("fixture"); }
             public long balance(UUID player, XpStore.Skill skill) { return 0; }
             public void close() {}
-        }, broken::countDown, 3);
+        }, failureReason -> broken.countDown(), 3);
         ready(faulted);
         int n = confirmed.get();
         check(faulted.submit(award(), (a,r) -> confirmed.incrementAndGet()), "faulting attempt entered queue");

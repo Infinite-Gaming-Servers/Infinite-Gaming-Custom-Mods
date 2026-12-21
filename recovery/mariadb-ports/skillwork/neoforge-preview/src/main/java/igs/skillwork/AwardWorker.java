@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.LongConsumer;
+import java.util.function.Consumer;
 import java.util.UUID;
 
 /** A single operation owner. None of its methods wait for the database. */
@@ -23,12 +24,12 @@ final class AwardWorker implements AutoCloseable {
 
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final ThreadPoolExecutor thread;
-    private final Runnable failure;
+    private final Consumer<Exception> failure;
     private volatile boolean ready;
     private Ledger store;
     private long revision;
 
-    AwardWorker(Opener open, Runnable failure, int capacity) {
+    AwardWorker(Opener open, Consumer<Exception> failure, int capacity) {
         this.failure = failure;
         thread = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(capacity), r -> {
@@ -42,7 +43,7 @@ final class AwardWorker implements AutoCloseable {
                 store = open.open();
                 revision = store.revision();
                 ready = !stopping.get();
-            } catch (SQLException | RuntimeException e) { fence(); }
+            } catch (SQLException | RuntimeException e) { fence(e); }
         });
     }
 
@@ -56,12 +57,12 @@ final class AwardWorker implements AutoCloseable {
                 try {
                     var result = store.award(revision, award);
                     if (result.outcome() != XpStore.Outcome.APPLIED && result.outcome() != XpStore.Outcome.REPLAY) {
-                        fence();
+                        fence(new SQLException("Revision or receipt conflict", "40001"));
                         return;
                     }
                     revision = result.revision();
                     if (isReady()) observer.accept(award, result);
-                } catch (SQLException | RuntimeException e) { fence(); }
+                } catch (SQLException | RuntimeException e) { fence(e); }
             });
             return true;
         } catch (RejectedExecutionException fullOrClosed) { return false; }
@@ -75,17 +76,17 @@ final class AwardWorker implements AutoCloseable {
                 try {
                     long value = store.balance(player, skill);
                     if (isReady()) observer.accept(value);
-                } catch (SQLException | RuntimeException e) { fence(); }
+                } catch (SQLException | RuntimeException e) { fence(e); }
             });
             return true;
         } catch (RejectedExecutionException fullOrClosed) { return false; }
     }
 
-    private void fence() {
+    private void fence(Exception cause) {
         ready = false;
         thread.getQueue().clear();
         closeStore();
-        if (!stopping.get()) failure.run();
+        if (!stopping.get()) failure.accept(cause);
     }
 
     private void closeStore() {

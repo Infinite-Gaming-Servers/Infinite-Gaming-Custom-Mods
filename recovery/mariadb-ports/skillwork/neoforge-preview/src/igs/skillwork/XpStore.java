@@ -55,8 +55,15 @@ public final class XpStore implements AutoCloseable {
         props.setProperty("serverSslCert", trustedCa.toAbsolutePath().toString());
         props.setProperty("connectTimeout", "2500");
         props.setProperty("socketTimeout", "2500");
-        Connection c = DriverManager.getConnection(
-                "jdbc:mariadb://" + host + ":" + port + "/" + schema, props);
+        final Driver connector;
+        try {
+            connector = (Driver) Class.forName("org.mariadb.jdbc.Driver", true, XpStore.class.getClassLoader())
+                    .getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            throw new SQLException("MariaDB Connector/J unavailable", "08001", e);
+        }
+        Connection c = connector.connect("jdbc:mariadb://" + host + ":" + port + "/" + schema, props);
+        if (c == null) throw new SQLException("MariaDB Connector/J rejected the endpoint", "08001");
         var store = new XpStore(c, world);
         try {
             try (var s = c.createStatement(); var rs = s.executeQuery("SHOW SESSION STATUS LIKE 'Ssl_cipher'")) {
