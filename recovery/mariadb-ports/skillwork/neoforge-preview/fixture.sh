@@ -62,14 +62,15 @@ if [ "${1:-}" = "--minecraft" ]; then
     test "$#" -gt 0
     export SK_NATIVE_SQL_FIXTURE=1
     "$@"
-    test "$(query -e 'SELECT COUNT(*),SUM(delta) FROM skillwork_receipt')" = "$(printf '1\t50')"
-    test "$(query -e 'SELECT COUNT(*),SUM(xp) FROM skillwork_xp')" = "$(printf '1\t50')"
-    test "$(query -e 'SELECT LOWER(HEX(player)) FROM skillwork_xp')" = 'b30c4e86605548d48ee829368a3d1bfd'
+    test "$(query -e 'SELECT COUNT(*),SUM(delta) FROM skillwork_receipt')" = "$(printf '5\t965')"
+    test "$(query -e 'SELECT COUNT(*),SUM(xp) FROM skillwork_xp')" = "$(printf '5\t965')"
+    test "$(query -e 'SELECT DISTINCT LOWER(HEX(player)) FROM skillwork_xp')" = 'b30c4e86605548d48ee829368a3d1bfd'
     file=$(find build-native-proof/disposable-gametest -path '*/playerdata/b30c4e86-6055-48d4-8ee8-29368a3d1bfd.dat' -type f | head -1)
     test -n "$file"
     gzip -t "$file"
     test ! -e build-native-proof/disposable-gametest/eula.txt
-    printf '%s\n' 'PASS independent SQL has one 50-XP receipt for the exact saved Survival fixture UUID; NBT gzip valid; no EULA file'
+    test "$(query -e 'SELECT GROUP_CONCAT(xp ORDER BY skill) FROM skillwork_xp')" = '400,105,60,100,300'
+    printf '%s\n' 'PASS independent SQL has five exact preconfigured XP amounts for the same saved Survival fixture UUID; NBT gzip valid; no EULA file'
 else
     sh verify.sh --fixture
     test "$(query -e 'SELECT COUNT(*),SUM(delta) FROM skillwork_receipt')" = "$(printf '2\t13')"

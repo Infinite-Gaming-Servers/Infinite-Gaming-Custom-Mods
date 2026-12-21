@@ -56,11 +56,14 @@ final class AwardWorker implements AutoCloseable {
                 if (!isReady()) return;
                 try {
                     var result = store.award(revision, award);
-                    if (result.outcome() != XpStore.Outcome.APPLIED && result.outcome() != XpStore.Outcome.REPLAY) {
-                        fence(new SQLException("Revision or receipt conflict", "40001"));
+                    if (result.outcome() == XpStore.Outcome.STALE) {
+                        fence(new SQLException("Revision changed", "40001"));
                         return;
                     }
                     revision = result.revision();
+                    // Another player can legitimately break the same already credited position.
+                    // A conflicting receipt awards nothing and is expected under this once-per-position policy.
+                    if (result.outcome() == XpStore.Outcome.CONFLICT) return;
                     if (isReady()) observer.accept(award, result);
                 } catch (SQLException | RuntimeException e) { fence(e); }
             });

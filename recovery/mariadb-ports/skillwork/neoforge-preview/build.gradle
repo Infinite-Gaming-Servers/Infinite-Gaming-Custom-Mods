@@ -13,6 +13,7 @@ neoForge {
     mods { skillwork { sourceSet sourceSets.main } }
 }
 dependencies {
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
     runtimeOnly 'org.mariadb.jdbc:mariadb-java-client:3.5.11'
     additionalRuntimeClasspath 'org.mariadb.jdbc:mariadb-java-client:3.5.11'
     jarJar(implementation('org.mariadb.jdbc:mariadb-java-client:3.5.11')) {
@@ -34,7 +35,16 @@ if (providers.gradleProperty('nativeProof').isPresent()) {
             gameDirectory = project.file('build-native-proof/disposable-gametest')
             systemProperty 'neoforge.enabledGameTestNamespaces', 'skillwork'
             systemProperty 'java.net.preferIPv4Stack', 'true'
-            environment 'SKILLWORK_MINING_PREVIEW', '0'
+            environment 'SKILLWORK_GATHERING_PREVIEW', '0'
+        }
+    }
+}
+
+if (providers.gradleProperty('nativeProof').isPresent()) {
+    tasks.named('processResources') {
+        doLast {
+            file("${destinationDir}/META-INF/neoforge.mods.toml").append(
+                    '\n[[mixins]]\nconfig="skillwork-proof.mixins.json"\n')
         }
     }
 }

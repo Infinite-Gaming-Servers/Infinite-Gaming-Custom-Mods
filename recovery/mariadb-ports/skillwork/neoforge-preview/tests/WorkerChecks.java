@@ -28,13 +28,35 @@ public final class WorkerChecks {
         return new XpStore.Award(UUID.randomUUID(), UUID.randomUUID(), XpStore.Skill.MINING, 50);
     }
     public static void main(String[] args) throws Exception {
-        check(MiningRules.eligible(true,true,false,true,false,true) == 50, "eligible native mining combination");
-        check(MiningRules.eligible(false,true,false,true,false,true) == 0, "non-ore denied");
-        check(MiningRules.eligible(true,false,false,true,false,true) == 0, "non-survival denied");
-        check(MiningRules.eligible(true,true,true,true,false,true) == 0, "automation fake player denied");
-        check(MiningRules.eligible(true,true,false,false,false,true) == 0, "incorrect tool denied");
-        check(MiningRules.eligible(true,true,false,true,true,true) == 0, "placed or unknown block denied");
-        check(MiningRules.eligible(true,true,false,true,false,false) == 0, "unaccepted native drop denied");
+        var coal = GatheringCatalog.block("minecraft:coal_ore");
+        check(GatheringCatalog.eligible(coal,true,false,true,false,true) == 400, "pinned eligible coal amount");
+        check(GatheringCatalog.eligible(null,true,false,true,false,true) == 0, "unknown block denied");
+        check(GatheringCatalog.eligible(coal,false,false,true,false,true) == 0, "non-survival denied");
+        check(GatheringCatalog.eligible(coal,true,true,true,false,true) == 0, "automation fake player denied");
+        check(GatheringCatalog.eligible(coal,true,false,false,false,true) == 0, "incorrect tool denied");
+        check(GatheringCatalog.eligible(coal,true,false,true,true,true) == 0, "placed or unknown block denied");
+        check(GatheringCatalog.eligible(coal,true,false,true,false,false) == 0, "unaccepted native drop denied");
+        var wood = GatheringCatalog.block("minecraft:cherry_log");
+        check(wood.xp() == 105 && wood.tool() == GatheringCatalog.Tool.AXE, "pinned cherry log and axe gate");
+        var soil = GatheringCatalog.block("minecraft:rooted_dirt");
+        check(soil.xp() == 60 && soil.tool() == GatheringCatalog.Tool.SHOVEL, "pinned rooted dirt and shovel gate");
+        var flower = GatheringCatalog.block("minecraft:allium");
+        check(flower.xp() == 300 && flower.skill() == XpStore.Skill.HERBALISM, "pinned allium amount");
+        check(GatheringCatalog.block("minecraft:wheat") == null, "unproven repeatable crop withheld");
+        check(GatheringCatalog.block("minecraft:oak_leaves") == null && GatheringCatalog.block("other:oak_log") == null,
+                "unknown mods and leaf perks do not earn XP");
+        check(GatheringCatalog.fish("minecraft:cod") == 100, "pinned cod amount");
+        check(GatheringCatalog.fish("minecraft:tropical_fish") == 10_000, "pinned tropical fish amount");
+        check(GatheringCatalog.fish("minecraft:bow") == 0, "fishing treasure does not earn skill XP");
+        check(GatheringCatalog.anchoredBlockReceipt("minecraft:overworld", 7)
+                .equals(GatheringCatalog.anchoredBlockReceipt("minecraft:overworld", 7)),
+                "same absolute block retains exact receipt across calls");
+        check(!GatheringCatalog.anchoredBlockReceipt("minecraft:overworld", 7)
+                .equals(GatheringCatalog.anchoredBlockReceipt("minecraft:the_nether", 7)),
+                "different dimensions are isolated");
+        check(!GatheringCatalog.anchoredBlockReceipt("minecraft:overworld", 7)
+                .equals(GatheringCatalog.anchoredBlockReceipt("minecraft:overworld", 8)),
+                "different block coordinates are isolated");
 
         var opens = new CountDownLatch(1);
         var inSql = new CountDownLatch(1);
@@ -104,6 +126,29 @@ public final class WorkerChecks {
         check(n == confirmed.get(), "SQL failure exposed no award");
         check(!faulted.submit(award(), (a,r) -> {}), "SQL fault permanently fences this live writer");
         faulted.close();
+        var conflictSeen = new CountDownLatch(1);
+        var afterConflict = new CountDownLatch(1);
+        var conflictAck = new AtomicBoolean();
+        AtomicInteger attempts = new AtomicInteger();
+        var conflicts = new AwardWorker(() -> new AwardWorker.Ledger() {
+            public long revision() { return 0; }
+            public XpStore.Result award(long r, XpStore.Award a) {
+                if (attempts.getAndIncrement() == 0) {
+                    conflictSeen.countDown();
+                    return new XpStore.Result(XpStore.Outcome.CONFLICT, r);
+                }
+                return new XpStore.Result(XpStore.Outcome.APPLIED, r + 1);
+            }
+            public long balance(UUID actor, XpStore.Skill skill) { return 0; }
+            public void close() {}
+        }, ex -> {}, 4);
+        ready(conflicts);
+        check(conflicts.submit(award(), (a,r) -> conflictAck.set(true)), "already-credited coordinate checks durable receipt");
+        await(conflictSeen);
+        check(conflicts.submit(award(), (a,r) -> afterConflict.countDown()), "a conflicting old position does not deny unrelated progress");
+        await(afterConflict);
+        check(!conflictAck.get(), "old position cannot expose its award to another actor");
+        conflicts.close();
         System.out.println(passed + " checks passed; worker tests use a deterministic ledger double");
     }
 }

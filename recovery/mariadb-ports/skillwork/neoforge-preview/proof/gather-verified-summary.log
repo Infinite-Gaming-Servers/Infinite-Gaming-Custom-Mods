@@ -1,0 +1,82 @@
+Base: Prior NeoForge native mining source (IGS recovery); mcMMO baseline 2b99a73b9e6bb3ebfcd13b56cc3a52df624bc749.
+Clean normal NeoForge build: BUILD SUCCESSFUL in 17s
+PASS preview package structure, fixture exclusion, exact JDBC nest and notices
+8afc612816034229904a98d4d666a8aa613abee0c97bfbe48f05c3b7936986e7  build/libs/skillwork-neoforge-1.21.1-0.1.0-dev.jar
+PASS all 18 product classfiles match the native MariaDB GameTest classfiles
+PASS packaged loader metadata and native fishing mixin match the GameTest, except separate test-only mixin declaration
+PASS disposable official GameTest ran without EULA file
+
+Exact upstream base payouts and deterministic worker/rule checks:
+PASS all 87 supported resource base payouts match pinned mcMMO
+PASS pinned eligible coal amount
+PASS unknown block denied
+PASS non-survival denied
+PASS automation fake player denied
+PASS incorrect tool denied
+PASS placed or unknown block denied
+PASS unaccepted native drop denied
+PASS pinned cherry log and axe gate
+PASS pinned rooted dirt and shovel gate
+PASS pinned allium amount
+PASS unproven repeatable crop withheld
+PASS unknown mods and leaf perks do not earn XP
+PASS pinned cod amount
+PASS pinned tropical fish amount
+PASS fishing treasure does not earn skill XP
+PASS same absolute block retains exact receipt across calls
+PASS different dimensions are isolated
+PASS different block coordinates are isolated
+PASS unopened writer rejects awards
+PASS nonblocking initial enqueue
+PASS no success while datastore commit is blocked
+PASS one bounded pending award admitted
+PASS overflow refused without blocking
+PASS two FIFO durable acknowledgements only
+PASS balance request admitted on the same off-thread queue
+PASS queued balance reflects earlier confirmed awards
+PASS ledger calls and close stay off caller thread
+PASS stopped writer never accepts new awards
+PASS clean stop is not logged as a failure
+PASS faulting attempt entered queue
+PASS SQL failure exposed no award
+PASS SQL fault permanently fences this live writer
+PASS already-credited coordinate checks durable receipt
+PASS a conflicting old position does not deny unrelated progress
+PASS old position cannot expose its award to another actor
+35 checks passed; worker tests use a deterministic ledger double
+
+Signed TLS MariaDB direct storage checks (not in-game):
+11.8.9-MariaDB-0+deb13u1 from Debian
+PASS zero XP refused
+PASS negative XP refused
+PASS minimum signed XP refused
+PASS supported noncombat skill MINING
+PASS supported noncombat skill WOODCUTTING
+PASS supported noncombat skill EXCAVATION
+PASS supported noncombat skill FISHING
+PASS supported noncombat skill HERBALISM
+PASS competing session cannot obtain lease
+PASS stale version refused
+PASS stale attempt changes no revision
+PASS new award returns only after SQL commit
+PASS same receipt stays idempotent
+PASS changed receipt delta refused
+PASS changed player refused
+PASS replay or conflict did not increase revision
+PASS requesting player sees committed balance
+PASS different player sees no award
+PASS new leased session reopens recorded receipt
+PASS real SQL XP overflow aborts whole transaction
+PASS failed live session remains fenced
+PASS failed write rolled back revision
+PASS failed transaction left no conflicting receipt
+PASS unknown world not provisioned on connect
+24 checks passed
+PASS independent SQL observed exactly two receipts and 13 XP
+
+Official NeoForge GameTest (real native actions; synthetic Survival player, not online authenticated):
+[20:54:03] [Server thread/INFO] [minecraft/GameTestServer]: ========= 3 GAME TESTS COMPLETE IN 1.472 s ======================
+[20:54:03] [Server thread/INFO] [minecraft/GameTestServer]: All 3 required tests passed :)
+BUILD SUCCESSFUL in 30s
+PASS native five skill amounts, placed+replay+wrong-tool+piston+fish-cancel+combat denied
+PASS independent SQL has five exact preconfigured XP amounts for the same saved Survival fixture UUID; NBT gzip valid; no EULA file

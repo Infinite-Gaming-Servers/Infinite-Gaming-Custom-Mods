@@ -11,13 +11,17 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.Mod;
@@ -26,6 +30,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -41,7 +46,7 @@ public final class SkillworkNeo {
     private static SkillworkNeo loaded;
     private Session session;
     private record Session(MinecraftServer server, AwardWorker worker) { }
-    private record Drop(ServerLevel level, ServerPlayer player, BlockPos pos, List<ItemEntity> entities) { }
+    private record Drop(ServerLevel level, ServerPlayer player, BlockPos pos, GatheringCatalog.Entry entry, List<ItemEntity> entities) { }
 
     public SkillworkNeo() {
         loaded = this;
@@ -52,10 +57,11 @@ public final class SkillworkNeo {
         bus.addListener(this::commands);
         bus.addListener(EventPriority.LOWEST, this::onDrops);
         bus.addListener(EventPriority.HIGHEST, this::placed);
+        bus.addListener(EventPriority.HIGHEST, this::piston);
     }
 
     private void started(ServerStartedEvent event) {
-        if (!event.getServer().isDedicatedServer() || !"1".equals(System.getenv("SKILLWORK_MINING_PREVIEW"))) return;
+        if (!event.getServer().isDedicatedServer() || !"1".equals(System.getenv("SKILLWORK_GATHERING_PREVIEW"))) return;
         final String host = setting("SKILLWORK_MARIADB_HOST"), schema = setting("SKILLWORK_MARIADB_SCHEMA");
         final String user = setting("SKILLWORK_MARIADB_USER"), password = setting("SKILLWORK_MARIADB_PASSWORD");
         final Path ca;
@@ -66,7 +72,7 @@ public final class SkillworkNeo {
             world = UUID.fromString(setting("SKILLWORK_WORLD"));
             port = Integer.parseInt(setting("SKILLWORK_MARIADB_PORT"));
         } catch (RuntimeException bad) {
-            LOG.error("Skillwork mining stays disabled: incomplete settings");
+            LOG.error("Skillwork gathering stays disabled: incomplete settings");
             return;
         }
         begin(event.getServer(), host, port, schema, ca, user, password, world);
@@ -99,11 +105,11 @@ public final class SkillworkNeo {
         return session != null && session.server() == server && session.worker().isReady();
     }
 
-    boolean requestCommittedMining(ServerPlayer player, java.util.function.LongConsumer callback) {
+    boolean requestCommittedXp(ServerPlayer player, XpStore.Skill skill, java.util.function.LongConsumer callback) {
         var active = session;
         UUID playerId = player.getUUID();
         return active != null && active.server() == player.getServer() && active.server().isSameThread()
-                && active.worker().balance(playerId, XpStore.Skill.MINING,
+                && active.worker().balance(playerId, skill,
                 xp -> active.server().execute(() -> {
                     if (session == active && active.server().getPlayerList().getPlayer(playerId) == player) {
                         callback.accept(xp);
@@ -131,26 +137,46 @@ public final class SkillworkNeo {
         event.getDispatcher().register(Commands.literal("skillwork").then(Commands.literal("status").executes(ctx -> {
             boolean enabled = readyFor(ctx.getSource().getServer());
             ctx.getSource().sendSuccess(() -> Component.literal(enabled
-                    ? "Skillwork mining preview: MariaDB writer ready"
-                    : "Skillwork mining preview: disabled or MariaDB unavailable"), false);
+                    ? "Skillwork gathering preview: MariaDB writer ready"
+                    : "Skillwork gathering preview: disabled or MariaDB unavailable"), false);
             return enabled ? 1 : 0;
-        })).then(Commands.literal("mining").executes(ctx -> {
-            var player = ctx.getSource().getPlayerOrException();
-            if (!requestCommittedMining(player,
-                    xp -> player.sendSystemMessage(Component.literal("Skillwork mining XP: " + xp)))) {
-                ctx.getSource().sendFailure(Component.literal("Skillwork MariaDB is unavailable or busy"));
-                return 0;
-            }
-            return 1;
         })));
+        var root = event.getDispatcher().getRoot().getChild("skillwork");
+        for (XpStore.Skill skill : XpStore.Skill.values()) {
+            String label = skill.name().toLowerCase(java.util.Locale.ROOT);
+            root.addChild(Commands.literal(label).executes(ctx -> {
+                var player = ctx.getSource().getPlayerOrException();
+                if (!requestCommittedXp(player, skill,
+                        xp -> player.sendSystemMessage(Component.literal("Skillwork " + label + " XP: " + xp)))) {
+                    ctx.getSource().sendFailure(Component.literal("Skillwork MariaDB is unavailable or busy"));
+                    return 0;
+                }
+                return 1;
+            }).build());
+        }
     }
 
     private void placed(BlockEvent.EntityPlaceEvent event) {
         if (session != null && event.getLevel() instanceof ServerLevel level
                 && level.getServer() == session.server() && level.getServer().isSameThread()
-                && miningOre(event.getPlacedBlock())) {
+                && catalog(event.getPlacedBlock()) != null) {
             // Conservative: even a canceled placement can blacklist a location, but never creates XP.
             PlacedMining.get(level).mark(event.getPos());
+        }
+    }
+
+    private void piston(PistonEvent.Pre event) {
+        if (session == null || !(event.getLevel() instanceof ServerLevel level)
+                || level.getServer() != session.server() || !level.getServer().isSameThread()) return;
+        var movement = event.getStructureHelper();
+        if (movement == null || !movement.resolve()) return;
+        var direction = event.getPistonMoveType().isExtend
+                ? event.getDirection() : event.getDirection().getOpposite();
+        for (BlockPos old : movement.getToPush()) {
+            if (catalog(level.getBlockState(old)) != null) {
+                PlacedMining.get(level).mark(old);
+                PlacedMining.get(level).mark(old.relative(direction));
+            }
         }
     }
 
@@ -161,20 +187,43 @@ public final class SkillworkNeo {
                 || !(event.getBreaker() instanceof ServerPlayer player)
                 || !active.server().isSameThread()) return;
         ServerLevel level = event.getLevel();
-        if (MiningRules.eligible(miningOre(event.getState()), survival(player), player instanceof FakePlayer,
-                !event.getTool().isEmpty() && event.getTool().isCorrectToolForDrops(event.getState()),
+        var entry = catalog(event.getState());
+        if (GatheringCatalog.eligible(entry, survival(player), player instanceof FakePlayer,
+                rightTool(entry, event.getTool(), event.getState()),
                 PlacedMining.get(level).blocked(event.getPos()), !event.getDrops().isEmpty()) == 0) return;
         List<ItemEntity> entities = List.copyOf(event.getDrops());
         if (entities.size() > 32 || entities.stream().anyMatch(seenDrops::contains)) return;
         seenDrops.addAll(entities);
-        drops.add(new Drop(level, player, event.getPos().immutable(), entities));
+        drops.add(new Drop(level, player, event.getPos().immutable(), entry, entities));
     }
 
-    private static boolean miningOre(BlockState s) {
-        return s.is(Blocks.COAL_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE)
-                || s.is(Blocks.IRON_ORE) || s.is(Blocks.DEEPSLATE_IRON_ORE)
-                || s.is(Blocks.COPPER_ORE) || s.is(Blocks.DEEPSLATE_COPPER_ORE)
-                || s.is(Blocks.DIAMOND_ORE) || s.is(Blocks.DEEPSLATE_DIAMOND_ORE);
+    private static GatheringCatalog.Entry catalog(BlockState state) {
+        return GatheringCatalog.block(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+    }
+
+    private static boolean rightTool(GatheringCatalog.Entry entry, ItemStack item, BlockState state) {
+        if (entry == null) return false;
+        return switch (entry.tool()) {
+            case PICKAXE -> item.is(ItemTags.PICKAXES) && item.isCorrectToolForDrops(state);
+            case AXE -> item.is(ItemTags.AXES) && item.isCorrectToolForDrops(state);
+            case SHOVEL -> item.is(ItemTags.SHOVELS) && item.isCorrectToolForDrops(state);
+            case HAND_OR_TOOL -> true;
+        };
+    }
+
+    // Called only by the post-success native FishingHook loot-entity operation.
+    public static void nativeFishAccepted(FishingHook hook, Entity entity) {
+        SkillworkNeo mod = loaded;
+        if (mod != null && entity instanceof ItemEntity fish && hook.getPlayerOwner() instanceof ServerPlayer player) {
+            int xp = GatheringCatalog.fish(BuiltInRegistries.ITEM.getKey(fish.getItem().getItem()).toString());
+            Session active = mod.session;
+            if (xp > 0 && active != null && active.server().isSameThread() && survival(player)
+                    && !(player instanceof FakePlayer) && !hook.isRemoved() && player.fishing == hook
+                    && hook.level() == player.serverLevel()
+                    && active.server().getPlayerList().getPlayer(player.getUUID()) == player) {
+                mod.submit(active, player, GatheringCatalog.fishingReceipt(hook.getUUID()), XpStore.Skill.FISHING, xp);
+            }
+        }
     }
 
     private static boolean survival(ServerPlayer player) {
@@ -191,17 +240,23 @@ public final class SkillworkNeo {
                     || player.serverLevel() != d.level() || !survival(player)
                     || PlacedMining.get(d.level()).blocked(d.pos())
                     || d.entities().stream().noneMatch(ItemEntity::isAddedToLevel)) continue;
-            UUID playerId = player.getUUID();
-            active.worker().submit(new XpStore.Award(UUID.randomUUID(), playerId, XpStore.Skill.MINING, 50),
-                    (award, result) -> {
-                        if (result.outcome() != XpStore.Outcome.APPLIED) return;
-                        active.server().execute(() -> {
-                            if (session == active && active.server().getPlayerList().getPlayer(playerId) == player) {
-                                player.sendSystemMessage(Component.literal("Skillwork: +50 mining XP (saved)"));
-                            }
-                        });
-                    });
+            UUID receipt = GatheringCatalog.anchoredBlockReceipt(d.level().dimension().location().toString(),
+                    d.pos().asLong());
+            submit(active, player, receipt, d.entry().skill(), d.entry().xp());
         }
         seenDrops.clear();
+    }
+
+    private void submit(Session active, ServerPlayer player, UUID receipt, XpStore.Skill skill, long xp) {
+        UUID playerId = player.getUUID();
+        active.worker().submit(new XpStore.Award(receipt, playerId, skill, xp), (award, result) -> {
+            if (result.outcome() != XpStore.Outcome.APPLIED) return;
+            active.server().execute(() -> {
+                if (session == active && active.server().getPlayerList().getPlayer(playerId) == player) {
+                    player.sendSystemMessage(Component.literal("Skillwork: +" + xp + " "
+                            + skill.name().toLowerCase(java.util.Locale.ROOT) + " XP (saved)"));
+                }
+            });
+        });
     }
 }
