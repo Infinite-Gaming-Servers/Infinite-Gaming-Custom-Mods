@@ -46,20 +46,20 @@ public final class BridgeChecks {
             check("client without certificate cannot request rewards",ioRefused(() -> new BackendClient(origin,noClientTls).deliver(PLAYER)));
             check("unregistered same-subject valid certificate cannot request rewards",ioRefused(() -> new BackendClient(origin,unknownTls).deliver(PLAYER)));
             check("hostname mismatch TLS denied",ioRefused(() -> new BackendClient(URI.create("https://127.0.0.1:"+bridge.port()),allowedTls).deliver(PLAYER)));
-            check("cross-world registered certificate cannot deliver target vote",shadow.deliver(PLAYER)==DeliveryWorker.Result.EMPTY
+            check("cross-world registered certificate cannot deliver target vote",shadow.deliver(PLAYER)==BackendClient.Result.EMPTY
               && LiveChecks.number(secondDb,"SELECT COALESCE(SUM(quantity),0) FROM virtual_key_balance")==0);
             var raw=HttpClient.newBuilder().sslContext(allowedTls).build();
             check("non-POST method denied",status(raw,HttpRequest.newBuilder(nativePath).GET().build())==405);
             check("caller cannot supply world override",status(raw,HttpRequest.newBuilder(URI.create(nativePath+"?world=shadow")).POST(HttpRequest.BodyPublishers.noBody()).build())==404);
             check("unexpected request body denied",status(raw,HttpRequest.newBuilder(nativePath).POST(HttpRequest.BodyPublishers.ofString("body")).build())==400);
             check("rejected calls left target balance unchanged",LiveChecks.number(database,"SELECT COALESCE(SUM(quantity),0) FROM virtual_key_balance")==before);
-            check("enrolled leaf grants only its world",target.deliver(PLAYER)==DeliveryWorker.Result.DELIVERED
+            check("enrolled leaf grants only its world",target.deliver(PLAYER)==BackendClient.Result.DELIVERED
               && LiveChecks.number(database,"SELECT COALESCE(SUM(quantity),0) FROM virtual_key_balance")==before+2);
-            check("request replay does not grant again",target.deliver(PLAYER)==DeliveryWorker.Result.EMPTY
+            check("request replay does not grant again",target.deliver(PLAYER)==BackendClient.Result.EMPTY
               && LiveChecks.number(database,"SELECT COALESCE(SUM(quantity),0) FROM virtual_key_balance")==before+2);
             ledger.enqueue("site","BridgePlayer",12445,PLAYER,"shadow","normal",3);
-            check("second leaf can deliver its distinct destination",shadow.deliver(PLAYER)==DeliveryWorker.Result.DELIVERED
-              && target.deliver(PLAYER)==DeliveryWorker.Result.EMPTY
+            check("second leaf can deliver its distinct destination",shadow.deliver(PLAYER)==BackendClient.Result.DELIVERED
+              && target.deliver(PLAYER)==BackendClient.Result.EMPTY
               && LiveChecks.number(secondDb,"SELECT COALESCE(SUM(quantity),0) FROM virtual_key_balance")==3);
         }
         System.out.println(passed+" live mTLS bridge checks passed");
@@ -67,7 +67,7 @@ public final class BridgeChecks {
     private static int status(HttpClient c,HttpRequest r) throws Exception {
         return c.send(r,HttpResponse.BodyHandlers.discarding()).statusCode();
     }
-    private static SSLContext context(Path data,String leaf,char[] pass) throws Exception {
+    public static SSLContext context(Path data,String leaf,char[] pass) throws Exception {
         var ts=KeyStore.getInstance("PKCS12");
         ts.load(null,null);
         ts.setCertificateEntry("fixture-ca",certificate(data.resolve("ca.pem")));
@@ -85,7 +85,7 @@ public final class BridgeChecks {
         ctx.init(managers,trust.getTrustManagers(),null);
         return ctx;
     }
-    private static X509Certificate certificate(Path path) throws Exception {
+    public static X509Certificate certificate(Path path) throws Exception {
         try (var in=Files.newInputStream(path)) {
             return (X509Certificate)CertificateFactory.getInstance("X.509").generateCertificate(in);
         }

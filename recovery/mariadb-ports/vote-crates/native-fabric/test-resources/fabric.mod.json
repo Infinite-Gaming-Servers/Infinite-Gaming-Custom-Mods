@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"igs_vote_claims_fixture","version":"0.0.1","environment":"server","entrypoints":{"fabric-gametest":["dev.igs.recovery.fabric.FabricClaimsGameTest"]},"depends":{"igs_vote_claims_recovery":"0.0.1-dev","fabric-gametest-api-v1":"*"}}

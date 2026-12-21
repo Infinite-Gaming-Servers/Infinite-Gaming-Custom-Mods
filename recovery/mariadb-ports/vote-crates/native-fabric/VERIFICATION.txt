@@ -1,0 +1,24 @@
+PASS F1 loader game version exact
+PASS F2 pinned Fabric API resolved
+PASS F3 verified native side is server
+PASS F4 exact vote claims mod metadata loaded
+PASS F5 Fabric registered genuine dedicated entrypoint
+PASS F6 native dispatcher has claimvotekey
+PASS F7 native claimvotekey accepts no caller-supplied UUID
+PASS F8 no unqualified paid opening command
+PASS F9 native console cannot claim as a player
+PASS F10 offline native synthetic player refuses claim
+PASS F11 no lab config silently installed
+PASS F12 EULA still deliberately false
+PASS P1 synthetic offline native command refuses
+PASS P2 synthetic player is the exact server-owned UUID
+PASS P3 native command queues asynchronous mTLS delivery
+PASS P4 actual native request reached durable MariaDB acknowledgement
+PASS P5 actual native request added exactly two key units
+PASS P6 exact Crates receipt exists once
+PASS P7 native command can retry after prior response completes
+PASS P8 native repeat leaves the same durable balance
+PASS P9 no physical inventory payment modified
+PASS P10 runtime source is disposable, no external network
+PASS P11 Mojang EULA remains false
+23 native Fabric lab checks passed across two official GameTests (12 setup/fail-closed, 11 synthetic award).

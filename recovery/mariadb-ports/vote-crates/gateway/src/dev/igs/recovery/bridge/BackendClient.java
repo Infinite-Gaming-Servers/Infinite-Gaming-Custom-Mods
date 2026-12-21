@@ -1,6 +1,5 @@
 package dev.igs.recovery.bridge;
 
-import dev.igs.recovery.DeliveryWorker;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.*;
@@ -12,6 +11,7 @@ import javax.net.ssl.SSLContext;
 
 /** Java's normal HTTPS hostname and mTLS validation; no automatic retries or redirects. */
 public final class BackendClient {
+    public enum Result { EMPTY, DELIVERED, RETRY, CONFLICT }
     private final HttpClient http;
     private final URI endpoint;
     public BackendClient(URI endpoint,SSLContext tls) {
@@ -28,7 +28,7 @@ public final class BackendClient {
     }
 
     /** Only call for a UUID that the game integration has already verified as a live player. */
-    public DeliveryWorker.Result deliver(UUID player) throws IOException,InterruptedException {
+    public Result deliver(UUID player) throws IOException,InterruptedException {
         var req = HttpRequest.newBuilder(endpoint.resolve("/v1/players/"+Objects.requireNonNull(player)+"/deliver"))
                 .timeout(Duration.ofSeconds(8)).POST(HttpRequest.BodyPublishers.noBody()).build();
         var result = http.send(req,HttpResponse.BodyHandlers.ofInputStream());
@@ -40,12 +40,12 @@ public final class BackendClient {
             String response=new String(bytes,StandardCharsets.US_ASCII);
             return switch (result.statusCode()) {
                 case 200 -> {
-                    if ("EMPTY\n".equals(response)) yield DeliveryWorker.Result.EMPTY;
-                    if ("DELIVERED\n".equals(response)) yield DeliveryWorker.Result.DELIVERED;
+                    if ("EMPTY\n".equals(response)) yield Result.EMPTY;
+                    if ("DELIVERED\n".equals(response)) yield Result.DELIVERED;
                     throw new IOException("Invalid HTTPS bridge result");
                 }
-                case 409 -> DeliveryWorker.Result.CONFLICT;
-                case 503 -> DeliveryWorker.Result.RETRY;
+                case 409 -> Result.CONFLICT;
+                case 503 -> Result.RETRY;
                 default -> throw new IOException("HTTPS bridge request refused");
             };
         }

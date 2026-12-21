@@ -108,3 +108,7 @@ EOF
         "$JAVA_HOME/bin/java" -cp "$gc:$root/classes" dev.igs.recovery.GatewayChecks "$port" "$gateway_port" "$root/ca.pem"
 fi
 if [[ ${RUN_BRIDGE_TESTS:-0} == 1 ]]; then source bridge/run-live-addendum.sh; fi
+if [[ ${RUN_FABRIC_AWARD_TESTS:-0} == 1 ]]; then
+    [[ ${RUN_BRIDGE_TESTS:-0} == 1 ]]
+    source native-fabric/run-award-addendum.sh
+fi
