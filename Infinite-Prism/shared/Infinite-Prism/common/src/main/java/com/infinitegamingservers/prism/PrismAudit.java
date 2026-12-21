@@ -21,6 +21,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,6 +38,7 @@ final class PrismAudit {
     private final ClaimDetection claims;
     private final AuditJournal journal;
     private final LookupPages<AuditJournal.Entry> pages = new LookupPages<>(System::nanoTime);
+    private final InspectionWands wands = new InspectionWands(System::nanoTime);
     private final Map<String, Plan> previews = new HashMap<>();
     private final Map<String, Plan> restores = new HashMap<>();
     private Job job;
@@ -58,6 +65,12 @@ final class PrismAudit {
                 .then(Commands.argument("page", IntegerArgumentType.integer(1, LookupPages.MAX_PAGES))
                     .executes(ctx -> invoke(ctx, (audit, source) ->
                         audit.showPage(source, IntegerArgumentType.getInteger(ctx, "page"))))))
+            .then(Commands.literal("wand")
+                .then(Commands.literal("off").executes(ctx -> invoke(ctx, (audit, source) -> audit.setWand(source, null))))
+                .then(Commands.literal("clicked").requires(PrismPermission.LOOKUP::allows)
+                    .executes(ctx -> invoke(ctx, (audit, source) -> audit.setWand(source, InspectionWands.Mode.CLICKED))))
+                .then(Commands.literal("adjacent").requires(PrismPermission.LOOKUP::allows)
+                    .executes(ctx -> invoke(ctx, (audit, source) -> audit.setWand(source, InspectionWands.Mode.ADJACENT)))))
             .then(Commands.literal("rollback").requires(PrismPermission.ROLLBACK::allows)
                 .then(Commands.literal("preview").then(area(true)))
                 .then(Commands.literal("confirm").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, false, false))))
@@ -169,6 +182,66 @@ final class PrismAudit {
         if (server.getPlayerList().getPlayer(player.getUUID()) != player) return false;
         CommandSourceStack current = player.createCommandSourceStack();
         return current.getLevel() == requestedLevel && PrismPermission.LOOKUP.allows(current);
+    }
+
+    private int setWand(CommandSourceStack source, InspectionWands.Mode mode) {
+        if (!(source.getEntity() instanceof ServerPlayer player)
+                || server.getPlayerList().getPlayer(player.getUUID()) != player) {
+            return say(source, "The Prism wand is available only to connected players.");
+        }
+        if (mode == null) {
+            wands.off(player.getUUID());
+            return say(source, "Prism inspection wand off.");
+        }
+        if (!mayReturnLookup(source, source.getLevel()) || player.isSpectator()) return 0;
+        wands.arm(player.getUUID(), player, source.getLevel(), mode);
+        return say(source, "Prism inspection wand armed for ten minutes. Right-click with a stick in your main hand to inspect the "
+            + (mode == InspectionWands.Mode.CLICKED ? "clicked block." : "block beyond the clicked face.")
+            + " Use /prism wand off to restore ordinary stick use.");
+    }
+
+    boolean inspectWand(ServerPlayer player, Level suppliedLevel, ItemStack stack, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND || !stack.is(Items.STICK) || !wands.armed(player.getUUID())) return false;
+        CommandSourceStack current = player.createCommandSourceStack();
+        ServerLevel level = current.getLevel();
+        boolean allowed = suppliedLevel == level && !player.isSpectator() && mayReturnLookup(current, level);
+        var attempt = wands.rightClick(player.getUUID(), player, level, true, allowed);
+        if (attempt.decision() == InspectionWands.Decision.PASS) return false;
+        if (attempt.decision() == InspectionWands.Decision.REFUSE) {
+            player.sendSystemMessage(Component.literal("Prism inspection wand no longer active."));
+            return true;
+        }
+        BlockPos clicked = hit.getBlockPos();
+        BlockPos target = attempt.arm().mode() == InspectionWands.Mode.CLICKED ? clicked : clicked.relative(hit.getDirection());
+        if (!level.isInWorldBounds(clicked) || !level.isInWorldBounds(target) || !level.hasChunkAt(clicked)
+                || !level.hasChunkAt(target) || player.getEyePosition().distanceToSqr(Vec3.atCenterOf(clicked)) > 36.0) {
+            player.sendSystemMessage(Component.literal("Prism can inspect only an in-range loaded block."));
+            return true;
+        }
+        if (queryPending) {
+            player.sendSystemMessage(Component.literal("Another Prism query is running."));
+            return true;
+        }
+        long now = System.currentTimeMillis();
+        var filter = new AuditJournal.Query(now - 259_200_000L, now, dimension(level), target.getX(), target.getY(), target.getZ(), 0,
+            null, 15, false);
+        queryPending = journal.query(filter, (entries, error) -> server.execute(() -> {
+            queryPending = false;
+            if (Prism.get(server) == null) return;
+            CommandSourceStack latest = player.createCommandSourceStack();
+            if (!wands.mayReturn(player.getUUID(), player, latest.getLevel(), attempt.arm(),
+                    !player.isSpectator() && mayReturnLookup(latest, level))) return;
+            if (error != null) {
+                Prism.LOG.warn("Prism wand query failed", error);
+                player.sendSystemMessage(Component.literal("Prism inspection could not read the audit journal."));
+                return;
+            }
+            player.sendSystemMessage(Component.literal("Prism inspection at [" + target.getX() + ", " + target.getY() + ", "
+                + target.getZ() + "]: " + entries.size() + " recent matching changes."));
+            for (int i = entries.size() - 1; i >= 0; i--) player.sendSystemMessage(Component.literal(describe(entries.get(i))));
+        }));
+        if (!queryPending) player.sendSystemMessage(Component.literal("Prism journal is busy."));
+        return true;
     }
 
     private int showPage(CommandSourceStack source, int number) {

@@ -36,6 +36,13 @@ public final class Prism {
         instance.cleanup.reload(server.createCommandSourceStack());
     }
 
+    public static boolean inspectWand(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.level.Level level,
+            net.minecraft.world.item.ItemStack stack, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.phys.BlockHitResult hit) {
+        Prism current = get(player.getServer());
+        return current != null && current.audit.inspectWand(player, level, stack, hand, hit);
+    }
+
     public static void tick() {
         if (instance != null) {
             instance.cleanup.tick();

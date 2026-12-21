@@ -1,6 +1,7 @@
 package com.infinitegamingservers.prism.mixin;
 
 import com.infinitegamingservers.prism.AuditCapture;
+import com.infinitegamingservers.prism.Prism;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.core.BlockPos;
@@ -27,6 +28,7 @@ abstract class PlayerActionMixin {
     @WrapMethod(method = "useItemOn")
     private InteractionResult prismCaptureUseOn(ServerPlayer actor, Level level, ItemStack stack,
             InteractionHand hand, BlockHitResult hit, Operation<InteractionResult> original) {
+        if (Prism.inspectWand(actor, level, stack, hand, hit)) return InteractionResult.CONSUME;
         return AuditCapture.playerAction(actor, () -> original.call(actor, level, stack, hand, hit));
     }
 

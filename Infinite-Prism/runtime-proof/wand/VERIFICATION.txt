@@ -1,0 +1,26 @@
+Java 21 toolchain with javac --release 17 -Xlint:all -Werror.
+State-model proof only; native hook behavior pending.
+PASS 1 default-off interaction passes unchanged
+PASS 2 offhand or nonstick passes unchanged
+PASS 3 unarmed second UUID cannot inherit action
+PASS 4 explicit right-click opt-in uses adjacent mode
+PASS 5 matching current scope may return
+PASS 6 other UUID cannot return first scope
+PASS 7 lost permission denies outstanding reply
+PASS 8 lost permission refuses first ensuing interaction
+PASS 9 permission failure disarms scope
+PASS 10 clicked mode explicitly selected
+PASS 11 re-arm same mode invalidates stale callback
+PASS 12 wrong world blocks callback
+PASS 13 world change refuses protected attempt
+PASS 14 same UUID new player object blocks callback
+PASS 15 same UUID replacement session cannot inherit wand
+PASS 16 off clears opt-in
+PASS 17 off is idempotent
+PASS 18 just before deadline still armed
+PASS 19 inspection does not refresh deadline
+PASS 20 monotonic clock overflow safe
+PASS 21 bounded scope storage evicts oldest
+PASS 22 bounded scope storage retains newest
+ab6f44c6ee6dad1a8fc0cc8c9d167e29d406893031b417ff553fdfe0def57fc9  InspectionWands.java
+df1f1143aea2ef6c11b4a0f10a7beb11c7921639b4235f32c8af1f70408bd947  InspectionWandsProof.java
