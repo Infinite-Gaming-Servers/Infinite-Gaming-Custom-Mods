@@ -1,0 +1,176 @@
+diff --git a/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/AuditJournal.java b/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/AuditJournal.java
+index 575cffc..a0eec6e 100644
+--- a/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/AuditJournal.java
++++ b/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/AuditJournal.java
+@@ -143,10 +143,17 @@ final class AuditJournal {
+                  int x, int y, int z, String before, String after, String claims) {}
+ 
+     record Query(long since, long until, String dimension, int x, int y, int z, int radius,
+-                 String actor, int limit, boolean complete) {
++                 String actor, int limit, boolean complete, String action, boolean matchUuid) {
++        Query(long since, long until, String dimension, int x, int y, int z, int radius,
++              String actor, int limit, boolean complete) {
++            this(since, until, dimension, x, y, z, radius, actor, limit, complete, null, false);
++        }
++
+         boolean includes(Entry entry) {
+             if (entry.time() < since || entry.time() > until || !dimension.equals(entry.dimension())
+-                    || actor != null && !actor.equalsIgnoreCase(entry.player())) return false;
++                    || action != null && !action.equals(entry.kind())
++                    || actor != null && !actor.equalsIgnoreCase(matchUuid && actor.length() == 36
++                        ? entry.uuid() : entry.player())) return false;
+             long dx = (long) entry.x() - x;
+             long dy = (long) entry.y() - y;
+             long dz = (long) entry.z() - z;
+diff --git a/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/LookupSelectors.java b/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/LookupSelectors.java
+new file mode 100644
+index 0000000..401ac3a
+--- /dev/null
++++ b/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/LookupSelectors.java
+@@ -0,0 +1,70 @@
++package com.infinitegamingservers.prism;
++
++import java.util.EnumSet;
++import java.util.Locale;
++import java.util.UUID;
++
++/** Strict read-only lookup selectors. Rollback keeps its separate positional grammar. */
++record LookupSelectors(String player, String action, int radius, int minutes) {
++    private enum Key { P, A, R, SINCE }
++
++    static LookupSelectors parse(String input) {
++        if (input == null || input.isBlank() || input.length() > 256) {
++            throw new IllegalArgumentException("Supply at least one selector, up to 256 characters.");
++        }
++        String player = null;
++        String action = null;
++        int radius = 16;
++        int minutes = 60;
++        EnumSet<Key> used = EnumSet.noneOf(Key.class);
++        for (String part : input.strip().split("\\s+")) {
++            int colon = part.indexOf(':');
++            if (colon <= 0 || colon == part.length() - 1) throw invalid();
++            Key key;
++            try {
++                key = Key.valueOf(part.substring(0, colon).toUpperCase(Locale.ROOT));
++            } catch (IllegalArgumentException unknown) {
++                throw invalid();
++            }
++            if (!used.add(key)) throw new IllegalArgumentException("A selector may only be used once.");
++            String value = part.substring(colon + 1);
++            switch (key) {
++                case P -> {
++                    if (!value.matches("[A-Za-z0-9_]{1,16}")
++                            && !value.matches("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")) {
++                        throw new IllegalArgumentException("p: expects a Minecraft username or UUID.");
++                    }
++                    player = value.length() != 36 ? value : UUID.fromString(value).toString();
++                }
++                case A -> {
++                    action = value.toUpperCase(Locale.ROOT);
++                    if (!switch (action) {
++                        case "PLACE", "BREAK", "CHANGE", "ROLLBACK", "RESTORE" -> true;
++                        default -> false;
++                    }) throw new IllegalArgumentException("a: expects place, break, change, rollback, or restore.");
++                }
++                case R -> {
++                    if (!value.matches("[1-9][0-9]{0,2}")) throw invalid();
++                    radius = Integer.parseInt(value);
++                    if (radius > 128) throw new IllegalArgumentException("r: must be between 1 and 128 blocks.");
++                }
++                case SINCE -> {
++                    if (!value.matches("[1-9][0-9]{0,4}[mhdMHD]")) throw invalid();
++                    int amount = Integer.parseInt(value.substring(0, value.length() - 1));
++                    int multiplier = switch (Character.toLowerCase(value.charAt(value.length() - 1))) {
++                        case 'd' -> 1440;
++                        case 'h' -> 60;
++                        default -> 1;
++                    };
++                    minutes = amount * multiplier;
++                    if (minutes > 10080) throw new IllegalArgumentException("since: cannot exceed 7 days.");
++                }
++            }
++        }
++        return new LookupSelectors(player, action, radius, minutes);
++    }
++
++    private static IllegalArgumentException invalid() {
++        return new IllegalArgumentException("Use p:<player>, a:<action>, r:<blocks>, or since:<number><m|h|d>.");
++    }
++}
+diff --git a/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/PrismAudit.java b/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/PrismAudit.java
+index eda8670..b100559 100644
+--- a/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/PrismAudit.java
++++ b/Infinite-Prism/shared/Infinite-Prism/common/src/main/java/com/infinitegamingservers/prism/PrismAudit.java
+@@ -20,6 +20,7 @@ import net.minecraft.nbt.NbtUtils;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
+@@ -47,7 +48,11 @@ final class PrismAudit {
+                     || PrismPermission.ROLLBACK.allows(source) || PrismPermission.RESTORE.allows(source))
+             .then(Commands.literal("claims").requires(PrismPermission.CLAIMS::allows)
+                 .executes(ctx -> invoke(ctx, PrismAudit::showClaims)))
+-            .then(Commands.literal("lookup").requires(PrismPermission.LOOKUP::allows).then(area(false)))
++            .then(Commands.literal("lookup").requires(PrismPermission.LOOKUP::allows)
++                .then(area(false))
++                .then(Commands.literal("where").then(Commands.argument("selectors", StringArgumentType.greedyString())
++                    .executes(ctx -> invoke(ctx, (audit, source) ->
++                        audit.lookupWhere(source, StringArgumentType.getString(ctx, "selectors")))))))
+             .then(Commands.literal("rollback").requires(PrismPermission.ROLLBACK::allows)
+                 .then(Commands.literal("preview").then(area(true)))
+                 .then(Commands.literal("confirm").executes(ctx -> invoke(ctx, (audit, source) -> audit.start(source, false, false))))
+@@ -106,6 +111,21 @@ final class PrismAudit {
+     }
+ 
+     private int query(CommandSourceStack source, int radius, int minutes, String player, boolean rollback) {
++        return query(source, radius, minutes, player, rollback, null, false);
++    }
++
++    private int lookupWhere(CommandSourceStack source, String selectors) {
++        LookupSelectors parsed;
++        try {
++            parsed = LookupSelectors.parse(selectors);
++        } catch (IllegalArgumentException invalid) {
++            return say(source, invalid.getMessage());
++        }
++        return query(source, parsed.radius(), parsed.minutes(), parsed.player(), false, parsed.action(), true);
++    }
++
++    private int query(CommandSourceStack source, int radius, int minutes, String player,
++            boolean rollback, String action, boolean matchUuid) {
+         if (queryPending) return say(source, "Another Prism query is running.");
+         if (rollback && !journal.healthy()) return say(source, "Rollback is paused because an audit write failed.");
+         long now = System.currentTimeMillis();
+@@ -113,11 +133,11 @@ final class PrismAudit {
+         BlockPos pos = position(source);
+         var filter = new AuditJournal.Query(now - minutes * 60_000L, now, dimension(level),
+             pos.getX(), pos.getY(), pos.getZ(), radius, rollback ? null : player,
+-            rollback ? 50_000 : 15, rollback);
++            rollback ? 50_000 : 15, rollback, action, matchUuid);
+         if (rollback) previews.remove(actor(source));
+         queryPending = journal.query(filter, (entries, error) -> server.execute(() -> {
+             queryPending = false;
+-            if (Prism.get(server) == null) return;
++            if (Prism.get(server) == null || !rollback && !mayReturnLookup(source, level)) return;
+             if (error != null) {
+                 Prism.LOG.warn("Prism query failed", error);
+                 say(source, "Prism query failed. " + error.getMessage());
+@@ -130,6 +150,14 @@ final class PrismAudit {
+         return say(source, queryPending ? "Searching Prism history." : "Prism journal is busy.");
+     }
+ 
++    private boolean mayReturnLookup(CommandSourceStack source, ServerLevel requestedLevel) {
++        if (!PrismPermission.LOOKUP.allows(source)) return false;
++        if (!(source.getEntity() instanceof ServerPlayer player)) return true;
++        if (server.getPlayerList().getPlayer(player.getUUID()) != player) return false;
++        CommandSourceStack current = player.createCommandSourceStack();
++        return current.getLevel() == requestedLevel && PrismPermission.LOOKUP.allows(current);
++    }
++
+     private void show(CommandSourceStack source, List<AuditJournal.Entry> entries) {
+         say(source, "Prism found " + entries.size() + " recent matching changes.");
+         for (int i = entries.size() - 1; i >= 0; i--) {
