@@ -112,3 +112,8 @@ if [[ ${RUN_FABRIC_AWARD_TESTS:-0} == 1 ]]; then
     [[ ${RUN_BRIDGE_TESTS:-0} == 1 ]]
     source native-fabric/run-award-addendum.sh
 fi
+if [[ ${RUN_BRIDGE_CLI_TESTS:-0} == 1 ]]; then
+    [[ ${RUN_BRIDGE_TESTS:-0} == 1 ]]
+    source bridge/run-cli-addendum.sh
+fi
+if [[ ${RUN_OPEN_RESERVATION_TESTS:-0} == 1 ]]; then source native-crates/run-sql-addendum.sh; fi

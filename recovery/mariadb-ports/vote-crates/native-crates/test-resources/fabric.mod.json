@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"igs_crate_witness_fixture","version":"0.0.1","environment":"server","entrypoints":{"fabric-gametest":["dev.igs.recovery.crates.WitnessGameTest"]},"depends":{"fabric-gametest-api-v1":"*"}}

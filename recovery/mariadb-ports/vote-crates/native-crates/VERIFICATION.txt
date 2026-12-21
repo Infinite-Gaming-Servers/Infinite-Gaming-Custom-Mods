@@ -1,0 +1,32 @@
+PASS Q1 unfunded never creates claim
+PASS Q2 first owned reservation is recorded
+PASS Q3 exact repeat retains one reservation
+PASS Q4 wrong owner cannot read or repeat receipt
+PASS Q5 wrong crate cannot repurpose attempt
+PASS Q6 wrong world cannot read or reserve
+PASS Q7 wrong save epoch cannot read or reserve
+PASS Q8 old receipt keeps exact original reward
+PASS Q9 later owned receipt uses newly configured reward
+PASS Q10 exhausted virtual credit cannot be reserved
+PASS Q11 competing last key reservations have one winner
+PASS Q12 native award could not be assumed after SQL failure
+PASS Q13 failed reservation leaves intact spendable virtual credit
+PASS Q14 no fake completion marker or finalization enabled
+PASS W1 disposable fixture starts without a primary
+PASS W2 real blank native save is not an award
+PASS W3 unsaved native inventory award is not an observation
+PASS W4 native same generation has exact marker and amount
+PASS W5 attestation digest is of the exact canonical file bytes
+PASS W6 wrong amount denied
+PASS W7 different epoch denied
+PASS W8 wrong expected slot denied
+PASS W9 other pending receipt denied
+PASS W10 two marker copies in one save denied
+PASS W11 off-thread file authorization denied
+PASS W12 valid .dat_old is never accepted
+PASS W13 symbolic native primary is not an authoritative file
+PASS W14 corrupt primary does not fall back to valid old bytes
+PASS W15 wrong embedded player UUID denied
+PASS W16 later authoritative clean generation supersedes matching old snapshot
+PASS W17 no EULA acceptance
+31 development prerequisite checks passed (14 MariaDB + 17 official native witness). No active opening or release.

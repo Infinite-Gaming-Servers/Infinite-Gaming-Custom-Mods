@@ -28,12 +28,7 @@ public final class CrateStore {
         try (Connection c = Maria.open(db, "crate_realm", "virtual_key_catalog", "virtual_key_balance", "vote_key_receipt")) {
             c.setAutoCommit(false);
             try {
-                // Lock the installed realm sentinel before any receipt/key reads or mutation.
-                // All runtime grant writers use this order, also on initially absent balance rows.
-                try (PreparedStatement q = c.prepareStatement("SELECT realm FROM crate_realm WHERE singleton=1 FOR UPDATE");
-                     ResultSet r = q.executeQuery()) {
-                    if (!r.next() || !realm.equals(r.getString(1))) throw new SQLException("Wrong or unprovisioned Crates realm");
-                }
+                requireRealm(c, true);
                 try (PreparedStatement q = c.prepareStatement(
                         "SELECT player,key_id,quantity FROM vote_key_receipt WHERE delivery_id=?")) {
                     q.setString(1, deliveryId);
@@ -68,6 +63,21 @@ public final class CrateStore {
                 Maria.rollback(c,e);
                 throw e;
             }
+        }
+    }
+
+    public void verifyReady() throws SQLException {
+        try (Connection c = Maria.open(db, "crate_realm", "virtual_key_catalog", "virtual_key_balance", "vote_key_receipt")) {
+            requireRealm(c, false);
+        }
+    }
+
+    private void requireRealm(Connection c, boolean lock) throws SQLException {
+        // All grant writers lock the realm sentinel before checking receipts or balances.
+        try (PreparedStatement q = c.prepareStatement("SELECT realm FROM crate_realm WHERE singleton=1"
+                + (lock ? " FOR UPDATE" : ""));
+             ResultSet r = q.executeQuery()) {
+            if (!r.next() || !realm.equals(r.getString(1))) throw new SQLException("Wrong or unprovisioned Crates realm");
         }
     }
 
