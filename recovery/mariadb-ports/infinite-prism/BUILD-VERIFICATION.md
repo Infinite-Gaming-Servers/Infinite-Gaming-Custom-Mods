@@ -20,3 +20,7 @@ These are engineering test artifacts, not GitHub Release assets. Native parity, 
 ## Native lookup paging
 
 The Fabric JAR from [build 50716579682](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50716579682) at `fd01ff34b635c3538036a8c958eb3a490623dc86` passed [18 native paging checks](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50716881607). Exact tested Fabric JAR SHA-256: `83958e6ce4f20c91e13d3251da6983412a568496663628803715aef78b1e7ff8`. Checks included actual in-engine synthetic players, permission revocation, cross-player refusal, and same-UUID reconnect isolation. This was not an online authentication or production deployment test.
+
+## Native right-click inspection wand
+
+[Build 50717384772](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50717384772) compiled all four loader targets at `ac0cb3a77ec853b0d58cc8a0895e77070c3b5d7c`. The exact Fabric JAR passed all 23 assertions in [native GameTest 50717543749](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50717543749), SHA-256 `bb0ed5b005d8f348c2513e02f009ef105f1b85bcf08b9f82d69f6cdf75d8567d`. The fixture exercised the real right-click game method, including exact clicked and face-adjacent journal rows, unchanged blocks when armed, vanilla behavior otherwise, and immediate permission revocation. The synthetic server session did not use a real account. No left-click wand, native test on the other targets, or full Prism parity is asserted.
