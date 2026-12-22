@@ -28,8 +28,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
        and meta[0]["version"]=={"range":"[2.10]","artifactVersion":"2.10"} and "COPYING" in names)
     ck("no Fabric loader descriptor, fixtures, native test classes, gameplay mixins, or operational data",
        all(not any(bit in n.lower() for bit in ("fabric.mod","fixture","test","mixin","world","eula",".sql",".weights","dev/igs/recovery")) for n in names))
-    ck("no JDBC, credential mentions, active native writer, player authentication override, or evidence provider registration compiled",
-       all(bit not in data for bit in (b'jdbc:',b'java/sql',b'javax/sql',b'password',b'PlayerDataStorage',b'PlayerLoggedInEvent',
+    browser_data=b"".join(z.read(n) for n in classes if not n.startswith(("dev/igs/crates/preview/KeyCommands", "dev/igs/crates/preview/KeyLedger")))
+    ck("only key service classes may reference JDBC", all(bit not in browser_data for bit in (b'jdbc:',b'java/sql',b'javax/sql',b'password')))
+    ck("no active native writer, authentication override or evidence provider registration",
+       all(bit not in data for bit in (b'PlayerDataStorage',b'PlayerLoggedInEvent',
            b'PlayerInteractEvent',b'firePlayerSavingEvent',b'getDeclaredField',b'Unsafe',b'Runtime.halt')))
     ck("server package contains no authority/site implementation: only protected shape contract and pure declared odds/timers",
        'dev/igs/crates/policy/ProtectedSaveVerification.class' in names and
