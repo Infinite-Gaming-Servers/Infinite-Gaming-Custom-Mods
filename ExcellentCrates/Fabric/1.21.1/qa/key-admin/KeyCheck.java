@@ -41,6 +41,54 @@ public class KeyCheck {
                 keys.apply(admin, UUID.randomUUID(), "normal", 3, request);
                 throw new AssertionError("accepted a different player");
             } catch (SQLException expected) {}
+            var buyer = UUID.randomUUID();
+            keys.apply(admin,buyer,"normal",4,UUID.randomUUID());
+            var ledger = new OpeningLedger(keys);
+            var buy = UUID.randomUUID();
+            var offer = new OpeningLedger.Offer("test","normal",1,2,3600,n -> "diamond/" + n);
+            var result = ledger.reserve(buyer,buy,offer,null);
+            assert result.outcome().equals("diamond/1");
+            assert new OpeningLedger(keys).reserve(buyer,buy,offer,null).equals(result);
+            assert keys.apply(admin,buyer,"normal",0,null) == 3;
+            try {
+                ledger.reserve(buyer,UUID.randomUUID(),new OpeningLedger.Offer("test","normal",1,2,3600,n -> ""),null);
+                throw new AssertionError("invalid reward");
+            } catch (IllegalArgumentException expected) {}
+            assert keys.apply(admin,buyer,"normal",0,null) == 3;
+            var issue = new OpeningLedger.Offer(null,"normal",1,0,0,null);
+            var token = ledger.reserve(buyer,UUID.randomUUID(),issue,null);
+            var serial = UUID.fromString(token.outcome().split("/")[2]);
+            try {
+                ledger.reserve(player,UUID.randomUUID(),offer,serial);
+                throw new AssertionError("foreign voucher");
+            } catch (IllegalArgumentException expected) {}
+            assert ledger.reserve(buyer,UUID.randomUUID(),offer,serial).outcome().equals("diamond/2");
+            try {
+                ledger.reserve(buyer,UUID.randomUUID(),new OpeningLedger.Offer("other","normal",1,0,0,n -> "test"),serial);
+                throw new AssertionError("voucher replay");
+            } catch (IllegalArgumentException expected) {}
+            try {
+                ledger.reserve(buyer,UUID.randomUUID(),offer,null);
+                throw new AssertionError("limit exceeded");
+            } catch (IllegalArgumentException expected) {}
+            assert keys.apply(admin,buyer,"normal",0,null) == 2;
+            var attempt = UUID.randomUUID();
+            assert ledger.begin(buyer,buy,attempt).outcome().equals("diamond/1");
+            try {
+                new OpeningLedger(keys).begin(buyer,buy,UUID.randomUUID());
+                throw new AssertionError("duplicate claim");
+            } catch (IllegalArgumentException expected) {}
+            ledger.finish(buyer,buy,attempt,false);
+            var retry = UUID.randomUUID();
+            ledger.begin(buyer,buy,retry);
+            try {
+                ledger.finish(buyer,buy,attempt,true);
+                throw new AssertionError("stale claim completion");
+            } catch (IllegalArgumentException expected) {}
+            ledger.finish(buyer,buy,retry,true);
+            assert ledger.inbox(buyer).size() == 2;
+            assert ledger.reserve(buyer,buy,offer,null).state().equals("DELIVERED");
+            System.out.println("PASS opening rollback, replay, limits, voucher ownership, redemption and claim recovery");
             System.out.println("PASS transaction, replay, balance and concurrency");
         }
         var responses = new LinkedBlockingQueue<String>();
