@@ -44,11 +44,16 @@ openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout "$root/server.ke
 echo 'subjectAltName=DNS:localhost' > "$root/server.ext"
 openssl x509 -req -days 1 -in "$root/server.csr" -CA "$root/ca.pem" -CAkey "$root/ca.key" -CAcreateserial -extfile "$root/server.ext" -out "$root/server.pem" >/dev/null 2>&1
 admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl rand -hex 18); health=$(openssl rand -hex 18); upgrade=$(openssl rand -hex 18)
+if [[ ${CHECK_OPERATOR_KIT:-0} == 1 ]]; then
+    kit_gateway=$(openssl rand -hex 19); kit_bridge=$(openssl rand -hex 19); kit_realm=$(openssl rand -hex 19); kit_health=$(openssl rand -hex 19)
+fi
 {
     printf '%s\n' "CREATE DATABASE keys_fixture;" "CREATE DATABASE votes_fixture;" "USE keys_fixture;"
     if [[ ${CHECK_KEY_HOLDS:-0} == 1 ]]; then
         sed '/^CREATE TABLE vote_missing_key_fence (/,$d' gateway/work/sql/install-keys.sql
         cat gateway/work/sql/upgrade-realm-key-fence.sql
+    elif [[ ${CHECK_OPERATOR_KIT:-0} == 1 ]]; then
+        cat tests/prior-voting-schema/install-keys.sql gateway/work/sql/upgrade-realm-key-fence.sql
     else
         cat gateway/work/sql/install-keys.sql
     fi
@@ -59,6 +64,8 @@ admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl ran
         sed '/^CREATE TABLE vote_key_hold (/,$d' gateway/work/sql/install-votes.sql
         echo "INSERT INTO vote_delivery(id,service,account,voted_at_ms,player,destination,key_id,quantity) VALUES(UNHEX(REPLACE(UUID(),'-','')),'fixture','pre_upgrade',1,UNHEX(REPLACE(UUID(),'-','')),'target','normal',1);"
         cat gateway/work/sql/upgrade-key-holds.sql
+    elif [[ ${CHECK_OPERATOR_KIT:-0} == 1 ]]; then
+        cat tests/prior-voting-schema/install-votes.sql gateway/work/sql/upgrade-key-holds.sql
     else
         cat gateway/work/sql/install-votes.sql
     fi
@@ -81,6 +88,16 @@ admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl ran
     echo "GRANT SELECT(reason) ON votes_fixture.vote_key_hold TO 'fixture_health'@'127.0.0.1';"
     echo "GRANT INSERT ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
     echo "GRANT UPDATE(lease_token,lease_until,delivered_at) ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
+    if [[ ${CHECK_OPERATOR_KIT:-0} == 1 ]]; then
+        echo "CREATE USER 'kit_gateway'@'127.0.0.1' IDENTIFIED BY '$kit_gateway' REQUIRE SSL;"
+        echo "CREATE USER 'kit_bridge'@'127.0.0.1' IDENTIFIED BY '$kit_bridge' REQUIRE SSL;"
+        echo "CREATE USER 'kit_realm'@'127.0.0.1' IDENTIFIED BY '$kit_realm' REQUIRE SSL;"
+        echo "CREATE USER 'kit_health'@'127.0.0.1' IDENTIFIED BY '$kit_health' REQUIRE SSL;"
+        for role in gateway bridge realm health; do
+            schema=votes_fixture; [[ $role != realm ]] || schema=keys_fixture
+            python3 operator/grants.py "$role" "$schema" "kit_$role" 127.0.0.1 | grep -E '^(GRANT |ALTER USER )'
+        done
+    fi
     if [[ ${CHECK_SCHEMA_UPGRADE:-0} == 1 ]]; then
         echo "CREATE USER 'fixture_ingress'@'127.0.0.1' IDENTIFIED BY '$votes' REQUIRE SSL;"
         echo "CREATE USER 'fixture_upgrade'@'127.0.0.1' IDENTIFIED BY '$upgrade' REQUIRE SSL;"
@@ -113,6 +130,10 @@ return 1
 start_db
 mkdir "$root/classes"
 jar=gateway/work/gateway/build/gateway.jar
+if [[ ${CHECK_OPERATOR_KIT:-0} == 1 ]]; then
+    source tests/check-operator-runtime.sh
+    exit
+fi
 if [[ ${CHECK_SCHEMA_UPGRADE:-0} == 1 ]]; then
     source tests/check-upgrade-fixture.sh
     exit
