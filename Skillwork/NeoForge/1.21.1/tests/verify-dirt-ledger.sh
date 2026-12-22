@@ -4,7 +4,7 @@
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-case "${1:-}" in --ores) mode=ores; build=build-ores-test; flag=-PoreGameTest;; --gold) mode=gold; build=build-timber-test; flag=-PtimberGameTest; export SK_NATIVE_GOLD_FIXTURE=1;; --giga) mode=giga; build=build-giga-test; flag=-PgigaGameTest;; "") mode=ordinary; build=build-excavation-test; flag=-PexcavationGameTest;; *) echo 'Usage: verify-dirt-ledger.sh [--giga|--gold|--ores]' >&2; exit 2;; esac
+case "${1:-}" in --dig) mode=dig; build=build-dig-test; flag=-PdigGameTest;; --ores) mode=ores; build=build-ores-test; flag=-PoreGameTest;; --gold) mode=gold; build=build-timber-test; flag=-PtimberGameTest; export SK_NATIVE_GOLD_FIXTURE=1;; --giga) mode=giga; build=build-giga-test; flag=-PgigaGameTest;; "") mode=ordinary; build=build-excavation-test; flag=-PexcavationGameTest;; *) echo 'Usage: verify-dirt-ledger.sh [--giga|--gold|--ores|--dig]' >&2; exit 2;; esac
 test ! -e "$build"/disposable-world/world && test ! -e "$build"/disposable-reopen/world || { echo 'Refusing previously used test worlds' >&2; exit 2; }
 test ! -e "$build"/disposable-world/eula.txt && test ! -e "$build"/disposable-reopen/eula.txt
 for dir in "$build"/disposable-world "$build"/disposable-reopen; do
@@ -52,7 +52,7 @@ openssl x509 -req -in "$p/server.csr" -CA "$p/ca.pem" -CAkey "$p/ca.key" \
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,201000 FROM skillwork_world;\n"
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,200960 FROM skillwork_world;\n"
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(63),32,'0')),3,201000 FROM skillwork_world;\n"
-    elif [ "$mode" != gold ] && [ "$mode" != ores ]; then
+    elif [ "$mode" != gold ] && [ "$mode" != ores ] && [ "$mode" != dig ]; then
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,200960 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,201000 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(64),32,'0')),3,11010000 FROM skillwork_world;\n"
@@ -83,7 +83,14 @@ replay(){ "$g" "$flag" "$@" runGameTestServer; }
 replay
 finger(){ query -e 'SELECT HEX(world),revision FROM skillwork_world;SELECT HEX(event),HEX(player),skill,delta FROM skillwork_receipt ORDER BY event;SELECT HEX(player),skill,xp FROM skillwork_xp ORDER BY player;'|sha256sum|cut -d" " -f1; }
 epoch(){ query -e 'SELECT HEX(world),HEX(owner),HEX(epoch),started,active_until,cooldown_until FROM skillwork_giga_dirt ORDER BY world,owner;' | sha256sum | cut -d" " -f1; }
-if [ "$mode" = ores ]; then
+if [ "$mode" = dig ]; then
+    python3 tests/verify-dig-receipts.py "$SK_FIXTURE_ORE_SITES" > "$p/dig-expected"
+    query -e 'SELECT HEX(event),HEX(player),skill,delta FROM skillwork_receipt ORDER BY event' >"$p/dig-actual"
+    cmp "$p/dig-expected" "$p/dig-actual"
+    test "$(query -e 'SELECT COUNT(*),MIN(skill),MAX(skill),SUM(xp) FROM skillwork_xp')" = "$(printf '1\t3\t3\t730')"
+    test "$(query -e 'SELECT revision FROM skillwork_world')" = 16
+    echo 'PASS DIG-SQL exact 16 generated site IDs, original owner and every pinned payout; only Excavation'
+elif [ "$mode" = ores ]; then
     test "$(query -e 'SELECT COUNT(*),COUNT(DISTINCT event),MIN(skill),MAX(skill),COUNT(DISTINCT player) FROM skillwork_receipt')" = "$(printf '19\t19\t1\t1\t1')"
     test "$(query -e 'SELECT GROUP_CONCAT(delta ORDER BY delta) FROM skillwork_receipt')" = '300,400,500,600,700,750,800,900,900,1000,1300,1300,1300,1400,1700,1900,2400,3600,7777'
     test "$(query -e 'SELECT COUNT(*),MIN(xp) FROM skillwork_xp')" = "$(printf '1\t29527')"
@@ -116,9 +123,16 @@ pid=$!
 for i in $(seq 1 30);do if query -e 'SELECT 1' >/dev/null 2>&1;then break;fi;kill -0 "$pid";sleep 1;done
 test "$before" = "$(finger)";echo 'PASS SQL baseline exactly recovered after actual MariaDB crash'
 if [ "$mode" = giga ];then test "$original_epoch" = "$(epoch)";echo 'PASS GIGA-SQL original epoch and exact millisecond times survive the killed daemon';fi
+if [ "$mode" = dig ]; then
+    SK_FIXTURE_OLD_DIG=1; export SK_FIXTURE_OLD_DIG; replay; unset SK_FIXTURE_OLD_DIG
+    test "$before" = "$(finger)";echo 'PASS DIG-SQL untouched reserve in original reloaded world grants no XP'
+fi
 export SK_FIXTURE_REOPEN=1
 replay -PexcavationReplay
-if [ "$mode" = ores ]; then
+if [ "$mode" = dig ]; then
+    test "$before" = "$(finger)"
+    echo 'PASS DIG-SQL original generated coordinates harvested again after database crash: zero new XP or receipts'
+elif [ "$mode" = ores ]; then
     test "$before" = "$(finger)";echo 'PASS ORE-SQL all original native coordinates replayed against the same durable ledger with no new row or XP'
 elif [ "$mode" = gold ]; then
     test "$before" = "$(finger)";echo 'PASS GOLD-SQL both native profile reads after restart leave all six durable receipts and XP unchanged'

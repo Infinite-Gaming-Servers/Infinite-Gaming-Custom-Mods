@@ -253,12 +253,13 @@ public final class SkillworkNeo {
         if(active==null||!readyFor(level.getServer())||entry==null
                 ||!TimberHarvest.tracks(observed)||PlacedMining.get(level).blocked(pos))return;
         UUID receipt=GatheringCatalog.anchoredBlockReceipt(level.dimension().location().toString(),pos.asLong());
-        if(observed.is(net.minecraft.world.level.block.Blocks.DIRT)){
+        if(observed.is(net.minecraft.world.level.block.Blocks.DIRT)&&DirtTreasures.ENABLED
+                &&player.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SHOVEL)){
             if(entry.skill()==XpStore.Skill.EXCAVATION&&entry.xp()==40)
                 DirtTreasures.accepted(active.worker(),level,player,pos,new XpStore.Award(receipt,player.getUUID(),entry.skill(),entry.xp()));
             return;
         }
-        if(entry.skill()==XpStore.Skill.WOODCUTTING || TimberHarvest.ore(observed)&&entry.skill()==XpStore.Skill.MINING)submit(active,player,receipt,entry.skill(),entry.xp());
+        if(entry.skill()==XpStore.Skill.WOODCUTTING || TimberHarvest.ore(observed)&&entry.skill()==XpStore.Skill.MINING || TimberHarvest.dig(observed)&&entry.skill()==XpStore.Skill.EXCAVATION)submit(active,player,receipt,entry.skill(),entry.xp());
     }
 
     private static GatheringCatalog.Entry catalog(BlockState state) {

@@ -28,9 +28,26 @@ final class GatheringCatalog {
         static final java.util.Map<String,Ore> BY_ID=java.util.Arrays.stream(values())
             .collect(java.util.stream.Collectors.toUnmodifiableMap(Ore::id,o->o));
     }
+    /** All ordinary Excavation rows from the pinned upstream that exist in vanilla 1.21.1.
+     * Snow brick variants in that YAML are not registered blocks in this game version.
+     * Non-silk-touch harvests. Layered snow yields one snowball per layer. */
+    enum Dig {
+        CLAY(40,"clay_ball",4), DIRT(40,"dirt"), ROOTED_DIRT(60,"rooted_dirt"), COARSE_DIRT(40,"coarse_dirt"),
+        PODZOL(40,"dirt"), GRASS_BLOCK(40,"dirt"), GRAVEL(40,"gravel","flint"), MYCELIUM(40,"dirt"),
+        SAND(40,"sand"), RED_SAND(40,"red_sand"), SNOW(20,"snowball"), SNOW_BLOCK(40,"snowball",4),
+        SOUL_SAND(40,"soul_sand"), SOUL_SOIL(40,"soul_soil"), MUD(80,"mud"), MUDDY_MANGROVE_ROOTS(90,"muddy_mangrove_roots");
+        final int xp,count;final String drop,alternative;
+        Dig(int xp,String item){this(xp,item,null,1);}
+        Dig(int xp,String item,int n){this(xp,item,null,n);}
+        Dig(int xp,String item,String other){this(xp,item,other,1);}
+        Dig(int xp,String item,String other,int n){this.xp=xp;drop=item;alternative=other;count=n;}
+        String id(){return "minecraft:"+name().toLowerCase(java.util.Locale.ROOT);}
+        static final java.util.Map<String,Dig> BY_ID=java.util.Arrays.stream(values()).collect(java.util.stream.Collectors.toUnmodifiableMap(Dig::id,d->d));
+    }
     static Entry block(String resource) {
         Ore ore=Ore.BY_ID.get(resource);
         if(ore!=null)return mining(ore.xp);
+        Dig d=Dig.BY_ID.get(resource);if(d!=null)return dig(d.xp);
         return switch (resource) {
             case "minecraft:oak_log", "minecraft:stripped_oak_log", "minecraft:oak_wood",
                     "minecraft:stripped_oak_wood", "minecraft:spruce_wood", "minecraft:birch_wood",
@@ -51,15 +68,6 @@ final class GatheringCatalog {
             case "minecraft:crimson_hyphae", "minecraft:warped_hyphae", "minecraft:stripped_crimson_hyphae",
                     "minecraft:stripped_warped_hyphae", "minecraft:stripped_crimson_stem",
                     "minecraft:stripped_warped_stem" -> wood(50);
-
-            case "minecraft:clay", "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:podzol",
-                    "minecraft:grass_block", "minecraft:gravel", "minecraft:mycelium", "minecraft:sand",
-                    "minecraft:red_sand", "minecraft:snow_block", "minecraft:soul_sand",
-                    "minecraft:soul_soil" -> dig(40);
-            case "minecraft:rooted_dirt" -> dig(60);
-            case "minecraft:mud" -> dig(80);
-            case "minecraft:muddy_mangrove_roots" -> dig(90);
-            case "minecraft:snow" -> dig(20);
 
             // Cultivated/repeatable growth requires a separate, verified generation boundary.
             case "minecraft:dandelion", "minecraft:poppy" -> plant(100);

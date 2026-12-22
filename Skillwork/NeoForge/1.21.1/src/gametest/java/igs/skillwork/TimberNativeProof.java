@@ -81,6 +81,7 @@ public final class TimberNativeProof {
     }
     @GameTest(template="empty",batch="timber",timeoutTicks=6000)
     public static void verifyNativeTimber(GameTestHelper h) {
+        if("1".equals(System.getenv("SK_NATIVE_DIG_FIXTURE"))){DigNativeProof.verify(h);return;}
         if("1".equals(System.getenv("SK_NATIVE_ORE_FIXTURE"))){OreNativeProof.verify(h);return;}
         if("1".equals(System.getenv("SK_NATIVE_GOLD_FIXTURE"))){GoldNativeProof.verify(h);return;}
         if(!"1".equals(System.getenv("SK_NATIVE_TIMBER_FIXTURE")))throw new IllegalStateException("Disposable fixture is required");

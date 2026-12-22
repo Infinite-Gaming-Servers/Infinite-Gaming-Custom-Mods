@@ -24,12 +24,13 @@ tasks.named('jar') { from('LICENSE', 'THIRD_PARTY_NOTICES.md'); from('licenses')
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 // The ordinary mod JAR must never include tests or their world generator adjustment.
-def ores = providers.gradleProperty('oreGameTest').isPresent()
+def dig = providers.gradleProperty('digGameTest').isPresent()
+def ores = dig || providers.gradleProperty('oreGameTest').isPresent()
 def giga = providers.gradleProperty('gigaGameTest').isPresent()
 def arch = giga || providers.gradleProperty('excavationGameTest').isPresent()
 if ((arch && (ores || providers.gradleProperty('timberGameTest').isPresent())) || (ores && providers.gradleProperty('timberGameTest').isPresent())) throw new GradleException('Select one fixture at a time')
 if (arch || ores || providers.gradleProperty('timberGameTest').isPresent()) {
-    def testRoot = giga ? 'build-giga-test' : (arch ? 'build-excavation-test' : (ores ? 'build-ores-test' : 'build-timber-test'))
+    def testRoot = dig ? 'build-dig-test' : giga ? 'build-giga-test' : (arch ? 'build-excavation-test' : (ores ? 'build-ores-test' : 'build-timber-test'))
     layout.buildDirectory.set(layout.projectDirectory.dir(testRoot))
     tasks.named('jar') { enabled = false }
     sourceSets.main.java.srcDir 'src/gametest/java'
@@ -37,7 +38,7 @@ if (arch || ores || providers.gradleProperty('timberGameTest').isPresent()) {
     if (arch) {
         sourceSets.main.java.srcDir 'src/excavationtest/java'
         sourceSets.main.resources.srcDir 'src/excavationtest/resources'
-        sourceSets.main.java.exclude 'igs/skillwork/TimberNativeProof.java', 'igs/skillwork/GoldNativeProof.java', 'igs/skillwork/OreNativeProof.java', 'igs/skillwork/proofmixin/ObserveTimberDrop.java'
+        sourceSets.main.java.exclude 'igs/skillwork/TimberNativeProof.java', 'igs/skillwork/GoldNativeProof.java', 'igs/skillwork/OreNativeProof.java', 'igs/skillwork/DigNativeProof.java', 'igs/skillwork/proofmixin/ObserveTimberDrop.java'
         sourceSets.main.resources.exclude 'skillwork-timber-test.mixins.json'
     }
     neoForge.runs {
@@ -47,7 +48,8 @@ if (arch || ores || providers.gradleProperty('timberGameTest').isPresent()) {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'skillwork'
             environment 'SKILLWORK_GATHERING_PREVIEW', '0'
             environment 'SK_NATIVE_TIMBER_FIXTURE', '1'
-            if (ores) environment 'SK_NATIVE_ORE_FIXTURE', '1'
+            if (dig) environment 'SK_NATIVE_DIG_FIXTURE', '1'
+            if (ores && !dig) environment 'SK_NATIVE_ORE_FIXTURE', '1'
             if (arch) environment 'SKILLWORK_DIRT_ARCHAEOLOGY_PREVIEW', '1'
             if (giga) {
                 environment 'SK_NATIVE_GIGA_FIXTURE', '1'
