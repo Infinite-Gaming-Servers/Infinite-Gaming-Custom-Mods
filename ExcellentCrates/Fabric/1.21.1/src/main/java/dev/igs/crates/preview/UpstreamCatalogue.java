@@ -41,8 +41,8 @@ final class UpstreamCatalogue {
         int finalThreshold(){return visible()?endpoints.getLast().threshold():0;}
     }
     record Crate(String id,String name,Optional<Gate> gate,int cooldownSeconds,int openingLimit,List<Odds> odds,
-                 ConfiguredMilestones milestones){
-        Crate{odds=List.copyOf(odds);Objects.requireNonNull(milestones);}
+                 ConfiguredMilestones milestones, Map<String,Double> rarityWeights){
+        Crate{odds=List.copyOf(odds);Objects.requireNonNull(milestones);rarityWeights=Map.copyOf(rarityWeights);}
     }
     private final SortedMap<String,Crate> crates;
     private UpstreamCatalogue(Map<String,Crate> c){crates=Collections.unmodifiableSortedMap(new TreeMap<>(c));}
@@ -151,7 +151,7 @@ final class UpstreamCatalogue {
         var odds=new ArrayList<Odds>();
         for(int i=0;i<rs.size();i++)odds.add(new Odds(rs.get(i),base.get(i)));
         return new Crate(id,literal(m.get("Name")),gate,cooldown,cap,odds,
-            configured(m.getOrDefault("Milestones",Map.of()),milestoneSetting,rs));
+            configured(m.getOrDefault("Milestones",Map.of()),milestoneSetting,rs),tier);
     }
     private static ConfiguredMilestones configured(Object value,Optional<Boolean> setting,List<Reward> all){
         // Pinned upstream does not read per-crate milestones when its global setting is explicitly false.

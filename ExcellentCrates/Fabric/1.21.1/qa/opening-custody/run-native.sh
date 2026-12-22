@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' 2fe1e587ebc76c6dea522fc9119a19609e7a84f4fc87363f7e1f2642d974101c "$candidate" | sha256sum -c --status -
+' f4db7f83826896e26d57581646bb4d78c248acc7f24300ff412df022fcba7def "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -175,3 +175,21 @@ printf '%s  last award native primary, preserved protected receipt
 ' "$pri" "$old" "$post_pri" "$post_old" > proofs/GENERATION-SHA256.txt
 echo 'PASS S independent launcher matches protected original award pair, stock exit transition and all three exact paired SQL generations under one owner; no fourth mode, duplicate serial, vote or balance change' >> proofs/restart.txt
 cat proofs/{build.log,boot.txt,restart.txt,timing.txt,resume.txt,verify.txt}
+
+phase yaml 0
+for code in $(seq -w 1 15);do test "$(grep -c "^PASS N CY$code " proofs/yaml.txt)" = 1;done
+test "$("${cli[@]}" -Nse 'SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan')" = 4
+sha256sum -c --status "$dir/native-exit.sha"
+# No stock save can appear for the distinct, deliberately offline YAML quote owner.
+cmp <(printf '%s\n' "${snapshots[@]}") <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
+cat proofs/yaml.txt
+
+crash
+phase yaml-replay 0
+for code in 16 17 18; do test "$(grep -c "^PASS N CY$code " proofs/yaml-replay.txt)" = 1; done
+test "$("${cli[@]}" -Nse 'SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan')" = 4
+test "$(count_pairs)" = 3
+sha256sum -c --status "$dir/native-exit.sha"
+cmp <(printf '%s\n' "${snapshots[@]}") <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
+test "$("${cli[@]}" -Nse 'SELECT SUM(quantity) FROM igs_slot_custody_qa.virtual_key_balance')" = 3
+cat proofs/yaml-replay.txt

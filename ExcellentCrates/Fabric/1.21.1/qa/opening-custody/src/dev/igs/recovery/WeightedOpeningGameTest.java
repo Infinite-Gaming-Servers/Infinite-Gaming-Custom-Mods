@@ -583,6 +583,8 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
         ck("separate inactive admission candidate exposes no live opening route",
             noOpening(f.s));
         var phase=System.getenv("IGS_NATIVE_PHASE");
+        if("yaml-replay".equals(phase)){CopiedCatalogueCheck.verifyRestart(f);return;}
+        if("yaml".equals(phase)){CopiedCatalogueCheck.run(f);return;}
         if("boot".equals(phase)){f.boot();return;}
         if("resume".equals(phase)){f.resume();return;}
         if("verify".equals(phase)){f.verifyExit();return;}

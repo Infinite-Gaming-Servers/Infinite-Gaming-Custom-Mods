@@ -1,0 +1,8 @@
+SnakeYAML Engine 2.10 (org.snakeyaml:snakeyaml-engine:2.10)
+Copyright the SnakeYAML Engine authors. License: Apache License, Version 2.0.
+See SnakeYAML-Engine-2.10-LICENSE.txt, copied from the upstream tag
+snakeyaml-engine-2.10, commit prefix 47493f1ee149. The published Maven JAR
+contains its POM and manifest, but no separate LICENSE or NOTICE entry.
+Source: https://bitbucket.org/snakeyaml/snakeyaml-engine/src/snakeyaml-engine-2.10/
+Packaging change: the bundled dependency adds only a Fabric mod descriptor.
+Every original JAR entry and its contents are preserved.
