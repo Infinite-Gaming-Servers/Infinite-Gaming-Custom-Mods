@@ -1,12 +1,21 @@
-# ExcellentCrates native port · Fabric 1.21.1
+# ExcellentCrates native port Â· Fabric 1.21.1
 
-**Server** · The Fabric module exposes read-only crate browsing, configured reward odds, milestones and validation of supported copied configuration. Openings are deliberately disabled. This branch contains source, not an installable release.
+**Server** Â· The Fabric module exposes read-only crate browsing, configured reward odds, milestones and validation of supported copied configuration. Openings are deliberately disabled. This branch contains source, not an installable release.
+
+## Staff permissions
+
+For LuckPerms servers, grant the admin group access with `/lp group admin permission set igs.crates.admin true`. For status alone, grant `igs.crates.admin.status` for `/igscrates browse status`.
+The copied configuration check `/igscrates browse validate <crate>` uses `igs.crates.admin.validate`.
+
+Run staff commands directly as a connected player. The current contextual action permission takes priority over the admin node. If both are undefined, or LuckPerms is absent, the player and command source need Minecraft permission level 2. An unavailable installed provider, missing user or missing context denies access. Ordinary browsing needs no staff grant. These permissions confer no opening or inventory write access.
+
+For compilation set `LUCKPERMS_API_JAR` to the Maven Central `net.luckperms:api:5.4` JAR. The API is compile-only.
 
 ## Inspecting a prize
 
 Click a reward with a custom icon or multiple item stacks to see its **actual contents**. For example, an amethyst icon can represent 16 ender pearls, a music disc and three bread. Each stack has its own slot and quantity. **Back** returns to the same reward page or milestone. Clicking or shift-clicking never collects a preview.
 
-The supported copied configuration uses vanilla, metadata-free stacks recognized by the target game. A reward can contain 1–27 stacks. Their numbered sections must form a complete set starting at zero, but the menu follows the order they appear in the file. If the keys appear as `2, 0, 1`, stack `2` appears first. Setting `Custom_Preview: true` selects its `PreviewData` icon; false or omitted uses the first prize stack. Bundle and custom-icon shapes are for display only and do not become payable offers. See the [native verification](qa/opening-custody/SOURCE-INDEX.md#custom-icons-and-bundled-prize-contents).
+The supported copied configuration uses vanilla, metadata-free stacks recognized by the target game. A reward can contain 1â€“27 stacks. Their numbered sections must form a complete set starting at zero, but the menu follows the order they appear in the file. If the keys appear as `2, 0, 1`, stack `2` appears first. Setting `Custom_Preview: true` selects its `PreviewData` icon; false or omitted uses the first prize stack. Bundle and custom-icon shapes are for display only and do not become payable offers. See the [native verification](qa/opening-custody/SOURCE-INDEX.md#custom-icons-and-bundled-prize-contents).
 
 ### Viewing configured payments
 
@@ -14,7 +23,7 @@ Choose **View configured payment options** in the reward or milestone screen. Ea
 
 ## Reward selection
 
-A roll first chooses one eligible rarity, then one eligible reward within that rarity. The same weighted buckets power the preview calculation. Adding more rewards to one rarity does not raise the rarity’s overall odds. Equal weights are supported; stable configuration IDs order tied buckets. This preserves relative odds, not a specific seeded sequence from upstream hash-map iteration. The preview describes configured chances, not player-specific chances after permissions or cooldowns.
+A roll first chooses one eligible rarity, then one eligible reward within that rarity. The same weighted buckets power the preview calculation. Adding more rewards to one rarity does not raise the rarityâ€™s overall odds. Equal weights are supported; stable configuration IDs order tied buckets. This preserves relative odds, not a specific seeded sequence from upstream hash-map iteration. The preview describes configured chances, not player-specific chances after permissions or cooldowns.
 
 ## Contributor checks
 
@@ -26,7 +35,7 @@ An exact cloud Fabric GameTest is not a signed-in player session. Neither the od
 
 ## License and attribution
 
-IGS native implementation: GPL-3.0-only. See [COPYING](COPYING). Compatibility target: [ExcellentCrates 6.6.1](https://github.com/nulli0n/ExcellentCrates-spigot/tree/d9ba2393a5dc812368379acc907f61a34aabb7bb) by its upstream authors, including its NightCore 2.10.0 integration. This is not an official upstream release. Upstream server/plugin JARs, Minecraft binaries, and Fabric tooling are not distributed here. SnakeYAML Engine is an Apache-2.0 dependency; the build accepts the original Maven JAR (SHA-256 `c99d9fd6…`), adds only a pinned Fabric descriptor (wrapper `07cdaaa5…`), and checks both identities. All original entries are preserved, while the outer module carries [the upstream license and packaging notice](licenses/THIRD-PARTY.txt).
+IGS native implementation: GPL-3.0-only. See [COPYING](COPYING). Compatibility target: [ExcellentCrates 6.6.1](https://github.com/nulli0n/ExcellentCrates-spigot/tree/d9ba2393a5dc812368379acc907f61a34aabb7bb) by its upstream authors, including its NightCore 2.10.0 integration. This is not an official upstream release. Upstream server/plugin JARs, Minecraft binaries, and Fabric tooling are not distributed here. SnakeYAML Engine is an Apache-2.0 dependency; the build accepts the original Maven JAR (SHA-256 `c99d9fd6â€¦`), adds only a pinned Fabric descriptor (wrapper `07cdaaa5â€¦`), and checks both identities. All original entries are preserved, while the outer module carries [the upstream license and packaging notice](licenses/THIRD-PARTY.txt).
 
 [Opening custody and MariaDB verification source](qa/opening-custody/SOURCE-INDEX.md) lives in a separate test-only directory. For the supported one-virtual-key, plain-item, fixed-window subset, the actual YAML parser now exports the same item/weight terms the browser shows. The lab verifies a persisted planning decision from those terms; it never opens a crate for a signed-in player.
 
@@ -44,7 +53,7 @@ This never treats a virtual key as three iron or as a serialized physical key. S
 
 ### Item-currency planning
 
-ExcellentCrates can charge a named NightCore currency backed by an item stack. The isolated Fabric planner now resolves the crate’s explicit currency ID against a **separate copy of NightCore’s `currencies.yml`**. It does not treat keys, an icon that looks like iron, or a Vault balance as the material price. For one reviewed, namespaced plain-item currency, one sufficiently funded source slot and one empty destination, the planner stores the selected reward and the predicted inventory change. It never spends the item or issues the prize. This is not an in-game opening command. See the [verified boundaries and test entry point](qa/opening-custody/SOURCE-INDEX.md#item-backed-nightcore-currency).
+ExcellentCrates can charge a named NightCore currency backed by an item stack. The isolated Fabric planner now resolves the crateâ€™s explicit currency ID against a **separate copy of NightCoreâ€™s `currencies.yml`**. It does not treat keys, an icon that looks like iron, or a Vault balance as the material price. For one reviewed, namespaced plain-item currency, one sufficiently funded source slot and one empty destination, the planner stores the selected reward and the predicted inventory change. It never spends the item or issues the prize. This is not an in-game opening command. See the [verified boundaries and test entry point](qa/opening-custody/SOURCE-INDEX.md#item-backed-nightcore-currency).
 
 ### Save-backed opening rehearsal
 
