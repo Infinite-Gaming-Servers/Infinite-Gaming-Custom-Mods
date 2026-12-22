@@ -40,7 +40,44 @@
  /*
   * This file is part of HuskHomes, licensed under the Apache License 2.0.
   *
-@@ -95,6 +96,41 @@
+@@ -74,6 +75,36 @@
+                     .ifPresent(executor::sendMessage);
+             return;
+         }
++        if (!plugin.getSettings().getCrossServer().isEnabled()
++                && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase direct) {
++            if (!java.util.Objects.equals(plugin.getServerName(),original.getServer())) {
++                executor.sendMessage(Component.text("That warp is not hosted on this server."));
++                return;
++            }
++            final Warp proposal=original.copy();
++            proposal.getMeta().setName(optionalName.get());
++            plugin.fireEvent(plugin.getWarpEditEvent(proposal,original.copy(),executor),event -> {
++                final String proposed=event.getWarp().getName();
++                try {
++                    plugin.validateName(proposed);
++                    if (!direct.renameDirectWarp(original.getUuid(),original.getName(),proposed)) {
++                        executor.sendMessage(Component.text("The warp changed or its metadata is shared. Reopen the editor."));
++                        return;
++                    }
++                } catch (ValidationException invalid) {
++                    invalid.dispatchWarpError(executor,plugin,proposed);
++                    return;
++                } catch (java.sql.SQLException unavailable) {
++                    plugin.log(java.util.logging.Level.WARNING,"Could not confirm a direct warp rename",unavailable);
++                    executor.sendMessage(Component.text("Could not confirm the warp rename. Reopen the editor."));
++                    return;
++                }
++                direct.getWarp(original.getUuid()).ifPresent(latest -> plugin.getManager().warps().cacheWarp(latest,false));
++                plugin.getLocales().getLocale("edit_warp_update_name",original.getName(),proposed).ifPresent(executor::sendMessage);
++            });
++            return;
++        }
++
+         warp.getMeta().setName(optionalName.get());
+         plugin.fireEvent(plugin.getWarpEditEvent(warp, original, executor), (event) -> {
+             try {
+@@ -95,6 +126,41 @@
              plugin.getLocales().getLocale("error_invalid_syntax",
                              "/editwarp " + warp.getName() + " description <text>")
                      .ifPresent(executor::sendMessage);
@@ -763,13 +800,26 @@
      }
  
      @Override
-@@ -546,6 +579,98 @@
+@@ -544,6 +577,131 @@
+             plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
+         }
          return userHomes;
-     }
- 
++    }
++
 +    /** Edits precisely the metadata of one locally hosted warp, never a shared saved position. */
 +    public boolean editDirectWarpDescription(@NotNull UUID warpId, @NotNull String name,
 +                                              @NotNull String previous, @NotNull String proposed) throws SQLException {
++        return editDirectWarpMetadata(warpId, name, previous, proposed, false);
++    }
++
++    /** Renames a locally hosted warp without moving its coordinates or changing another row. */
++    public boolean renameDirectWarp(@NotNull UUID warpId, @NotNull String previous, @NotNull String proposed)
++            throws SQLException {
++        return editDirectWarpMetadata(warpId, previous, null, proposed, true);
++    }
++
++    private boolean editDirectWarpMetadata(UUID warpId, String name, String previous, String proposed,
++                                           boolean rename) throws SQLException {
 +        final String realm = plugin.getServerName();
 +        if (!isLoaded() || !"mariadb".equals(flavor) || plugin.getSettings().getCrossServer().isEnabled()
 +                || realm == null || realm.isBlank()) {
@@ -778,14 +828,23 @@
 +        try (Connection c = getConnection()) {
 +            c.setAutoCommit(false);
 +            try {
++                if (rename) {
++                    // Same lock order as direct creation/overwrite and confirmed bulk deletion.
++                    try (var st=c.createStatement(); var rs=st.executeQuery(format(
++                            "SELECT schema_version FROM `%meta_data%` FOR UPDATE"))) {
++                        if (!rs.next() || rs.getInt(1)!=Migration.getLatestVersion() || rs.wasNull() || rs.next())
++                            throw new SQLException("Unexpected direct saved-position schema");
++                    }
++                }
 +                final int saved;
 +                try (PreparedStatement st = c.prepareStatement(format(
 +                        "SELECT s.id FROM `%warp_data%` w JOIN `%saved_position_data%` s ON s.id=w.saved_position_id "
 +                      + "JOIN `%position_data%` p ON p.id=s.position_id WHERE w.uuid=? "
-+                      + "AND BINARY s.name=BINARY ? AND BINARY s.description=BINARY ? "
++                      + "AND BINARY s.name=BINARY ? " + (rename ? "" : "AND BINARY s.description=BINARY ? ")
 +                      + "AND BINARY p.server_name=BINARY ? FOR UPDATE"))) {
 +                    st.setString(1, warpId.toString()); st.setString(2, name);
-+                    st.setString(3, previous); st.setString(4, realm);
++                    if (rename) st.setString(3,realm);
++                    else { st.setString(3,previous); st.setString(4,realm); }
 +                    try (ResultSet rs = st.executeQuery()) {
 +                        if (!rs.next()) { c.rollback(); return false; }
 +                        saved=rs.getInt(1);
@@ -802,9 +861,22 @@
 +                    st.setInt(1,saved);
 +                    try (ResultSet rs=st.executeQuery()) { if (rs.next()) { c.rollback(); return false; } }
 +                }
-+                if (!previous.equals(proposed)) {
++                if (rename) {
++                    // Match the existing global, case-insensitive lookup convention. A home
++                    // with the same name is not a warp; the two namespaces stay independent.
++                    try (var st=c.prepareStatement(format(
++                            "SELECT w.uuid FROM `%warp_data%` w JOIN `%saved_position_data%` s "
++                          + "ON w.saved_position_id=s.id WHERE LOWER(s.name)=LOWER(?) LIMIT 1 FOR UPDATE"))) {
++                        st.setString(1,proposed);
++                        try (var rs=st.executeQuery()) {
++                            if (rs.next()) throw new net.william278.huskhomes.util.ValidationException(
++                                    net.william278.huskhomes.util.ValidationException.Type.NAME_TAKEN);
++                        }
++                    }
++                }
++                if (rename || !previous.equals(proposed)) {
 +                    try (PreparedStatement st=c.prepareStatement(format(
-+                            "UPDATE `%saved_position_data%` SET description=? WHERE id=?"))) {
++                            "UPDATE `%saved_position_data%` SET "+(rename ? "name" : "description")+"=? WHERE id=?"))) {
 +                        st.setString(1,proposed); st.setInt(2,saved);
 +                        if (st.executeUpdate()!=1) throw new SQLException("Expected one warp metadata update");
 +                    }
@@ -857,12 +929,10 @@
 +            }
 +        }
 +        return warps;
-+    }
-+
+     }
+ 
      @Override
-     public List<Warp> getWarps() {
-         final List<Warp> warps = new ArrayList<>();
-@@ -894,7 +1019,28 @@
+@@ -894,7 +1052,28 @@
      }
  
      @Override
@@ -891,7 +961,7 @@
          try (Connection connection = getConnection()) {
              // Clear the user's current teleport
              try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
-@@ -1119,6 +1265,92 @@
+@@ -1119,6 +1298,92 @@
          }
      }
  
@@ -984,7 +1054,7 @@
      @Override
      public void saveHome(@NotNull Home home) {
          getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
-@@ -1297,6 +1529,16 @@
+@@ -1297,6 +1562,16 @@
          }
      }
  
@@ -1001,7 +1071,7 @@
      @Override
      public int deleteAllWarps() {
          try (Connection connection = getConnection()) {
-@@ -1346,12 +1588,12 @@
+@@ -1346,12 +1621,12 @@
      }
  
      @Override
