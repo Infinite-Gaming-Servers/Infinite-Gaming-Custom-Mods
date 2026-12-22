@@ -34,6 +34,7 @@ mixin {
     add sourceSets.main, 'infinite_prism.refmap.json'
     config 'infinite_prism.mixins.json'
     config 'infinite_prism.snowfade-loader.mixins.json'
+    config 'infinite_prism.crop-loader.mixins.json'
 }
 
 processResources {
@@ -55,7 +56,7 @@ shadowJar {
     dependsOn tasks.named('jarJar')
     from layout.buildDirectory.dir('generated/jarJar')
     from layout.buildDirectory.file('mixin/infinite_prism.refmap.json')
-    manifest.attributes('MixinConfigs': 'infinite_prism.mixins.json,infinite_prism.snowfade-loader.mixins.json')
+    manifest.attributes('MixinConfigs': 'infinite_prism.mixins.json,infinite_prism.snowfade-loader.mixins.json,infinite_prism.crop-loader.mixins.json')
 }
 
 obfuscation { reobfuscate(tasks.named('shadowJar'), sourceSets.main) }

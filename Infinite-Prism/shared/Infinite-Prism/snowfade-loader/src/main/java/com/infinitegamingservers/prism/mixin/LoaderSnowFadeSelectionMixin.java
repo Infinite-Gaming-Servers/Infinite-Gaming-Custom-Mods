@@ -1,5 +1,6 @@
 package com.infinitegamingservers.prism.mixin;
 import com.infinitegamingservers.prism.SnowFadeAudit;
+import com.infinitegamingservers.prism.CropGrowthAudit;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,8 @@ abstract class LoaderSnowFadeSelectionMixin {
           @At(value="INVOKE", target="Lnet/minecraft/world/level/block/state/BlockState;m_222972_(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V", remap=false)},
       remap=false, require=1, allow=1)
     private void naturalWorldChoice(BlockState state,ServerLevel level,BlockPos at,RandomSource random,Operation<Void> original){
-        var sample=SnowFadeAudit.selected(state,level,at);
-        boolean ok=false;try{original.call(state,level,at,random);ok=true;}finally{SnowFadeAudit.ended(sample,ok);}
+        var snow=SnowFadeAudit.selected(state,level,at);
+        var crop=CropGrowthAudit.startTick(state,level,at);
+        boolean ok=false;try{original.call(state,level,at,random);ok=true;}finally{try{CropGrowthAudit.endTick(crop,ok);}finally{SnowFadeAudit.ended(snow,ok);}}
     }
 }

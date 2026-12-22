@@ -28,3 +28,6 @@ config = "infinite_prism.mixins.json"
 
 [[mixins]]
 config = "infinite_prism.snowfade-loader.mixins.json"
+
+[[mixins]]
+config = "infinite_prism.crop-loader.mixins.json"

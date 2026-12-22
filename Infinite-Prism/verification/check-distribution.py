@@ -73,6 +73,8 @@ with zipfile.ZipFile(a.jar) as z:
     entry = "ForgePrism" if forge else ("NeoForgePrism" if a.target == "neoforge" else "FabricPrism")
     check("target entrypoint and read-only snow observer present", all(prefix + n + ".class" in files for n in
           (entry, "Prism", "PrismAudit", "SnowFadeAudit")))
+    check("shared crop observer and its append-only writer are packaged", all(prefix+n+".class" in files for n in
+          ("CropGrowthAudit","CropGrowthAudit$Sample","MariaGrowthWriter","MariaGrowthWriter$Event")))
     if a.target == "fabric":
         m = json.loads(read("fabric.mod.json"))
         check("Fabric mod ID, version and environment", (m["id"], m["version"], m["environment"]) ==
@@ -92,15 +94,15 @@ with zipfile.ZipFile(a.jar) as z:
         deps = {d["modId"]: (d["versionRange"],d["side"]) for d in m["dependencies"]["infinite_prism"]}
         check("exact Minecraft and server-only loader dependency",deps == {"minecraft":(expected[0],"SERVER"),
               expected[1]:(expected[2],"SERVER")})
-        configs = ["infinite_prism.mixins.json","infinite_prism.snowfade-loader.mixins.json"]
+        configs = ["infinite_prism.mixins.json","infinite_prism.snowfade-loader.mixins.json","infinite_prism.crop-loader.mixins.json"]
         if forge:
             manifest = read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "").replace("\n ", "")
-            check("Forge manifest registers both mixin configurations", "MixinConfigs: " + ",".join(configs) in manifest)
+            check("Forge manifest registers all native mixin configurations", "MixinConfigs: " + ",".join(configs) in manifest)
             core = json.loads(read(configs[0]))
             check("Forge annotation processor emitted nonempty refmap",
                   bool(json.loads(read(core["refmap"])).get("mappings")))
         else:
-            check("NeoForge metadata registers both mixin configurations", set(configs) == {c["config"] for c in m["mixins"]})
+            check("NeoForge metadata registers all native mixin configurations", set(configs) == {c["config"] for c in m["mixins"]})
     ms = [json.loads(read(n)) for n in configs]
     check("all required server mixins resolve to native classes", all(m.get("required") and m.get("server")
           and all((m["package"]+"."+c).replace(".","/")+".class" in files for c in m["server"]) for m in ms))
