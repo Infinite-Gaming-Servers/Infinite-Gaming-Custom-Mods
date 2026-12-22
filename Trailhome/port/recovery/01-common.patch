@@ -77,13 +77,10 @@
          warp.getMeta().setName(optionalName.get());
          plugin.fireEvent(plugin.getWarpEditEvent(warp, original, executor), (event) -> {
              try {
-@@ -95,6 +126,41 @@
-             plugin.getLocales().getLocale("error_invalid_syntax",
-                             "/editwarp " + warp.getName() + " description <text>")
-                     .ifPresent(executor::sendMessage);
-+            return;
-+        }
-+
+@@ -98,6 +129,41 @@
+             return;
+         }
+ 
 +        if (!plugin.getSettings().getCrossServer().isEnabled()
 +                && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase direct) {
 +            if (!java.util.Objects.equals(plugin.getServerName(), original.getServer())) {
@@ -116,9 +113,59 @@
 +                plugin.getLocales().getLocale("edit_warp_update_description", original.getName(),
 +                        original.getMeta().getDescription(), description).ifPresent(executor::sendMessage);
 +            });
-             return;
++            return;
++        }
++
+         warp.getMeta().setDescription(optionalDescription.get());
+         plugin.fireEvent(plugin.getWarpEditEvent(warp, original, executor), (event) -> {
+             try {
+@@ -121,6 +187,46 @@
          }
  
+         final Warp original = warp.copy();
++        if (!plugin.getSettings().getCrossServer().isEnabled()
++                && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase direct) {
++            if (!java.util.Objects.equals(plugin.getServerName(),original.getServer())) {
++                executor.sendMessage(Component.text("That warp is not hosted on this server."));
++                return;
++            }
++            final var observed=user instanceof net.william278.huskhomes.trailhome.DirectSavedMotion motion
++                    ? motion.captureSavedLocation().orElse(null) : null;
++            if (!direct.matchesDirectWarpLocation(observed,observed)) {
++                executor.sendMessage(Component.text("Could not capture a valid local destination. Nothing was moved."));
++                return;
++            }
++            final int anchor;
++            try { anchor=direct.directWarpPositionAnchor(original); }
++            catch (java.sql.SQLException unavailable) {
++                plugin.log(java.util.logging.Level.WARNING,"Could not read the direct warp location",unavailable);
++                executor.sendMessage(Component.text("The warp location is unavailable. Reopen the editor."));return;
++            }
++            if (anchor==0) {
++                executor.sendMessage(Component.text("The warp location changed or is unavailable. Reopen the editor."));return;
++            }
++            final Warp proposal=original.copy();proposal.update(observed);
++            plugin.fireEvent(plugin.getWarpEditEvent(proposal,original.copy(),executor),event -> {
++                final Warp requested=event.getWarp();
++                if (!direct.matchesDirectWarpLocation(observed,requested)) {
++                    executor.sendMessage(Component.text("The proposed warp location does not match the captured destination."));return;
++                }
++                try {
++                    if (!direct.relocateDirectWarp(original,anchor,observed)) {
++                        executor.sendMessage(Component.text("The warp changed or its metadata is shared. Reopen the editor."));return;
++                    }
++                } catch(java.sql.SQLException unavailable) {
++                    plugin.log(java.util.logging.Level.WARNING,"Could not confirm a direct warp relocation",unavailable);
++                    executor.sendMessage(Component.text("Could not confirm the warp relocation. Reopen the editor."));return;
++                }
++                direct.getWarp(original.getUuid()).ifPresent(latest -> plugin.getManager().warps().cacheWarp(latest,false));
++                plugin.getLocales().getLocale("edit_warp_update_location",original.getName()).ifPresent(executor::sendMessage);
++            });
++            return;
++        }
+         warp.update(user.getPosition());
+         plugin.fireEvent(plugin.getWarpEditEvent(warp, original, executor), (event) -> {
+             try {
 --- a/common/src/main/java/net/william278/huskhomes/command/SetHomeCommand.java
 +++ b/common/src/main/java/net/william278/huskhomes/command/SetHomeCommand.java
 @@ -1,3 +1,4 @@
@@ -800,10 +847,106 @@
      }
  
      @Override
-@@ -544,6 +577,131 @@
+@@ -544,6 +577,227 @@
              plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
          }
          return userHomes;
++    }
++
++    private boolean validDirectWarpLocation(Position p) {
++        if (p==null || p.getWorld()==null || p.getWorld().getName()==null || p.getWorld().getUuid()==null
++                || p.getServer()==null || p.getServer().isBlank() || !p.getServer().equals(plugin.getServerName())
++                || p.getServer().length()>255 || !Double.isFinite(p.getX()) || !Double.isFinite(p.getY())
++                || !Double.isFinite(p.getZ()) || !Float.isFinite(p.getYaw()) || !Float.isFinite(p.getPitch())
++                || Math.abs(p.getX())>30000000 || Math.abs(p.getZ())>30000000 || Math.abs(p.getY())>20000000
++                || Math.abs(p.getPitch())>90) return false;
++        String world=p.getWorld().getName();
++        return world.length()<=255 && world.matches("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+") && !world.startsWith("minecraft:")
++                && p.getWorld().getUuid().equals(UUID.nameUUIDFromBytes(world.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
++    }
++
++    public boolean matchesDirectWarpLocation(Position a,Position b) {
++        return validDirectWarpLocation(a) && validDirectWarpLocation(b)
++                && a.getWorld().getName().equals(b.getWorld().getName()) && a.getWorld().getUuid().equals(b.getWorld().getUuid())
++                && a.getX()==b.getX() && a.getY()==b.getY() && a.getZ()==b.getZ() && a.getYaw()==b.getYaw()
++                && a.getPitch()==b.getPitch();
++    }
++
++    private boolean directWarpStore() {
++        return isLoaded() && "mariadb".equals(flavor) && !plugin.getSettings().getCrossServer().isEnabled();
++    }
++
++    private int[] directWarpLink(Connection c,Warp before,boolean lock) throws SQLException {
++        try (var st=c.prepareStatement(format(
++                "SELECT s.id,p.id,p.x,p.y,p.z,p.yaw,p.pitch,p.world_name,p.world_uuid FROM `%warp_data%` w "
++              + "JOIN `%saved_position_data%` s ON s.id=w.saved_position_id JOIN `%position_data%` p ON p.id=s.position_id "
++              + "WHERE w.uuid=? AND BINARY s.name=BINARY ? AND BINARY p.server_name=BINARY ?"+(lock?" FOR UPDATE":"")))) {
++            st.setString(1,before.getUuid().toString()); st.setString(2,before.getName()); st.setString(3,plugin.getServerName());
++            try (var rs=st.executeQuery()) {
++                if (!rs.next() || rs.getInt(1)<=0 || rs.getInt(2)<=0 || rs.getDouble(3)!=before.getX()
++                        || rs.getDouble(4)!=before.getY() || rs.getDouble(5)!=before.getZ()
++                        || rs.getFloat(6)!=before.getYaw() || rs.getFloat(7)!=before.getPitch()
++                        || !before.getWorld().getName().equals(rs.getString(8))
++                        || !before.getWorld().getUuid().toString().equals(rs.getString(9))) return null;
++                return new int[]{rs.getInt(1),rs.getInt(2)};
++            }
++        }
++    }
++
++    /** Capture the exact immutable position row before a cancellable relocation event. */
++    public int directWarpPositionAnchor(Warp before) throws SQLException {
++        if (!directWarpStore() || !validDirectWarpLocation(before)) return 0;
++        try (Connection c=getConnection()) {
++            int[] pair=directWarpLink(c,before,false);
++            return pair==null ? 0 : pair[1];
++        }
++    }
++
++    /** Immutable coordinate replacement prevents movement of another warp or a saved back location. */
++    public boolean relocateDirectWarp(Warp before,int anchor,Position destination) throws SQLException {
++        if (anchor<=0 || !directWarpStore() || !validDirectWarpLocation(before) || !validDirectWarpLocation(destination))
++            return false;
++        try (Connection c=getConnection()) {
++            c.setAutoCommit(false);
++            try {
++                try (var st=c.createStatement(); var rs=st.executeQuery(format(
++                        "SELECT schema_version FROM `%meta_data%` FOR UPDATE"))) {
++                    if (!rs.next() || rs.getInt(1)!=Migration.getLatestVersion() || rs.wasNull() || rs.next())
++                        throw new SQLException("Unexpected direct saved-position schema");
++                }
++                int[] pair=directWarpLink(c,before,true);
++                if (pair==null || pair[1]!=anchor) {c.rollback();return false;}
++                final int saved=pair[0];
++                try (var st=c.prepareStatement(format(
++                        "SELECT 1 FROM `%warp_data%` WHERE saved_position_id=? AND uuid<>? LIMIT 1 FOR UPDATE"))) {
++                    st.setInt(1,saved);st.setString(2,before.getUuid().toString());
++                    try (var rs=st.executeQuery()) {if(rs.next()){c.rollback();return false;}}
++                }
++                try(var st=c.prepareStatement(format("SELECT 1 FROM `%home_data%` WHERE saved_position_id=? LIMIT 1 FOR UPDATE"))) {
++                    st.setInt(1,saved);try(var rs=st.executeQuery()){if(rs.next()){c.rollback();return false;}}
++                }
++                if(!matchesDirectWarpLocation(before,destination)) {
++                    final int fresh=setPosition(destination,c);
++                    if(fresh<=0 || fresh==anchor)throw new SQLException("Expected a new coordinate row");
++                    try(var st=c.prepareStatement(format(
++                            "UPDATE `%saved_position_data%` SET position_id=? WHERE id=? AND position_id=?"))) {
++                        st.setInt(1,fresh);st.setInt(2,saved);st.setInt(3,anchor);
++                        if(st.executeUpdate()!=1)throw new SQLException("Relocation no longer owns its saved position");
++                    }
++                    try(var st=c.prepareStatement(format(
++                            "DELETE FROM `%position_data%` WHERE id=? "
++                          + "AND NOT EXISTS(SELECT 1 FROM `%saved_position_data%` WHERE position_id=?) "
++                          + "AND NOT EXISTS(SELECT 1 FROM `%teleport_data%` WHERE destination_id=?) "
++                          + "AND NOT EXISTS(SELECT 1 FROM `%player_data%` WHERE last_position=? OR offline_position=? OR respawn_position=?)"))) {
++                        for(int i=1;i<=6;i++)st.setInt(i,anchor);
++                        if(st.executeUpdate()>1)throw new SQLException("Invalid coordinate cleanup");
++                    }
++                }
++                c.commit();return true;
++            } catch(SQLException|RuntimeException e) {
++                try{c.rollback();}catch(SQLException cleanup){e.addSuppressed(cleanup);}throw e;
++            }
++        }
 +    }
 +
 +    /** Edits precisely the metadata of one locally hosted warp, never a shared saved position. */
@@ -932,7 +1075,7 @@
      }
  
      @Override
-@@ -894,7 +1052,28 @@
+@@ -894,7 +1148,28 @@
      }
  
      @Override
@@ -961,7 +1104,7 @@
          try (Connection connection = getConnection()) {
              // Clear the user's current teleport
              try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
-@@ -1119,6 +1298,92 @@
+@@ -1119,6 +1394,92 @@
          }
      }
  
@@ -1054,7 +1197,7 @@
      @Override
      public void saveHome(@NotNull Home home) {
          getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
-@@ -1297,6 +1562,16 @@
+@@ -1297,6 +1658,16 @@
          }
      }
  
@@ -1071,7 +1214,7 @@
      @Override
      public int deleteAllWarps() {
          try (Connection connection = getConnection()) {
-@@ -1346,12 +1621,12 @@
+@@ -1346,12 +1717,12 @@
      }
  
      @Override

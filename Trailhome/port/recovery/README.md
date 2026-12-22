@@ -4,7 +4,7 @@ This is the recovery source for Trailhome's MariaDB-backed server mod. The patch
 
 | Patch | Source |
 | --- | --- |
-| 01-common | MariaDB database provider and DDL, home/warp creation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming and description editing, confirmed bulk deletion |
+| 01-common | MariaDB database provider and DDL, home/warp creation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming, description editing and relocation, confirmed bulk deletion |
 | 02-forge119 | Forge 1.19.2 native commands, events, players, tasks and mod descriptor |
 | 03-forge120 | Forge 1.20.1 native commands, events, players, tasks and mod descriptor |
 | 04-neoforge121 | NeoForge 1.21.1 adapters, including custom-dimension spawn isolation |
@@ -13,6 +13,8 @@ This is the recovery source for Trailhome's MariaDB-backed server mod. The patch
 Operator `/editwarp <name-or-uuid> description <text>` changes only that local warp's description. It preserves the upstream edit event and name/UUID addressing. A cancelled event, a concurrent description change or shared metadata cannot overwrite the stored text. A failed database write does not produce a success message.
 
 Operator `/editwarp <name-or-uuid> rename <new-name>` keeps the same warp ID, dimension, coordinates and description. The local server can rename only its own warp. Names stay unique across the global warp directory; an existing warp name that differs only by case still counts as taken. Renames serialize with other direct saved-position writes and cannot overwrite an edit made while an event listener was running.
+
+Operator `/editwarp <name-or-uuid> relocate` moves a locally hosted warp to the acting player's witnessed position, including dimension and facing. Console callers cannot supply a location. The warp keeps its ID, name and description. If a saved back location or another record still uses the old coordinates, those coordinates stay intact; an unreferenced old coordinate is reclaimed only when the entire update commits. A cancelled event or position changed while an event listener was running cannot complete the move.
 
 ## Reconstruct the source
 
