@@ -111,25 +111,34 @@ public final class ItemCurrencyPlan {
     }
     /** One eligible first-generation quote per owner. Final outcomes use only the server's random source. */
     public static Optional<Frozen> hold(DataSource ds,Observation o)throws SQLException{
+        return holdInternal(ds,o,null);
+    }
+    /** Only one separately paid successor; neither a stale quote nor a native tag supplies settlement. */
+    public static Optional<Frozen> holdNext(DataSource ds,Observation o,OpeningSaveJournal.Witness w)throws SQLException{
+        return w==null?Optional.empty():holdInternal(ds,o,w);
+    }
+    private static Optional<Frozen> holdInternal(DataSource ds,Observation o,OpeningSaveJournal.Witness w)throws SQLException{
         if(o==null)return Optional.empty();
+        int gen=w==null?1:2;
         var s=o.scope;var b=o.basis;var price=b.itemPrice().orElseThrow();
         try(var c=ds.getConnection()){c.setAutoCommit(false);
             try{
-                if(!approved(c,s,b.digest()))return Optional.empty();
+                if(!approved(c,s,b.digest())||(w!=null&&!OpeningSaveJournal.canFollow(c,w,s,b.digest(),o.prior,b.period())))return Optional.empty();
                 var old=read(c,s).orElse(null);
                 if(old!=null)return matches(old,o)?Optional.of(old.frozen()):Optional.empty();
                 // The composite unique attempts/generations also serialize competing first writers at insertion.
-                try(var p=c.prepareStatement("SELECT 1 FROM weighted_plan WHERE attempt=? OR (owner=? AND generation=1) UNION ALL SELECT 1 FROM mixed_intent WHERE owner=? LIMIT 1")){
-                    p.setBytes(1,bytes(s.attempt()));p.setBytes(2,bytes(s.owner()));p.setBytes(3,bytes(s.owner()));try(var r=p.executeQuery()){if(r.next())return Optional.empty();}
+                try(var p=c.prepareStatement("SELECT 1 FROM weighted_plan WHERE attempt=? OR (owner=? AND generation=?) UNION ALL SELECT 1 FROM mixed_intent WHERE owner=? LIMIT 1")){
+                    p.setBytes(1,bytes(s.attempt()));p.setBytes(2,bytes(s.owner()));p.setInt(3,gen);p.setBytes(4,bytes(s.owner()));try(var r=p.executeQuery()){if(r.next())return Optional.empty();}
                 }
                 var x=b.roll(java.util.concurrent.ThreadLocalRandom.current()::nextDouble).selected();var sh=scopeHash(s);
                 var v=new Frozen(b.crate(),price,b.digest(),x.id(),x.rarity(),x.item(),x.quantity(),o.before,o.forecasts.get(x.id()),"");
                 var binding=binding(sh,o.prior,v);
-                try(var p=c.prepareStatement("INSERT INTO weighted_plan(attempt,owner,generation,scope_hash,pin,binding) VALUES(?,?,1,UNHEX(?),?,UNHEX(?))")){
-                    p.setBytes(1,bytes(s.attempt()));p.setBytes(2,bytes(s.owner()));p.setString(3,sh);p.setString(4,"ITEM_CURRENCY_V1:"+binding);p.setString(5,binding);p.executeUpdate();}
+                try(var p=c.prepareStatement("INSERT INTO weighted_plan(attempt,owner,generation,scope_hash,pin,binding) VALUES(?,?,?,UNHEX(?),?,UNHEX(?))")){
+                    p.setBytes(1,bytes(s.attempt()));p.setBytes(2,bytes(s.owner()));p.setInt(3,gen);p.setString(4,sh);p.setString(5,"ITEM_CURRENCY_V1:"+binding);p.setString(6,binding);p.executeUpdate();}
                 try(var p=c.prepareStatement("INSERT INTO copied_item_terms(attempt,owner,binding,crate_id,currency_id,material,cost,digest,reward,rarity,item,quantity,before_count,prior_slots,projected) VALUES(?,?,UNHEX(?),?,?,?,?,UNHEX(?),?,?,?,?,?,UNHEX(?),UNHEX(?))")){
                     p.setBytes(1,bytes(s.attempt()));p.setBytes(2,bytes(s.owner()));p.setString(3,binding);p.setString(4,b.crate());p.setString(5,price.currency());p.setString(6,price.material());p.setInt(7,price.amount());
                     p.setString(8,b.digest());p.setString(9,x.id());p.setString(10,x.rarity());p.setString(11,x.item());p.setInt(12,x.quantity());p.setInt(13,o.before);p.setString(14,o.prior);p.setString(15,v.projection());p.executeUpdate();}
+                if(w!=null)OpeningSaveJournal.link(c,w,s,binding);
                 var verified=read(c,s).orElseThrow();if(!matches(verified,o))throw new SQLException("New item quote failed exact readback");
                 c.commit();return Optional.of(verified.frozen());
             }finally{c.rollback();}

@@ -72,7 +72,7 @@ final class CopiedSaveCheck {
         var dir=Files.createTempDirectory(Path.of(".").toAbsolutePath().normalize(),"opening-source-").toRealPath();
         Files.writeString(dir.resolve("config.yml"),CopiedCatalogueCheck.SETTINGS);
         Files.writeString(Files.createDirectory(dir.resolve("keys")).resolve("normal.yml"),"Name: Normal Key\nVirtual: true\n");
-        Files.writeString(Files.createDirectory(dir.resolve("crates")).resolve("garden.yml"),item?ItemCurrencyCheck.CRATE.replace("3.0",cost()+".0"):CopiedCatalogueCheck.HEAD+CopiedCatalogueCheck.row("gem","rare",1,"diamond",4));
+        Files.writeString(Files.createDirectory(dir.resolve("crates")).resolve("garden.yml"),item?ItemCurrencyCheck.CRATE.replace("3.0",cost()+".0").replace("Value: 45",phase.contains("-chain-")?"Value: 5":"Value: 45"):CopiedCatalogueCheck.HEAD+CopiedCatalogueCheck.row("gem","rare",1,"diamond",4));
         Files.writeString(dir.resolve("currencies.yml"),ItemCurrencyCheck.PROVIDER.replace("minecraft:iron_ingot",unit()));
         var reg=f.s.method_30611();var offer=(item?ConfiguredOffer.readItemCurrency(dir,"garden",reg):ConfiguredOffer.read(dir,"garden",reg)).orElseThrow();
         if(Files.exists(NativeMixedWitness.primary(f.s)))throw new AssertionError("Requires fresh world");

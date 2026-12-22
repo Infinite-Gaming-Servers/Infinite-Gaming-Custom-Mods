@@ -5,7 +5,7 @@ CREATE TABLE igs_slot_authority_qa.copied_open_request (
  FOREIGN KEY(attempt,owner,binding) REFERENCES igs_slot_custody_qa.weighted_plan(attempt,owner,binding)
 ) ENGINE=InnoDB;
 CREATE TABLE copied_open_hold(
- attempt BINARY(16) PRIMARY KEY,owner BINARY(16) NOT NULL UNIQUE,binding BINARY(32) NOT NULL,
+ attempt BINARY(16) PRIMARY KEY,owner BINARY(16) NOT NULL,binding BINARY(32) NOT NULL,
  mode ENUM('ITEM','VIRTUAL') NOT NULL,digest BINARY(32) NOT NULL,price_id VARBINARY(32) NOT NULL,material VARBINARY(64) NOT NULL,
  take_n TINYINT NOT NULL,before_n TINYINT NOT NULL,debit_slot TINYINT NOT NULL,award_slot TINYINT NOT NULL CHECK(award_slot BETWEEN 0 AND 35),
  reward_item VARBINARY(64) NOT NULL,reward_n TINYINT NOT NULL CHECK(reward_n BETWEEN 1 AND 64),
@@ -22,9 +22,21 @@ CREATE TABLE igs_slot_authority_qa.copied_open_observed (
 ) ENGINE=InnoDB;
 CREATE TABLE copied_open_receipt (
  attempt BINARY(16) PRIMARY KEY,owner BINARY(16) NOT NULL,binding BINARY(32) NOT NULL,prior_bytes BINARY(32) NOT NULL,after_bytes BINARY(32) NOT NULL,
+ recorded_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ UNIQUE(attempt,owner,binding,prior_bytes,after_bytes),
  FOREIGN KEY(attempt,owner,binding,prior_bytes,after_bytes)
  REFERENCES igs_slot_authority_qa.copied_open_observed(attempt,owner,binding,prior_bytes,after_bytes)
 ) ENGINE=InnoDB;
 CREATE TABLE igs_slot_authority_qa.copied_open_receipt LIKE copied_open_receipt;
 ALTER TABLE igs_slot_authority_qa.copied_open_receipt ADD FOREIGN KEY(attempt,owner,binding,prior_bytes,after_bytes)
  REFERENCES igs_slot_authority_qa.copied_open_observed(attempt,owner,binding,prior_bytes,after_bytes);
+
+-- At most one child of a paid first-generation opening. Existing read/insert roles cannot edit these rows.
+CREATE TABLE copied_second_lineage(
+ attempt BINARY(16) PRIMARY KEY,owner BINARY(16) NOT NULL,binding BINARY(32) NOT NULL,
+ parent_id BINARY(16) NOT NULL UNIQUE,parent_binding BINARY(32) NOT NULL,parent_before BINARY(32) NOT NULL,parent_after BINARY(32) NOT NULL,
+ CHECK(attempt<>parent_id),
+ FOREIGN KEY(attempt,owner,binding) REFERENCES weighted_plan(attempt,owner,binding),
+ FOREIGN KEY(parent_id,owner,parent_binding,parent_before,parent_after) REFERENCES copied_open_receipt(attempt,owner,binding,prior_bytes,after_bytes),
+ FOREIGN KEY(parent_id,owner,parent_binding,parent_before,parent_after) REFERENCES igs_slot_authority_qa.copied_open_receipt(attempt,owner,binding,prior_bytes,after_bytes)
+) ENGINE=InnoDB;

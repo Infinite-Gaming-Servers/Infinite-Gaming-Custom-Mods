@@ -80,7 +80,7 @@ Use separate fresh scopes for each invocation:
 
 **Exact qualification:** All 23 named cases passed under each price (46 mode-labelled outcomes across 23 shared scenarios). Each price run used an isolated GameTest actor: each real saved transition survived a game/DB stop before receipt, a separate launcher attested to its canonical files, and a second independent game/DB restart reloaded the same single prize after both receipts committed. For the pre-save crash test in each mode, original stock remained unchanged, no receipt existed, and the reserved intent could not replay or auto-refund. Independent SQL and file checks confirmed these results. Initial parallel final-reload attempts timed out under host contention; the capped serial reruns passed without changing the mod or test JAR. These are **opening seam** results, not a claim that every older regression, real-player session, or loader passes on this build.
 
-Module SHA-256: `0e2468ac01fc693e6c983c09571fc10dac220f3e41ff9de22e01056d532f5fe0`. Private fixture SHA-256: `19c83ef7e610dee26b562e77f323d43d6836a142dac0ac8c59ddcff6bde50944`. Source checkpoint only; no binary is distributed here.
+Historical first-generation module SHA-256: `0e2468ac01fc693e6c983c09571fc10dac220f3e41ff9de22e01056d532f5fe0`. Private fixture SHA-256: `19c83ef7e610dee26b562e77f323d43d6836a142dac0ac8c59ddcff6bde50944`. Source checkpoint only; no binary is distributed here.
 
 ### Configured native inventory edits
 
@@ -88,7 +88,17 @@ The synthetic writer previously knew how to reconstruct only an iron stack. The 
 
 To reproduce on the same pinned Fabric/MariaDB toolchain, use `bash run-native.sh --copied-save-item-gold`, `--copied-save-item-gold-exact`, and `--copied-save-virtual`, one run at a time. Checks ED01–ED14 distinguish partial versus exact physical payment from a virtual-only price. They check fresh stack copies, native slot framing, occupied reward slots, changed material, an unrelated moved item, changed player tags, pure preview, and the actual reloaded gold/empty stock. The launcher also checks the saved SQL material, paid quantity and award independently of the game. Negative cases use detached test values, not live players or records.
 
-The first-generation fixture remains limited to one attempt per owner. These results do not establish support for repeated paid openings, arbitrary metadata or issued physical keys. Authenticated player openings remain disabled.
+The test above is a first-generation purchase. It does not establish arbitrary metadata or issued-key support. Authenticated player openings remain disabled.
+
+### Two paid purchases from one stock history
+
+Run `bash run-native.sh --copied-save-item-chain` using a fresh disposable database and the pinned toolchain above. The second offer is currently restricted to the same reviewed plain item currency and crate. A first-generation hold, an item tag, or a saved reward without both matching committed receipts is insufficient. The next quote binds to the exact previously paid primary file, owner, realm, epoch, source digest and stock contents. MariaDB's two receipt timestamps must both be at least a full configured window old. This conservatively defers another opening even when a less restrictive source policy might permit one sooner. A unique owner/generation and unique parent prevent competing sibling purchases. The second opening has a fresh attempt ID, source review, independent approval and one-use ticket.
+
+SG01–SG19 check reception, cooldown, source and predecessor identity, separate approval, duplicate calls and competing successors, legitimate stock changes, separate observations, paired receipts and recovery. The first stock save takes eight iron to five and grants four diamonds; the second leaves two iron and saves four more diamonds in a separate slot. The fixture compares the second backup to the first paid file, reads the new primary outside the stopped game process, crashes/restarts the isolated database, and checks both saved reward stacks and both receipt pairs again from a new game process. It never uses a signed-in player or production database.
+
+Tested two-purchase module SHA-256: `b0bc2d8ebd0d4d92ce046b0dc96143ce432ef66f0b02b6e3e67afa3242167b35`; private test harness: `a1e1b1677a367a0adb4813f0a18aa8747c95c7a2add0f87a0438872456fc9ad0`. Neither binary is published.
+
+The SQL is for a new ephemeral fixture, not an installed-schema migration. Third and later purchases, differently configured crates or currencies, ordinary intervening player saves, repeated virtual-key sales and live player openings remain unsupported by this chain.
 
 ### Attribution
 

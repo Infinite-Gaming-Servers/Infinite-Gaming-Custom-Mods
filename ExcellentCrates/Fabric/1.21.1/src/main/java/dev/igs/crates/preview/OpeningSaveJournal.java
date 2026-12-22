@@ -30,10 +30,11 @@ public final class OpeningSaveJournal {
     public static final class Plan {
         private final UUID owner,attempt;private final Mode mode;
         private final String binding,digest,key,material,prize,prior,priorSlots,afterSlots,realm,epoch;
+        private final String parentBinding;
         private final int take,before,debit,award,qty;
         private Plan(UUID o,UUID a,Mode m,String b,String d,String k,String mat,int t,int n,int debit,int award,
-                     String prize,int qty,String prior,String priorSlots,String post,String realm,String epoch){
-            owner=o;attempt=a;mode=m;binding=b;digest=d;key=k;material=mat;take=t;before=n;this.debit=debit;this.award=award;
+                     String prize,int qty,String prior,String priorSlots,String post,String realm,String epoch,String parentBinding){
+            this.parentBinding=parentBinding;owner=o;attempt=a;mode=m;binding=b;digest=d;key=k;material=mat;take=t;before=n;this.debit=debit;this.award=award;
             this.prize=prize;this.qty=qty;this.prior=prior;this.priorSlots=priorSlots;afterSlots=post;this.realm=realm;this.epoch=epoch;
         }
         public String witnessTag(){return "igs.copied_open."+binding;} public String binding(){return binding;}
@@ -45,7 +46,17 @@ public final class OpeningSaveJournal {
         if(!ItemCurrencyPlan.matches(h,predecessor))return Optional.empty();
         var s=ItemCurrencyPlan.scopeOf(predecessor);var f=h.frozen();var st=s.stock();var price=f.price();
         return Optional.of(new Plan(s.owner(),s.attempt(),Mode.ITEM,f.binding(),f.digest(),price.currency(),price.material(),price.amount(),f.before(),
-            s.debit(),st.slot(),f.item(),f.quantity(),st.primary(),ItemCurrencyPlan.predecessorSlots(predecessor),f.projection(),st.realm(),st.epoch()));
+            s.debit(),st.slot(),f.item(),f.quantity(),st.primary(),ItemCurrencyPlan.predecessorSlots(predecessor),f.projection(),st.realm(),st.epoch(),null));
+    }
+    /** A second item quote can only use the witnessed output of the first, not a new caller-supplied origin. */
+    public static Optional<Plan> itemNext(ItemCurrencyPlan.Reading h,ItemCurrencyPlan.Observation next,Witness settled){
+        var fresh=item(h,next).orElse(null);
+        if(fresh==null||settled==null||settled.plan.parentBinding!=null||!settled.after.equals(fresh.prior)
+                ||!settled.plan.owner.equals(fresh.owner)||!settled.plan.afterSlots.equals(fresh.priorSlots)
+                ||!settled.plan.realm.equals(fresh.realm)||!settled.plan.epoch.equals(fresh.epoch)||!settled.plan.digest.equals(fresh.digest))return Optional.empty();
+        return Optional.of(new Plan(fresh.owner,fresh.attempt,fresh.mode,fresh.binding,fresh.digest,fresh.key,fresh.material,
+                fresh.take,fresh.before,fresh.debit,fresh.award,fresh.prize,fresh.qty,fresh.prior,fresh.priorSlots,fresh.afterSlots,
+                fresh.realm,fresh.epoch,settled.plan.binding));
     }
     public static Optional<Plan> virtual(OfferJournal.HeldSnapshot h,ConfiguredOffer.QuoteBasis b,OfferJournal.StockBasis observed,
             Map<Integer,class_2487> inventory,class_7225.class_7874 registry){
@@ -54,7 +65,7 @@ public final class OpeningSaveJournal {
         var check=StockOfferProbe.inspect(h,b,StockOfferProbe.PriceKind.ONE_VIRTUAL_KEY,h.owner(),h.attempt(),observed,inventory,t.reward(),candidate,registry);
         if(check.state()!=StockOfferProbe.State.MATCH_HELD_UNSETTLED)return Optional.empty();
         return Optional.of(new Plan(h.owner(),h.attempt(),Mode.VIRTUAL,h.binding(),t.digest(),t.identity().key(),"",1,0,-1,observed.slot(),
-            t.item(),t.quantity(),observed.primary(),StockOfferProbe.slotDigest(inventory,-1,-1),check.projectedInventory(),observed.realm(),observed.epoch()));
+            t.item(),t.quantity(),observed.primary(),StockOfferProbe.slotDigest(inventory,-1,-1),check.projectedInventory(),observed.realm(),observed.epoch(),null));
     }
     /** The host must independently read and validate canonical native files; arbitrary maps are not a custody provider. */
     public record Image(UUID owner,String bytes,String slots,Set<String> tags){public Image{Objects.requireNonNull(owner);tags=Set.copyOf(tags);
@@ -65,11 +76,12 @@ public final class OpeningSaveJournal {
         private Witness(Plan p,String a){plan=p;after=a;}public String after(){return after;}
     }
     public static boolean isPredecessor(Plan p,Image i){return p!=null&&i!=null&&p.owner.equals(i.owner())&&p.prior.equals(i.bytes())
-        &&p.priorSlots.equals(i.slots())&&i.tags().stream().noneMatch(x->x.startsWith("igs.copied_open."));}
+        &&p.priorSlots.equals(i.slots())&&i.tags().stream().filter(x->x.startsWith("igs.copied_open.")).collect(java.util.stream.Collectors.toSet())
+            .equals(p.parentBinding==null?Set.of():Set.of("igs.copied_open."+p.parentBinding));}
     public static Optional<Witness> verify(Plan p,Image prior,Image after){
         if(!isPredecessor(p,prior)||after==null||!p.owner.equals(after.owner())
                 ||!p.prior.equals(prior.bytes())||prior.bytes().equals(after.bytes())||!p.priorSlots.equals(prior.slots())
-                ||!p.afterSlots.equals(after.slots())||prior.tags().stream().anyMatch(x->x.startsWith("igs.copied_open.")))return Optional.empty();
+                ||!p.afterSlots.equals(after.slots()))return Optional.empty();
         var tags=new HashSet<>(prior.tags());tags.add(p.witnessTag());
         return tags.equals(after.tags())?Optional.of(new Witness(p,after.bytes())):Optional.empty();
     }
@@ -81,17 +93,17 @@ public final class OpeningSaveJournal {
     }
     private static void scope(PreparedStatement s,Plan p)throws SQLException{s.setBytes(1,id(p.attempt));s.setBytes(2,id(p.owner));s.setString(3,p.binding);}
     private static final String FIELDS="mode,LOWER(HEX(digest)),price_id,material,take_n,before_n,debit_slot,award_slot,reward_item,reward_n,LOWER(HEX(prior_bytes)),LOWER(HEX(prior_slots)),LOWER(HEX(after_slots)),realm,epoch";
-    private static Plan at(ResultSet r,UUID owner,UUID attempt,String binding)throws SQLException{return new Plan(owner,attempt,Mode.valueOf(r.getString(1)),binding,
-        r.getString(2),r.getString(3),r.getString(4),r.getInt(5),r.getInt(6),r.getInt(7),r.getInt(8),r.getString(9),r.getInt(10),r.getString(11),r.getString(12),r.getString(13),r.getString(14),r.getString(15));}
+    private static Plan at(ResultSet r,UUID owner,UUID attempt,String binding,String parent)throws SQLException{return new Plan(owner,attempt,Mode.valueOf(r.getString(1)),binding,
+        r.getString(2),r.getString(3),r.getString(4),r.getInt(5),r.getInt(6),r.getInt(7),r.getInt(8),r.getString(9),r.getInt(10),r.getString(11),r.getString(12),r.getString(13),r.getString(14),r.getString(15),parent);}
     private static Optional<Plan> load(Connection c,UUID owner,UUID attempt,boolean lock)throws SQLException{
-        try(var s=c.prepareStatement("SELECT "+FIELDS+",LOWER(HEX(binding)) FROM copied_open_hold WHERE attempt=? AND owner=?"+(lock?" FOR UPDATE":""))){
-            s.setBytes(1,id(attempt));s.setBytes(2,id(owner));try(var r=s.executeQuery()){return r.next()?Optional.of(at(r,owner,attempt,r.getString(16))):Optional.empty();}}
+        try(var s=c.prepareStatement("SELECT "+FIELDS+",LOWER(HEX(binding)),(SELECT LOWER(HEX(l.parent_binding)) FROM copied_second_lineage l WHERE l.attempt=copied_open_hold.attempt) FROM copied_open_hold WHERE attempt=? AND owner=?"+(lock?" FOR UPDATE":""))){
+            s.setBytes(1,id(attempt));s.setBytes(2,id(owner));try(var r=s.executeQuery()){return r.next()?Optional.of(at(r,owner,attempt,r.getString(16),r.getString(17))):Optional.empty();}}
     }
     public static Optional<Plan> pendingOrHistorical(DataSource ds,UUID owner,UUID attempt)throws SQLException{
         try(var c=ds.getConnection()){c.setAutoCommit(false);try{return lab(c)?load(c,owner,attempt,false):Optional.empty();}finally{c.rollback();}}
     }
     private static boolean same(Plan a,Plan b){
-        return a.owner.equals(b.owner)&&a.attempt.equals(b.attempt)&&a.binding.equals(b.binding)&&a.mode==b.mode&&a.digest.equals(b.digest)
+        return Objects.equals(a.parentBinding,b.parentBinding)&&a.owner.equals(b.owner)&&a.attempt.equals(b.attempt)&&a.binding.equals(b.binding)&&a.mode==b.mode&&a.digest.equals(b.digest)
             &&a.key.equals(b.key)&&a.material.equals(b.material)&&a.take==b.take&&a.before==b.before&&a.debit==b.debit&&a.award==b.award&&a.prize.equals(b.prize)
             &&a.qty==b.qty&&a.prior.equals(b.prior)&&a.priorSlots.equals(b.priorSlots)&&a.afterSlots.equals(b.afterSlots)&&a.realm.equals(b.realm)&&a.epoch.equals(b.epoch);
     }
@@ -103,8 +115,12 @@ public final class OpeningSaveJournal {
                 if(!lab(c))return HOLD;
                 // Serialize on the exact frozen source parent before reading any balance or inserting a hold.
                 try(var s=c.prepareStatement("SELECT generation FROM weighted_plan WHERE attempt=? AND owner=? AND binding=UNHEX(?) FOR UPDATE")){
-                    scope(s,p);try(var r=s.executeQuery()){if(!r.next()||r.getInt(1)!=1)return HOLD;}}
+                    scope(s,p);try(var r=s.executeQuery()){if(!r.next()||r.getInt(1)!=(p.parentBinding==null?1:2))return HOLD;}}
                 var old=load(c,p.owner,p.attempt,true).orElse(null);if(old!=null)return same(old,p)?EXISTING:HOLD;
+                if(p.parentBinding!=null){
+                    try(var t=c.prepareStatement("SELECT 1 FROM copied_second_lineage WHERE attempt=? AND owner=? AND binding=UNHEX(?) AND parent_binding=UNHEX(?) AND parent_after=UNHEX(?) LOCK IN SHARE MODE")){
+                        scope(t,p);t.setString(4,p.parentBinding);t.setString(5,p.prior);try(var r=t.executeQuery()){if(!r.next())return HOLD;}}
+                }
                 // Approval is a fixture-only independent role and exact weighted binding, not possession of a native tag.
                 try(var s=c.prepareStatement("SELECT 1 FROM "+AUTH+"copied_open_request q JOIN copied_item_authority a ON a.owner=q.owner WHERE q.attempt=? AND q.owner=? AND q.binding=UNHEX(?) AND a.digest=UNHEX(?) AND a.realm=? AND a.epoch=? LOCK IN SHARE MODE")){
                     scope(s,p);s.setString(4,p.digest);s.setString(5,p.realm);s.setString(6,p.epoch);try(var r=s.executeQuery()){if(!r.next())return HOLD;}}
@@ -121,6 +137,24 @@ public final class OpeningSaveJournal {
             }finally{c.rollback();}
         }
     }
+    /** Check full canonical pair and two committed receipts, then wait a full source window using the DB's own clock.
+     * This deliberately supports just one second ordinary item-currency opening for the same reviewed source. */
+    static boolean canFollow(Connection c,Witness w,ItemCurrencyPlan.Scope s,String digest,String priorSlots,int period)throws SQLException{
+        if(w==null||!lab(c)||period<1)return false;var p=w.plan;var stock=s.stock();
+        if(p.parentBinding!=null||p.mode!=Mode.ITEM||p.attempt.equals(s.attempt())||!p.owner.equals(s.owner())
+                ||!p.realm.equals(stock.realm())||!p.epoch.equals(stock.epoch())||!p.digest.equals(digest)
+                ||!p.afterSlots.equals(priorSlots)||!w.after.equals(stock.primary()))return false;
+        var saved=load(c,p.owner,p.attempt,true).orElse(null);if(saved==null||!same(saved,p))return false;
+        for(var table:new String[]{"copied_open_receipt",AUTH+"copied_open_receipt"}){
+            try(var t=c.prepareStatement("SELECT 1 FROM "+table+" WHERE attempt=? AND owner=? AND binding=UNHEX(?) AND prior_bytes=UNHEX(?) AND after_bytes=UNHEX(?) AND TIMESTAMPDIFF(MICROSECOND,recorded_at,CURRENT_TIMESTAMP(6))>=? LOCK IN SHARE MODE")){
+                scope(t,p);t.setString(4,p.prior);t.setString(5,w.after);t.setLong(6,period*1_000_000L);try(var r=t.executeQuery()){if(!r.next())return false;}}}
+        return true;
+    }
+    static void link(Connection c,Witness w,ItemCurrencyPlan.Scope scope,String binding)throws SQLException{
+        try(var q=c.prepareStatement("INSERT INTO copied_second_lineage VALUES(?,?,UNHEX(?),?,UNHEX(?),UNHEX(?),UNHEX(?))")){
+            q.setBytes(1,id(scope.attempt()));q.setBytes(2,id(scope.owner()));q.setString(3,binding);q.setBytes(4,id(w.plan.attempt));
+            q.setString(5,w.plan.binding);q.setString(6,w.plan.prior);q.setString(7,w.after);q.executeUpdate();}
+    }
     private static String value(Connection c,String table,Plan p)throws SQLException{
         try(var s=c.prepareStatement("SELECT LOWER(HEX(after_bytes)) FROM "+table+" WHERE attempt=? AND owner=? AND binding=UNHEX(?) AND prior_bytes=UNHEX(?) LOCK IN SHARE MODE")){
             scope(s,p);s.setString(4,p.prior);try(var r=s.executeQuery()){return r.next()?r.getString(1):null;}}
@@ -136,7 +170,7 @@ public final class OpeningSaveJournal {
             var game=value(c,"copied_open_receipt",p);var mirror=value(c,AUTH+"copied_open_receipt",p);
             if(game!=null||mirror!=null)return w.after.equals(game)&&w.after.equals(mirror)?Finish.HISTORICAL_ONLY:Finish.HOLD;
             for(String t:new String[]{"copied_open_receipt",AUTH+"copied_open_receipt"}){
-                try(var s=c.prepareStatement("INSERT INTO "+t+" VALUES(?,?,UNHEX(?),UNHEX(?),UNHEX(?))")){
+                try(var s=c.prepareStatement("INSERT INTO "+t+"(attempt,owner,binding,prior_bytes,after_bytes) VALUES(?,?,UNHEX(?),UNHEX(?),UNHEX(?))")){
                     scope(s,p);s.setString(4,p.prior);s.setString(5,w.after);if(s.executeUpdate()!=1)throw new SQLException("Receipt not observed");}}
             c.commit();return Finish.RECORDED;
         }finally{c.rollback();}}
