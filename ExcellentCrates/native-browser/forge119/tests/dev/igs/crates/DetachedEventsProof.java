@@ -27,9 +27,9 @@ public final class DetachedEventsProof {
         CratesServerModule.registerReadOnly(browser,new RegisterCommandsEvent(nativeD,Commands.CommandSelection.DEDICATED,context));
         var root=nativeD.getRoot().getChild("igscrates");
         var browse=root==null?null:root.getChild("browse");
-        ck("direct dedicated Forge handler binds a single read-only root with six expected children",
+        ck("direct dedicated Forge handler binds a single read-only root with seven expected children",
             root!=null&&browse!=null&&root.getChildren().size()==1&&
-            browse.getChildren().stream().map(x->x.getName()).collect(java.util.stream.Collectors.toSet()).equals(Set.of("list","preview","milestones","status","reload","validate")));
+            browse.getChildren().stream().map(x->x.getName()).collect(java.util.stream.Collectors.toSet()).equals(Set.of("list","preview","milestones","status","reload","validate","keys")));
         ck("exact production callback predicate fails closed without a stock player, even when the detached console has level 4",
             !root.canUse(unowned)&&!browse.canUse(unowned)&&noExecution(nativeD,"igscrates browse list",unowned)
             &&nativeD.getCompletionSuggestions(nativeD.parse("igscr",unowned)).join().getList().stream().noneMatch(x->"igscrates".equals(x.getText())));

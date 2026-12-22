@@ -24,21 +24,26 @@ public final class NeoPreview {
     private record ViewState(MinecraftServer server,UpstreamCatalogue table){}
     private ViewState current;
     private CatalogueReader reader;
+    private KeyCommands<CommandSourceStack> keys;
     public void start(MinecraftServer s){
         if (reader != null) reader.close();
         reader = new CatalogueReader();
+        if (keys != null) keys.close();
+        keys = new KeyCommands<>(source -> allowed(source, CratePermission.KEYS),
+            source -> source.getPlayer().getUUID(), NeoPreview::feedback, s::execute);
         UpstreamCatalogue view=UpstreamCatalogue.empty();
         try {
             view=UpstreamCatalogue.read(FMLPaths.CONFIGDIR.get().resolve("igs-excellentcrates-preview-copy"),s.registryAccess());
         } catch(IOException|RuntimeException refused){/* Whole isolated copy refused; do not read any alternative path. */}
         current=new ViewState(s,view);
     }
-    public void stop(MinecraftServer s){if(current!=null&&current.server()==s){reader.close();current=null;}}
+    public void stop(MinecraftServer s){if(current!=null&&current.server()==s){reader.close();keys.close();current=null;}}
     private UpstreamCatalogue catalogue(){return current==null?UpstreamCatalogue.empty():current.table();}
     public void registerCurrent(CommandDispatcher<CommandSourceStack> d){
         if (!register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
             (source,row)->present(source,row,PreviewMenu.View.MILESTONES))) return;
         var browse = d.getRoot().getChild("igscrates").getChild("browse");
+        KeyCommands.register(browse, source -> allowed(source, CratePermission.KEYS), () -> keys);
         browse.addChild(literal("reload").requires(s -> allowed(s, CratePermission.RELOAD))
             .executes(ctx -> refresh(ctx.getSource(), CratePermission.RELOAD)).build());
         browse.addChild(literal("validate").requires(s -> allowed(s, CratePermission.VALIDATE))

@@ -52,7 +52,7 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
         var r=d.getChild("igscrates");var b=r==null?null:r.getChild("browse");
         return r!=null&&r.getChildren().size()==1&&b!=null
             &&b.getChildren().stream().map(com.mojang.brigadier.tree.CommandNode::getName).collect(java.util.stream.Collectors.toSet())
-                .equals(Set.of("list","preview","milestones","status","validate","reload"))&&d.getChild("crates")==null;
+                .equals(Set.of("list","preview","milestones","status","validate","reload","keys"))&&d.getChild("crates")==null;
     }
     private static class_3222 actor(MinecraftServer s,class_3218 w){
         return new class_3222(s,w,new GameProfile(OWNER,"MixedCustodyProof"),class_8791.method_53821());
