@@ -82,6 +82,14 @@ Use separate fresh scopes for each invocation:
 
 Module SHA-256: `0e2468ac01fc693e6c983c09571fc10dac220f3e41ff9de22e01056d532f5fe0`. Private fixture SHA-256: `19c83ef7e610dee26b562e77f323d43d6836a142dac0ac8c59ddcff6bde50944`. Source checkpoint only; no binary is distributed here.
 
+### Configured native inventory edits
+
+The synthetic writer previously knew how to reconstruct only an iron stack. The server module's `NativeOpeningEdit` now prepares detached native stacks from the exact reviewed price and reward. It verifies the saved predecessor, all current stock and tags, and the complete projected inventory before returning copies. No player, connection, SQL credential, ticket or save API is passed to the calculation. Only the existing synthetic writer may consume its separate, one-use reservation ticket and exercise stock save.
+
+To reproduce on the same pinned Fabric/MariaDB toolchain, use `bash run-native.sh --copied-save-item-gold`, `--copied-save-item-gold-exact`, and `--copied-save-virtual`, one run at a time. Checks ED01–ED14 distinguish partial versus exact physical payment from a virtual-only price. They check fresh stack copies, native slot framing, occupied reward slots, changed material, an unrelated moved item, changed player tags, pure preview, and the actual reloaded gold/empty stock. The launcher also checks the saved SQL material, paid quantity and award independently of the game. Negative cases use detached test values, not live players or records.
+
+The first-generation fixture remains limited to one attempt per owner. These results do not establish support for repeated paid openings, arbitrary metadata or issued physical keys. Authenticated player openings remain disabled.
+
 ### Attribution
 
 IGS native compatibility and test source: GPL-3.0-only; see [COPYING](COPYING). Compatibility target: [ExcellentCrates 6.6.1](https://github.com/nulli0n/ExcellentCrates-spigot/tree/d9ba2393a5dc812368379acc907f61a34aabb7bb) by its upstream authors, with NightCore 2.10.0. No official affiliation. Maria.java and the two baseline SQL files are retained unchanged from IGS's earlier commit `5aaecb65e8225f55b2e0f8f54b380b58c517f756`. No third-party classes or source archives are included.

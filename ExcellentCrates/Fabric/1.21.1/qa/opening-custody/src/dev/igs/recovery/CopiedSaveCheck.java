@@ -24,6 +24,39 @@ final class CopiedSaveCheck {
         }
         return new Image(doc.method_25926("UUID"),i.hash(),StockOfferProbe.slotDigest(i.inventory(),-1,-1),tags);
     }
+    boolean gold(){return phase.contains("-gold-");}
+    int cost(){return phase.contains("-exact-")?8:3;}
+    String unit(){return gold()?"minecraft:gold_ingot":"minecraft:iron_ingot";}
+    static class_1799 nativeUnit(String id,int count,class_7225.class_7874 reg){
+        var n=new class_2487();n.method_10582("id",id);n.method_10569("count",count);
+        return class_1799.method_57360(reg,n).orElseThrow();
+    }
+    static String itemId(class_1799 stack){return class_7923.field_41178.method_10221(stack.method_7909()).toString();}
+    void editChecks(Plan plan,Image before,Map<Integer,class_2487> memory,class_7225.class_7874 reg){
+        var edit=NativeOpeningEdit.prepare(plan,before,memory,before.tags(),reg).orElseThrow();
+        var change=edit.remainder().orElseThrow();
+        checkNew("ED01 non-iron currency uses the reviewed provider and the exact debit and output slots",
+                plan.material().equals(unit())&&plan.take()==cost()&&edit.debitSlot()==0&&edit.awardSlot()==2);
+        if(cost()<8){
+            checkNew("ED02 partial payment returns configured gold rather than the former hard-coded iron",
+                    itemId(change).equals(unit())&&change.method_7947()==8-cost());
+            change.method_7939(1);
+            checkNew("ED03 mutating a preview remainder cannot alter the next handoff",edit.remainder().orElseThrow().method_7947()==8-cost());
+        }else checkNew("ED11 exact payment represents slot removal, not a zero-count currency replacement",change.method_7960());
+        edit.reward().method_7939(1);
+        checkNew("ED04 preview reward has no mutable alias to the prepared reward",edit.reward().method_7947()==4&&itemId(edit.reward()).equals("minecraft:diamond"));
+        var occupied=new TreeMap<>(memory);occupied.put(2,memory.get(3));
+        checkNew("ED05 newly occupied reward slot cannot be overwritten",NativeOpeningEdit.prepare(plan,before,occupied,before.tags(),reg).isEmpty());
+        var swapped=new TreeMap<>(memory);var debit=memory.get(0).method_10553();debit.method_10582("id","minecraft:iron_ingot");swapped.put(0,debit);
+        checkNew("ED06 same count of old iron is not valid current gold stock",NativeOpeningEdit.prepare(plan,before,swapped,before.tags(),reg).isEmpty());
+        swapped=new TreeMap<>(memory);swapped.remove(3);
+        checkNew("ED07 movement of unrelated issued key invalidates the detached preview",NativeOpeningEdit.prepare(plan,before,swapped,before.tags(),reg).isEmpty());
+        var wrongSlot=new TreeMap<>(memory);debit=memory.get(0).method_10553();debit.method_10567("Slot",(byte)1);wrongSlot.put(0,debit);
+        checkNew("ED08 slot map and slot encoded in native data must agree",NativeOpeningEdit.prepare(plan,before,wrongSlot,before.tags(),reg).isEmpty());
+        checkNew("ED09 unrelated current player tags must still agree before handoff",NativeOpeningEdit.prepare(plan,before,memory,Set.of(),reg).isEmpty());
+        checkNew("ED10 repeated preparation did not spend inventory, add the tag, or grant a reward",StockOfferProbe.slotDigest(memory,-1,-1).equals(before.slots())
+                &&!f.p.method_5752().contains(plan.witnessTag())&&f.p.method_31548().method_5438(2).method_7960()&&f.p.method_31548().method_5438(0).method_7947()==8);
+    }
     void test(String n,String text,boolean ok){checkNew((item?"OI":"OV")+n+" "+text,ok);}
     long value(String sql)throws Exception{try(var c=f.admin.getConnection();var t=c.createStatement();var r=t.executeQuery(sql)){r.next();return r.getLong(1);}}
     long balance()throws Exception{return value("SELECT COALESCE(SUM(quantity),0) FROM virtual_key_balance");}
@@ -39,11 +72,11 @@ final class CopiedSaveCheck {
         var dir=Files.createTempDirectory(Path.of(".").toAbsolutePath().normalize(),"opening-source-").toRealPath();
         Files.writeString(dir.resolve("config.yml"),CopiedCatalogueCheck.SETTINGS);
         Files.writeString(Files.createDirectory(dir.resolve("keys")).resolve("normal.yml"),"Name: Normal Key\nVirtual: true\n");
-        Files.writeString(Files.createDirectory(dir.resolve("crates")).resolve("garden.yml"),item?ItemCurrencyCheck.CRATE:CopiedCatalogueCheck.HEAD+CopiedCatalogueCheck.row("gem","rare",1,"diamond",4));
-        Files.writeString(dir.resolve("currencies.yml"),ItemCurrencyCheck.PROVIDER);
+        Files.writeString(Files.createDirectory(dir.resolve("crates")).resolve("garden.yml"),item?ItemCurrencyCheck.CRATE.replace("3.0",cost()+".0"):CopiedCatalogueCheck.HEAD+CopiedCatalogueCheck.row("gem","rare",1,"diamond",4));
+        Files.writeString(dir.resolve("currencies.yml"),ItemCurrencyCheck.PROVIDER.replace("minecraft:iron_ingot",unit()));
         var reg=f.s.method_30611();var offer=(item?ConfiguredOffer.readItemCurrency(dir,"garden",reg):ConfiguredOffer.read(dir,"garden",reg)).orElseThrow();
         if(Files.exists(NativeMixedWitness.primary(f.s)))throw new AssertionError("Requires fresh world");
-        f.p.method_31548().method_5447(0,new class_1799(class_1802.field_8620,8));f.p.method_31548().method_5447(3,NativeMixedWitness.nativeKey(OWNER,WeightedOpeningGameTest.SERIAL));
+        f.p.method_31548().method_5447(0,nativeUnit(unit(),8,reg));f.p.method_31548().method_5447(3,NativeMixedWitness.nativeKey(OWNER,WeightedOpeningGameTest.SERIAL));
         if(!f.p.method_5780("fixture_untouched")||!SyntheticOwner.baseline(f.s,f.p))throw new AssertionError("Missing stock predecessor");
         var original=NativeMixedWitness.baseline(f.s,true);var map=original.inventory();
         var mode=item?MixedCustodyProof.Mode.ITEM_COST:MixedCustodyProof.Mode.FREE_VIRTUAL;
@@ -60,6 +93,12 @@ final class CopiedSaveCheck {
             f.engine.planCopied(draft,keyId,offer,()->.1).orElseThrow();return new Offer(null,f.engine.inspectHeld(draft,keyId).orElseThrow());
         },held->{
             var plan=(item?OpeningSaveJournal.item(held.paid(),prediction):OpeningSaveJournal.virtual(held.key(),offer,stamp,map,reg)).orElseThrow();
+            if(gold())editChecks(plan,image(original),map,reg);
+            if(!item){
+                var detached=NativeOpeningEdit.prepare(plan,image(original),map,image(original).tags(),reg).orElseThrow();
+                checkNew("ED14 virtual-key cost emits no inventory price edit, not an instruction to clear a slot",
+                        detached.debitSlot()==-1&&detached.remainder().isEmpty()&&detached.awardSlot()==2&&detached.reward().method_7947()==4);
+            }
             test("01","exact source quote and native stock reached common save contract with matching reward",plan.mode().name().equals(item?"ITEM":"VIRTUAL")&&plan.rewardItem().equals("minecraft:diamond")&&plan.rewardCount()==4&&OpeningSaveJournal.isPredecessor(plan,image(original)));
             f.onDb(()->{
                 test("02","source approval is not independent intent approval",OpeningSaveJournal.reserve(f.recorder,plan).state()==Reserve.HOLD&&balance()==(item?2:1));
@@ -85,7 +124,7 @@ final class CopiedSaveCheck {
                 test("07","vanilla reward retains plain metadata; distinct player tag binds the attempt",f.p.method_31548().method_5438(2).method_57824(class_9334.field_49628)==null&&f.p.method_5752().equals(Set.of("fixture_untouched",plan.witnessTag())));
                 if(!SyntheticOwner.mutation(freeze))throw new AssertionError("Unreached stock save");
                 var pair=NativeMixedWitness.paired(f.s,true);var prev=image(pair.old());var next=image(pair.primary());
-                test("08","actual compressed prior is canonical backup, exact projected stock and new attempt tag became primary",OpeningSaveJournal.verify(plan,prev,next).isPresent()&&f.p.method_31548().method_5438(0).method_7947()==(item?5:8));
+                test("08","actual compressed prior is canonical backup, exact projected stock and new attempt tag became primary",OpeningSaveJournal.verify(plan,prev,next).isPresent()&&f.p.method_31548().method_5438(0).method_7947()==(item?8-cost():8));
                 test("09","saved inventory without attempt tag is not a witness",OpeningSaveJournal.verify(plan,prev,new Image(OWNER,next.bytes(),next.slots(),Set.of("fixture_untouched"))).isEmpty());
                 test("10","attempt tag on stale inventory is not a witness",OpeningSaveJournal.verify(plan,prev,new Image(OWNER,next.bytes(),prev.slots(),next.tags())).isEmpty());
                 test("11","inverted backup/primary and foreign owner fail separately",OpeningSaveJournal.verify(plan,next,prev).isEmpty()&&OpeningSaveJournal.verify(plan,prev,new Image(new UUID(3,7),next.bytes(),next.slots(),next.tags())).isEmpty());
@@ -114,7 +153,11 @@ final class CopiedSaveCheck {
             var pair=NativeMixedWitness.paired(f.s,true);var prev=image(pair.old());var next=image(pair.primary());
             var witness=OpeningSaveJournal.verify(plan,prev,next).orElseThrow();
             boolean last=phase.endsWith("-final");
-            if(last)test("18","second game restart loads a single plain reward, correct material cost, intact issued key and original attempt tag",f.p.method_31548().method_5438(0).method_7947()==(item?5:8)&&f.p.method_31548().method_5438(2).method_7947()==4&&!f.p.method_31548().method_5438(3).method_7960()&&f.p.method_5752().contains(plan.witnessTag()));
+            if(last&&gold()){var currency=f.p.method_31548().method_5438(0);
+                checkNew(cost()==8?"ED13 full gold payment stays empty after both restarts":"ED12 partial gold payment remains five genuine gold ingots after both restarts",
+                    (cost()==8?currency.method_7960():itemId(currency).equals(unit())&&currency.method_7947()==5)
+                    &&plan.material().equals(unit())&&plan.take()==cost()&&plan.before()==8);}
+            if(last)test("18","second game restart loads a single plain reward, correct material cost, intact issued key and original attempt tag",f.p.method_31548().method_5438(0).method_7947()==(item?8-cost():8)&&f.p.method_31548().method_5438(2).method_7947()==4&&!f.p.method_31548().method_5438(3).method_7960()&&f.p.method_5752().contains(plan.witnessTag()));
             f.onDb(()->{
                 if(last){test("19","successful commit survives process/database crash and returns historical only without extra charge",OpeningSaveJournal.record(f.recorder,witness)==Finish.HISTORICAL_ONLY&&balance()==(item?2:0)&&receipts(1));return true;}
                 if(value("SELECT COUNT(*) FROM "+AUTH+"copied_open_observed")!=1||!receipts(0))throw new AssertionError("Independent stock-file witness missing after restart");

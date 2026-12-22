@@ -48,16 +48,14 @@ public final class MixedFreeze {
     static boolean stageCopied(Frozen f,dev.igs.crates.preview.OpeningSaveJournal.Plan p,dev.igs.crates.preview.OpeningSaveJournal.FirstTicket ticket)throws Exception{
         if(!active(f)||f.recovery()||p==null||ticket==null||!f.quote().base().equals(p.prior())||f.quote().award()!=p.award()
                 ||f.quote().debit()!=p.debit()||!(p.mode()==dev.igs.crates.preview.OpeningSaveJournal.Mode.ITEM?
-                    f.quote().mode()==Mode.ITEM_COST&&p.material().equals(IRON)&&p.take()==TAKE&&p.before()==f.quote().count():f.quote().mode()==Mode.FREE_VIRTUAL))return false;
+                    f.quote().mode()==Mode.ITEM_COST&&p.before()==f.quote().count():f.quote().mode()==Mode.FREE_VIRTUAL))return false;
         var before=NativeMixedWitness.baseline(f.server(),true);var memory=StockCustody.memory(f.server(),f.actor());
-        if(!dev.igs.crates.preview.OpeningSaveJournal.isPredecessor(p,CopiedSaveCheck.image(before))||!before.inventory().equals(memory.inventory())
-            ||!CopiedSaveCheck.image(before).tags().equals(f.actor().method_5752())||!ticket.takeOnce(p,CopiedSaveCheck.image(before))||!f.applied().compareAndSet(false,true))return false;
-        var n=new class_2487();n.method_10582("id",p.rewardItem());n.method_10569("count",p.rewardCount());
-        var plain=class_1799.method_57360(f.server().method_30611(),n).orElseThrow();
+        var predecessor=CopiedSaveCheck.image(before);
+        var edit=dev.igs.crates.preview.NativeOpeningEdit.prepare(p,predecessor,memory.inventory(),f.actor().method_5752(),f.server().method_30611()).orElse(null);
+        if(edit==null||!before.inventory().equals(memory.inventory())||!ticket.takeOnce(p,predecessor)||!f.applied().compareAndSet(false,true))return false;
         if(!f.actor().method_5780(p.witnessTag()))throw new IllegalStateException("Stock witness tag unavailable");
-        if(p.mode()==dev.igs.crates.preview.OpeningSaveJournal.Mode.ITEM)
-            set(f,p.debit(),p.before()==p.take()?class_1799.field_8037:new class_1799(class_1802.field_8620,p.before()-p.take()));
-        set(f,p.award(),plain);return true;
+        edit.remainder().ifPresent(stack->set(f,edit.debitSlot(),stack));
+        set(f,edit.awardSlot(),edit.reward());return true;
     }
     static boolean authorizeSave(Frozen f){
         return active(f)&&!f.recovery()&&f.applied().get()&&f.saved().compareAndSet(false,true);

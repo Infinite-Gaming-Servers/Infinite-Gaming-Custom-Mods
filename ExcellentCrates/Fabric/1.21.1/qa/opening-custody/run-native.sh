@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' 0e2468ac01fc693e6c983c09571fc10dac220f3e41ff9de22e01056d532f5fe0 "$candidate" | sha256sum -c --status -
+' 8a6def1b51f055047111a7d6dc8e0de6861675211b2f808991c19ce8f0a52fe0 "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -143,7 +143,7 @@ phase(){
  fi
 }
 case "${1:-}" in
- --copied-save-item|--copied-save-virtual|--copied-save-item-nosave|--copied-save-virtual-nosave)
+ --copied-save-item-gold|--copied-save-item-gold-exact|--copied-save-item|--copied-save-virtual|--copied-save-item-nosave|--copied-save-virtual-nosave)
    label=OI;left=2; if [[ "$1" == --copied-save-virtual* ]];then label=OV;left=0;fi
    stem="${1#--}";count_for(){
      local n="$1"
@@ -171,6 +171,15 @@ case "${1:-}" in
       done
       crash;phase "$stem-final" 0;count_for 1;sha256sum -c --status "$dir/open.sha"
       for n in $(seq -w 1 19) 22 23;do test "$(cat "proofs/$stem-begin.txt" "proofs/$stem-record.txt" "proofs/$stem-final.txt"|grep -c "^PASS N $label$n ")" = 1;done
+   fi
+   if [[ "$1" == --copied-save-virtual ]];then
+      test "$(grep -c '^PASS N ED14 ' "proofs/$stem-begin.txt")" = 1
+   fi
+   if [[ "$1" == --copied-save-item-gold* ]];then
+      ids=(01 04 05 06 07 08 09 10);cost=3
+      if [[ "$1" == *-exact ]];then ids+=(11 13);cost=8;else ids+=(02 03 12);fi
+      for n in "${ids[@]}";do test "$(cat "proofs/$stem-begin.txt" "proofs/$stem-final.txt"|grep -c "^PASS N ED$n ")" = 1;done
+      test "$("${cli[@]}" -Nse "SELECT CONCAT(material,':',take_n,':',before_n,':',reward_item,':',reward_n) FROM igs_slot_custody_qa.copied_open_hold")" = "minecraft:gold_ingot:$cost:8:minecraft:diamond:4"
    fi
    cmp <(printf '%s\n' "${stock[@]}") <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
    cat proofs/"$stem"-*.txt;exit 0;;
