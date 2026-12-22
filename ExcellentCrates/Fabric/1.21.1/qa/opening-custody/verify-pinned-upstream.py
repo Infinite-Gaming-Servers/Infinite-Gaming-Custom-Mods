@@ -102,3 +102,10 @@ yes("ItemReward dispenses its configured item list, not the custom display icon"
 limits=subprocess.check_output(["java","-m","jdk.jdeps/com.sun.tools.javap.Main","-p","-constants","-classpath",str(excellent),base+"util.CrateUtils"],text=True)
 assert "int REWARD_ITEMS_LIMIT = 27;" in limits
 print("PASS U pinned ExcellentCrates item-reward content bound is 27")
+
+yes("ItemReward reader traverses section keys and appends resolved items without an index-based sort",
+    lambda:(ordered(extract(native_reward," loadAdditional("),"FileConfig.getSection:","Set.forEach:"),
+            ordered(extract(native_reward," lambda$loadAdditional$0("),"ItemHelper.read:","List.add:")))
+section=dump("su.nightexpress.nightcore.config.FileConfig",night)
+yes("NightCore section walks only immediate Bukkit keys",
+    lambda:ordered(extract(section," getSection("),"getConfigurationSection:","iconst_0","ConfigurationSection.getKeys:"))

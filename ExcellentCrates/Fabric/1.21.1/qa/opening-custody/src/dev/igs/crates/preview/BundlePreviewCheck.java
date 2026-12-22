@@ -81,5 +81,45 @@ public final class BundlePreviewCheck {
         ok(20,"return from a last-page bundle restores page two and its selected row",page.previewPage()==1&&is(page,0,"amethyst_shard",7)&&lore(page,0).contains("Reward ID: zpack"));
         var closed=new PreviewMenu(8,owner.method_31548(),owner,ignored->false,crate,l.reg);click(closed,0,owner);
         ok(21,"closed or mismatched session cannot navigate an old details handler",is(closed,0,"amethyst_shard",7)&&closed.method_34255().method_7960());
+        encounterOrder(l,owner);
+    }
+    /** Keep test values attached to their original keys, independently of their position in the YAML. */
+    private static String permute(String base,List<String> contents,int... indices){
+        var lines=new StringBuilder(base.substring(0,base.indexOf("      ItemsData:"))).append("      ItemsData:\n");
+        for(int i:indices)lines.append("        '").append(i).append("': ").append(contents.get(i)).append('\n');
+        return lines.toString();
+    }
+    private static void order(int n,String msg,boolean pass){checkNew("BO"+String.format(Locale.ROOT,"%02d",n)+" "+msg,pass);}
+    private static void encounterOrder(Lab l,class_3222 owner)throws Exception{
+        var stock=List.of(entry("diamond",2),entry("iron_ingot",5),entry("emerald",3));
+        var row=row("rotated",null,null,stock);
+        var rotated=permute(row,stock,2,0,1);
+        var c=l.load(rotated);var m=l.open(c);
+        order(1,"first encountered key 2 supplies the default icon and count, not key 0",is(m,0,"emerald",3));
+        click(m,0,owner);
+        order(2,"actual grid follows 2,0,1 with values attached to the correct keys",is(m,0,"emerald",3)&&is(m,1,"diamond",2)&&is(m,2,"iron_ingot",5));
+        var custom=permute(row("rotated","true",entry("bread",8),stock),stock,1,2,0);
+        var customMenu=l.open(l.load(custom));boolean cover=is(customMenu,0,"bread",8);click(customMenu,0,owner);
+        order(3,"independent custom icon does not reorder 1,2,0 contents",cover&&is(customMenu,0,"iron_ingot",5)&&is(customMenu,1,"emerald",3)&&is(customMenu,2,"diamond",2));
+        var ms=l.open(l.load(rotated+"Milestones:\n  Repeatable: false\n  List:\n    prize: {Openings: 5, Reward_Id: rotated}\n"));click(ms,PreviewMenu.VIEW,owner);
+        boolean milestoneIcon=is(ms,0,"emerald",3);click(ms,0,owner);boolean milestoneContent=is(ms,1,"diamond",2);click(ms,PreviewMenu.PREV,owner);
+        order(4,"milestone reference opens the rotated bundle and returns to the same threshold",milestoneIcon&&milestoneContent&&lore(ms,0).contains("Configured threshold: 5 openings"));
+        var same=new ArrayList<String>();int[] reversed=new int[27];for(int i=0;i<27;i++){same.add(entry("paper",i+1));reversed[i]=26-i;}
+        var full=l.open(l.load(permute(row,same,reversed)));click(full,0,owner);
+        order(5,"reverse-order 27-slot bundle preserves all counts without lexicographic or numerical sorting",
+            java.util.stream.IntStream.range(0,27).allMatch(i->is(full,i,"paper",27-i))&&slot(full,27).method_7960());
+        var unquoted=l.open(l.load(rotated.replace("'2':","2:").replace("'1':","1:")));click(unquoted,0,owner);
+        order(6,"mixed integer and string YAML keys keep encounter order after normalization",is(unquoted,0,"emerald",3)&&is(unquoted,1,"diamond",2)&&is(unquoted,2,"iron_ingot",5));
+        order(7,"shifted contiguous range with no zero fails closed",l.refuses(rotated.replace("'0':","'3':"),"ITEM_ORDER"));
+        order(8,"internal hole in an unsorted section rejects instead of compacting",l.refuses(rotated.replace("'1':","'4':"),"ITEM_ORDER"));
+        order(9,"noncanonical zero-padded quoted key cannot stand for the missing canonical key",l.refuses(rotated.replace("'1':","'01':"),"ITEM_ORDER"));
+        order(10,"duplicate normalized key across integer/string YAML types cannot hide a stack",l.refuses(rotated.replace("'1':","0:"),"DUPLICATE_INDEX"));
+        order(11,"duplicate raw YAML section key rejects before replacing the first item",l.refuses(rotated.replace("'1':","'0':"),"YAML_SHAPE"));
+        order(12,"a nonnumeric name cannot enter the numeric key set",l.refuses(rotated.replace("'1':","'last':"),"ITEM_ORDER"));
+        var next=l.open(l.load(permute(row,stock,1,0,2)));
+        order(13,"a freshly loaded permutation changes its icon but not the existing menu snapshot",is(next,0,"iron_ingot",5)&&is(m,0,"emerald",3)&&is(m,1,"diamond",2));
+        order(14,"permuted bundles of otherwise payable plain materials still have no economic projection",ConfiguredOffer.from(c).isEmpty());
+        order(15,"unrecognized registry entry in the middle is never skipped to shorten a permuted bundle",
+            l.refuses(rotated.replace("minecraft:diamond","minecraft:missing_fixture"),"NATIVE_ITEM"));
     }
 }

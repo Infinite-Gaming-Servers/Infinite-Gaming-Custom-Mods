@@ -256,12 +256,11 @@ final class UpstreamCatalogue {
         require(tiers.containsKey(tier),"UNRESOLVED_RARITY");
         var data=body(tokens.get("ItemsData"));
         require(!data.isEmpty()&&data.size()<=27,"ITEM_BUNDLE");
-        var items=new ArrayList<Picture>();int index=0;
-        for(var row:data.entrySet()){
-            // Bukkit writes sequential numeric section keys; do not reorder or guess the first content.
-            require(row.getKey().equals(Integer.toString(index++)),"ITEM_ORDER");
-            items.add(picture(row.getValue(),verify,true));
-        }
+        // The upstream writer numbers keys 0..n-1, but its reader appends entries in Bukkit section encounter order.
+        // Check completeness independently. Looking up each item by index would silently change its default icon and grid.
+        for(int i=0;i<data.size();i++)require(data.containsKey(Integer.toString(i)),"ITEM_ORDER");
+        var items=new ArrayList<Picture>(data.size());
+        for(var valueInOrder:data.values())items.add(picture(valueInOrder,verify,true));
         Picture declared=tokens.containsKey("PreviewData")?picture(tokens.get("PreviewData"),verify,true):null;
         require(!custom||declared!=null,"MISSING_CUSTOM_PREVIEW");
         var first=items.getFirst();var icon=custom?declared:first;

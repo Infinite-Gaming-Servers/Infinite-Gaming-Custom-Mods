@@ -6,7 +6,7 @@
 
 Click a reward with a custom icon or multiple item stacks to see its **actual contents**. For example, an amethyst icon can represent 16 ender pearls, a music disc and three bread. Each stack has its own slot and quantity. **Back** returns to the same reward page or milestone. Clicking or shift-clicking never collects a preview.
 
-The supported copied configuration uses vanilla, metadata-free stacks recognized by the target game. A reward can contain 1–27 stacks in the order written by ExcellentCrates. Setting `Custom_Preview: true` selects its `PreviewData` icon; false or omitted uses the first prize stack. Bundle and custom-icon shapes are for display only and do not become payable offers. See the [native verification](qa/opening-custody/SOURCE-INDEX.md#custom-icons-and-bundled-prize-contents).
+The supported copied configuration uses vanilla, metadata-free stacks recognized by the target game. A reward can contain 1–27 stacks. Their numbered sections must form a complete set starting at zero, but the menu follows the order they appear in the file. If the keys appear as `2, 0, 1`, stack `2` appears first. Setting `Custom_Preview: true` selects its `PreviewData` icon; false or omitted uses the first prize stack. Bundle and custom-icon shapes are for display only and do not become payable offers. See the [native verification](qa/opening-custody/SOURCE-INDEX.md#custom-icons-and-bundled-prize-contents).
 
 ## Reward selection
 

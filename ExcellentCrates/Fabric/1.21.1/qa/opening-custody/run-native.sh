@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' ed74ded343ed1b2ce6b5bccc3b18f0e846b40618f650e01a4081b4d2952739d9 "$candidate" | sha256sum -c --status -
+' 3f28c8eb3fef330897d6705be4880da1b06516639f22b0af585d11e49bead346 "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -148,6 +148,7 @@ phase(){
 if [[ "${1:-}" == --bundle-preview ]];then
    phase bundle-preview 0
    for n in $(seq -w 1 21);do test "$(grep -c "^PASS N BP$n " proofs/bundle-preview.txt)" = 1;done
+   for n in $(seq -w 1 15);do test "$(grep -c "^PASS N BO$n " proofs/bundle-preview.txt)" = 1;done
    test -z "$(find "$s" -type f -path '*/playerdata/*.dat*' -print -quit)"
    test "$("${cli[@]}" -Nse 'SELECT (SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_hold),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_custody_qa.virtual_key_balance)')" = "$(printf '0\t0\t0\t0')"
    cat proofs/bundle-preview.txt;exit 0
