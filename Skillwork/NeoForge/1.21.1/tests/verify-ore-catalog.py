@@ -11,7 +11,7 @@ if hashlib.sha256(upstream).hexdigest() != "15049dadefe3a4d2deaa6b811585f6353dcc
 mining = upstream.decode().split("    Mining:\n")[-1]
 mining = re.split(r"^    \S", mining, maxsplit=1, flags=re.M)[0]
 payouts = {k.lower(): int(v) for k, v in re.findall(r"^        (\w+): (\d+)\s*$", mining, re.M)}
-src = (pathlib.Path(__file__).resolve().parents[1]/"src/main/java/igs/skillwork/GatheringCatalog.java").read_text()
+src = (pathlib.Path(__file__).resolve().parents[3]/"Common/1.21.1/src/main/java/igs/skillwork/GatheringCatalog.java").read_text()
 decl = src.split("enum Ore {",1)[1].split(";",1)[0]
 rows = {k.lower(): (int(x), item, int(lo or 1), int(hi or 1)) for k,x,item,lo,hi in
         re.findall(r'([A-Z_]+)\((\d+),"([a-z_]+)"(?:,(\d+),(\d+))?\)',decl)}

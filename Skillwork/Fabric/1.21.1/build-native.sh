@@ -15,7 +15,9 @@ trap 'rm -rf -- "$d"' EXIT
 mkdir -p "$d/classes" "$d/resources/vendor"
 cp -R src/main/resources/. "$d/resources/"
 cp "$MARIADB_CONNECTOR" "$d/resources/vendor/mariadb-java-client-3.5.11.jar"
+common=../../Common/1.21.1/src/main/java/igs/skillwork/GatheringCatalog.java
+test -s "$common"
 mapfile -t src < <(find src/main/java -name '*.java' | LC_ALL=C sort)
-"$JAVA_HOME/bin/javac" -proc:none -Xlint:all -Werror -cp "$MC_INTERMEDIARY:$FABRIC_COMPILE_CP" -d "$d/classes" "${src[@]}"
+"$JAVA_HOME/bin/javac" -proc:none -Xlint:all -Werror -cp "$MC_INTERMEDIARY:$FABRIC_COMPILE_CP" -d "$d/classes" "$common" "${src[@]}"
 "$JAVA_HOME/bin/jar" --create --date=2024-01-01T00:00:00Z --file "$d/skillwork-fabric.jar" -C "$d/classes" . -C "$d/resources" .
 mv "$d/skillwork-fabric.jar" build/skillwork-fabric.jar

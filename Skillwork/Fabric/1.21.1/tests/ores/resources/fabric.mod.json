@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"skillwork_ore_qa","version":"0.1.0-private","environment":"server","entrypoints":{"fabric-gametest":["igs.skillwork.OreGameTest"]},"mixins":["skillwork-ore-qa.mixins.json"],"depends":{"skillwork_fresh_mining_recovery":"*","fabric-gametest-api-v1":"*"}}

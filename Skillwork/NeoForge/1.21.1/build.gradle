@@ -6,6 +6,7 @@ group = 'igs.skillwork'
 version = '0.1.0-dev'
 base.archivesName = 'skillwork-neoforge-1.21.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+sourceSets.main.java.srcDir '../../Common/1.21.1/src/main/java'
 repositories { mavenCentral() }
 neoForge {
     version = '21.1.250'

@@ -29,6 +29,7 @@ abstract class ChunkOriginMixin implements FreshChunk {
         SuperCoalObservation.wrote((class_2818)(Object)this,x);
         MiningObservation.mutation((class_2818)(Object)this,x,next);
         if(!MiningObservation.enabled()||!MiningObservation.tracked(next))return;
+        if(MiningObservation.redstone(next)&&MiningObservation.litTransition(((class_2818)(Object)this).method_8320(x),next))return;
         synchronized(this){
             if(skillwork$closed)return;
             if(skillwork$tainted==null)skillwork$tainted=new HashSet<>();
