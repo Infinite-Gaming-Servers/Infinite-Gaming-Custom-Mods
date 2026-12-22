@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' 4b51dcf26fe8798ecd52de0fdae2875140d8c2c51fcbe80421d0a206a8c04439 "$candidate" | sha256sum -c --status -
+' 63905fbd6ca96649d18b2d74021f3dc87317bfcc1486f104793b4d79dba646ab "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"

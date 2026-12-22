@@ -16,17 +16,27 @@ final class KeyLedger {
         this.realm = realm;
     }
 
-    private static byte[] bytes(UUID id) {
+    static byte[] bytes(UUID id) {
         return ByteBuffer.allocate(16).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits()).array();
     }
 
     int apply(UUID actor, UUID target, String key, int delta, UUID request) throws SQLException {
         if (!key.matches("[a-z][a-z0-9_-]{0,31}") || delta < -1000000 || delta > 1000000
                 || (delta == 0) != (request == null)) throw new IllegalArgumentException();
+        return transaction(db -> transact(db, actor, target, key, delta, request));
+    }
+
+    interface Work<T> { T execute(Connection db) throws SQLException; }
+
+    <T> T transaction(Work<T> work) throws SQLException {
         try (var db = database.getConnection()) {
             db.setAutoCommit(false);
             try {
-                int result = transact(db, actor, target, key, delta, request);
+                try (var query = db.prepareStatement("SELECT realm FROM crate_realm WHERE singleton=1 FOR UPDATE");
+                     var rows = query.executeQuery()) {
+                    if (!rows.next() || !realm.equals(rows.getString(1))) throw new SQLException("Wrong realm");
+                }
+                T result = work.execute(db);
                 db.commit();
                 return result;
             } catch (SQLException | RuntimeException failure) {
@@ -37,10 +47,6 @@ final class KeyLedger {
     }
 
     private int transact(Connection db, UUID actor, UUID target, String key, int delta, UUID request) throws SQLException {
-        try (var query = db.prepareStatement("SELECT realm FROM crate_realm WHERE singleton=1 FOR UPDATE");
-             var rows = query.executeQuery()) {
-            if (!rows.next() || !realm.equals(rows.getString(1))) throw new SQLException("Wrong realm");
-        }
         if (request != null) {
             try (var query = db.prepareStatement("SELECT actor,player,key_id,delta,result FROM crate_admin_receipt WHERE request_id=? FOR UPDATE")) {
                 query.setBytes(1, bytes(request));
@@ -55,6 +61,21 @@ final class KeyLedger {
                 }
             }
         }
+        int next = change(db, target, key, delta);
+        if (delta == 0) return next;
+        try (var receipt = db.prepareStatement("INSERT INTO crate_admin_receipt(request_id,actor,player,key_id,delta,result) VALUES(?,?,?,?,?,?)")) {
+            receipt.setBytes(1, bytes(request));
+            receipt.setBytes(2, bytes(actor));
+            receipt.setBytes(3, bytes(target));
+            receipt.setString(4, key);
+            receipt.setInt(5, delta);
+            receipt.setLong(6, next);
+            receipt.executeUpdate();
+        }
+        return next;
+    }
+
+    int change(Connection db, UUID target, String key, int delta) throws SQLException {
         try (var query = db.prepareStatement("SELECT key_id FROM virtual_key_catalog WHERE key_id=? LOCK IN SHARE MODE")) {
             query.setString(1, key);
             try (var rows = query.executeQuery()) {
@@ -79,15 +100,6 @@ final class KeyLedger {
             update.setString(2, key);
             if (next != 0) update.setLong(3, next);
             if (update.executeUpdate() == 0) throw new SQLException("Balance conflict");
-        }
-        try (var receipt = db.prepareStatement("INSERT INTO crate_admin_receipt(request_id,actor,player,key_id,delta,result) VALUES(?,?,?,?,?,?)")) {
-            receipt.setBytes(1, bytes(request));
-            receipt.setBytes(2, bytes(actor));
-            receipt.setBytes(3, bytes(target));
-            receipt.setString(4, key);
-            receipt.setInt(5, delta);
-            receipt.setLong(6, next);
-            receipt.executeUpdate();
         }
         return (int) next;
     }
