@@ -14,6 +14,10 @@ The SQL is for empty, isolated **synthetic MariaDB** fixtures only. Table names 
 
 Each target directory is standalone. Its SHA-256 input list identifies the exact staged sources, dependency selectors and synthetic SQL. With the required independently obtained loader SDK, compiler and dependencies configured as indicated in its classpath shell script, use `bash build.sh` from that directory. Legacy Java targets use Java 17 and official named/SRG remapping; modern NeoForge uses Java 21. These checkpoint scripts compile fixture/diagnostic code; they are not installation instructions. This source checkpoint makes no new live world, MariaDB or crash-recovery test claim.
 
+## Build verification
+
+All five candidate JARs compiled from these published source snapshots and matched their corresponding retained test candidates byte-for-byte. Four companion test JARs matched as well. The earlier Forge 1.19.2 mixed test archive did not contain `NativeMixedProof` or its three nested classes: its old results must not be cited as a passing run of that class. The narrowly scoped compiler annotation in that detached test retains the explicitly version-pinned, deprecated stock identifier constructor, and the tests now compile under the unchanged warnings-as-errors policy. All entries present in the older test JAR are unchanged in the new one. This comparison is about compilation and archive contents, **not** new database or gameplay coverage.
+
 ## License
 
 Native compatibility work: Infinite Gaming Servers, GPL-3.0-only; see [COPYING](COPYING). ExcellentCrates is by NightExpress ([upstream](https://github.com/nulli0n/ExcellentCrates-spigot)), version 6.6.1. No upstream plugin, NightCore or game implementation is shipped here. Source references MariaDB Connector/J 3.5.11 (LGPL-2.1-or-later), SnakeYAML Engine 2.10 (Apache-2.0) and the applicable Minecraft, Forge/NeoForge and Java SDKs; those dependencies are not redistributed by this source checkpoint and remain under their own licenses.

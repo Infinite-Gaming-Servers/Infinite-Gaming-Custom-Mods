@@ -162,7 +162,7 @@ public final class NativeMixedProof {
     }
     @SuppressWarnings("deprecation")
     private static void carrierCases(MixedQuote q,byte[] minimum)throws Exception{
-        var claim=new ResourceLocation("minecraft","trial_key");
+        @SuppressWarnings("removal") var claim=new ResourceLocation("minecraft","trial_key");
         ck("M13","authentic Minecraft 1.19.2 item registry has no trial_key, independent of SQL presence",!Registry.ITEM.containsKey(claim));
         var fixture=LegacySavedWitness.decode(minimum);var map=inventory(fixture);
         var substitute=stock(KEY_SLOT,Items.TRIPWIRE_HOOK,1,"igs_crates_fixture_issued_identity",claimTag());
