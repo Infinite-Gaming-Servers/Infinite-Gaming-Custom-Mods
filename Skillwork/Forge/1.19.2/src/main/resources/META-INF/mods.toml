@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[43,44)"
+license="GPL-3.0-only"
+[[mods]]
+modId="skillwork"
+version="0.1.0-dev"
+displayName="Skillwork"
+description="Read-only timber provenance for Forge 1.19.2."
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.skillwork]]
+modId="forge"
+mandatory=true
+versionRange="[43.5.2]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.skillwork]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.19.2]"
+ordering="NONE"
+side="SERVER"
