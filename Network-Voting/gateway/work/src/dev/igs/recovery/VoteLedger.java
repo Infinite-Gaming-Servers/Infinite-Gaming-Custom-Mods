@@ -25,7 +25,7 @@ public final class VoteLedger {
                         String knownDestination, String keyId, int amount) throws SQLException {
         CrateStore.requireToken(service,64);
         CrateStore.requireToken(knownDestination,64);
-        CrateStore.requireToken(keyId,64);
+        CrateKeyId.require(keyId);
         if (account == null || !account.matches("[A-Za-z0-9_]{1,32}") || votedAtMs <= 0 || amount <= 0) {
             throw new IllegalArgumentException("Invalid normalized vote");
         }

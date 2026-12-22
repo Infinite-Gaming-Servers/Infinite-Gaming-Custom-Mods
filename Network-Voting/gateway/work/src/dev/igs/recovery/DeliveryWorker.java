@@ -28,7 +28,11 @@ public final class DeliveryWorker {
         if (acquired.isEmpty()) return Result.EMPTY;
         var lease = acquired.orElseThrow();
         var grant = world.grantVirtualKeyOnce(lease.deliveryId().toString(),player,lease.keyId(),lease.amount());
-        if (grant == CrateStore.KeyGrant.DELIVERY_CONFLICT) return Result.CONFLICT;
+        boolean durable = switch (grant) {
+            case GRANTED, REPLAY -> true;
+            case DELIVERY_CONFLICT, UNSUPPORTED_KEY -> false;
+        };
+        if (!durable) return Result.CONFLICT;
         var ack = ledger.acknowledge(lease.deliveryId(),lease.token(),destination);
         return ack == VoteLedger.Ack.REFUSED ? Result.RETRY : Result.DELIVERED;
     }

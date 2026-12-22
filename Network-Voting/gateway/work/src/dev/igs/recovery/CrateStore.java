@@ -11,7 +11,7 @@ import javax.sql.DataSource;
 
 /** MariaDB-only virtual vote keys. A realm uses a dedicated pre-provisioned schema. */
 public final class CrateStore {
-    public enum KeyGrant { GRANTED, REPLAY, DELIVERY_CONFLICT }
+    public enum KeyGrant { GRANTED, REPLAY, DELIVERY_CONFLICT, UNSUPPORTED_KEY }
 
     private final DataSource db;
     private final String realm;
@@ -40,6 +40,12 @@ public final class CrateStore {
                             return exact ? KeyGrant.REPLAY : KeyGrant.DELIVERY_CONFLICT;
                         }
                     }
+                }
+                // Pre-contract receipts may already represent a durable grant. Only their exact
+                // replay can ACK. An unissued legacy denomination must never mint or be renamed.
+                if (!CrateKeyId.accepts(keyId)) {
+                    c.rollback();
+                    return KeyGrant.UNSUPPORTED_KEY;
                 }
                 try (PreparedStatement q = c.prepareStatement(
                         "INSERT INTO vote_key_receipt(delivery_id,player,key_id,quantity) VALUES(?,?,?,?)")) {

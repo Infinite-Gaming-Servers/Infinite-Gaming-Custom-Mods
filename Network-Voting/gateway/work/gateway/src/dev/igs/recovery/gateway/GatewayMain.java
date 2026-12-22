@@ -9,6 +9,7 @@ import com.vexsoftware.votifier.platform.VotifierPlugin;
 import com.vexsoftware.votifier.platform.scheduler.ScheduledExecutorServiceVotifierScheduler;
 import com.vexsoftware.votifier.platform.scheduler.VotifierScheduler;
 import com.vexsoftware.votifier.util.KeyCreator;
+import dev.igs.recovery.CrateKeyId;
 import dev.igs.recovery.Maria;
 import dev.igs.recovery.VoteLedger;
 
@@ -40,7 +41,7 @@ public final class GatewayMain implements VotifierPlugin, AutoCloseable {
     private GatewayMain(Properties p) throws IOException {
         String host = required(p,"bind.host");
         int port = range(required(p,"bind.port"),1,65535);
-        key = identifier(required(p,"reward.key"),64);
+        key = CrateKeyId.require(required(p,"reward.key"));
         amount = range(required(p,"reward.amount"),1,1000);
         clock = Clock.systemUTC();
         var auth = new HashMap<String,Key>();

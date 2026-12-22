@@ -22,3 +22,9 @@ The service and schema sources are under [gateway/work](gateway/work). Fresh sch
 ## Source, dependencies and notices
 
 See [license scope and credits](LICENSE-SCOPE.md) and [COPYING](COPYING). The compiler expects separate SDK and dependency inputs under their own terms; no game libraries, binaries or executable fixtures are stored on this branch. The [packaging checker](tools/verify_inventory.py) compares a prepared artifact set to the source and notice manifests. It does not install software or authorize redistribution.
+
+## Crate key contract
+
+Set `reward.key` to the **literal virtual key ID** in the target Crates catalogue, not the display name, crate ID, or a namespaced item ID. The four native readers accept 1–32 ASCII characters: a lowercase letter first, then lowercase letters, digits, hyphens or underscores. The gateway rejects incompatible settings at startup; new votes with an incompatible key are rejected before a ledger row can be created. Matching syntax does **not** register a key, select a crate, authorize an opening or grant a physical item.
+
+For existing databases, a committed receipt with the original delivery ID, owner, key and quantity can still finish acknowledgement without a second credit. A queued unsupported denomination with no matching receipt is held as a conflict. No rows are deleted, no balances are transferred, and identifiers are never normalized. See [the compatibility checks](tests/README.md).

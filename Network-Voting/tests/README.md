@@ -1,0 +1,18 @@
+# Voting to Crates: virtual key compatibility
+
+A listing vote requests a positive quantity of one virtual key. Its exact ID must be supported by the native Crates catalogue **and** registered in the intended realm's MariaDB key catalogue. The gateway records a durable vote; the bridge credits that realm once per delivery ID. Neither a vote receipt nor a preview is authorization to open a crate. The Crates development builds exercised here have read-only browsing and keep player openings disabled.
+
+The direct four-loader key grammar was measured against the catalogue methods in these source revisions:
+
+- [Fabric 1.21.1](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/b55f8165beedeb55ad8ddce754fdb7908d9511f7/ExcellentCrates/Fabric/1.21.1)
+- [Forge 1.19.2, Forge 1.20.1 and NeoForge 1.21.1](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/f51b649ea1826d16f6b55b198410ea336c283ba3/ExcellentCrates/native-browser)
+
+## Reproduce offline
+
+First build the gateway using the [module instructions](../README.md). From the Network-Voting directory:
+
+1. Set `JAVA_HOME` to JDK 21. With Python 3.11 or later, run `bash tests/test-crate-key-contract.sh <forge119.jar> <forge120.jar> <neoforge1211.jar> <fabric1211.jar>`. Supply trusted Crates builds; the script invokes their catalogue code. It checks the loader and Minecraft pins, extracts each package's own YAML dependency into a temp directory and asks the real parser about 18 boundary cases. No game, account, database or listener is started.
+2. To exercise the gateway configuration itself, compile `tests/GatewayRewardConfigCheck.java` into a temporary classes directory. Run `GatewayRewardConfigCheck` with that directory, `gateway/work/gateway/build/gateway.jar`, `gateway/work/gateway/build/nuvotifier-core.jar` and the ten pinned vendor JARs on the classpath. It checks the real startup path using intentionally incomplete configuration. No credentials are needed and nothing binds.
+3. For the legacy transaction checks, supply the exact MariaDB 11.8.9 Linux x86-64 development tools in `MARIADB_TOOLS` (directory containing `usr/`) and the unchanged Connector/J 3.5.11 JAR in `MARIADB_CONNECTOR`. With unprivileged user and network namespaces, OpenSSL and Python 3 available, run `bash tests/test-legacy-keys.sh`. The script boots its own disposable, loopback-only TLS database with separate writer roles and checks 14 outcomes, including no credit or ACK for an unsupported unissued key, ACK without double-credit for an exact historical receipt, and no implicit alias, registration or owner/quantity substitution. It cannot be pointed at a running server or an existing database.
+
+These are compatibility and transactional checks, not a signed-in session, reward-inventory test, or multi-host qualification. No binaries are published here.

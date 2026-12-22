@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+# SPDX-License-Identifier: GPL-3.0-only
+# Self-contained, disposable Linux development fixture. No access to any existing DB or world.
+cd "$(dirname "$0")/.."
+: "${JAVA_HOME:?JDK 21}" "${MARIADB_TOOLS:?signed MariaDB 11.8.9 tool root with usr/}" "${MARIADB_CONNECTOR:?pinned MariaDB Connector/J 3.5.11}"
+if [[ "${1:-}" != --isolated ]]; then
+    export ORIGINAL_NET_NS=$(readlink /proc/self/ns/net)
+    exec unshare --user --map-root-user --net bash tests/test-legacy-keys.sh --isolated
+fi
+[[ "$(readlink /proc/self/ns/net)" != "${ORIGINAL_NET_NS:?}" ]]
+python3 - <<'PYLO'
+import fcntl, pathlib, socket, struct
+interfaces={s.split(":")[0].strip() for s in pathlib.Path("/proc/net/dev").read_text().splitlines() if ":" in s}
+if interfaces != {"lo"}: raise SystemExit("Isolated loopback namespace required")
+with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
+    req=struct.pack("16sH22x",b"lo",0)
+    flags=struct.unpack("16sH22x",fcntl.ioctl(s.fileno(),0x8913,req))[1]
+    fcntl.ioctl(s.fileno(),0x8914,struct.pack("16sH22x",b"lo",flags|1))
+PYLO
+labuser=()
+if [[ "$(id -u)" == 0 ]]; then
+    awk '$1==0 && $2!=0 && $3==1 { valid++ } END{exit valid!=1}' /proc/self/uid_map
+    labuser=(--user=root)
+fi
+port=25526
+root=$(mktemp -d /tmp/igs-vote-key-contract.XXXXXXXXX)
+pid=""
+cleanup() {
+    if [[ -n $pid ]]; then kill -TERM "$pid" 2>/dev/null || :; wait "$pid" 2>/dev/null || :; fi
+    [[ "$root" == /tmp/igs-vote-key-contract.* ]] && rm -rf -- "$root"
+}
+trap cleanup EXIT
+export LD_LIBRARY_PATH="$MARIADB_TOOLS/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+DB="$MARIADB_TOOLS/usr/sbin/mariadbd"
+CLIENT="$MARIADB_TOOLS/usr/bin/mariadb"
+printf '%s  %s\n' 23d1d333be984acd6991140c77dddb47b0cca4ab0bdc5f802612b992d15101b5 "$DB" | sha256sum -c --status -
+printf '%s  %s\n' 42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4 "$MARIADB_CONNECTOR" | sha256sum -c --status -
+"$MARIADB_TOOLS/usr/bin/mariadb-install-db" --no-defaults "${labuser[@]}" --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" \
+    --auth-root-authentication-method=socket --skip-test-db --socket= --skip-name-resolve --innodb-use-native-aio=0 >"$root/install.log" 2>&1 || { cat "$root/install.log"; exit 1; }
+openssl req -newkey rsa:2048 -nodes -x509 -days 1 -subj /CN=fixture-ca -keyout "$root/ca.key" -out "$root/ca.pem" >/dev/null 2>&1
+openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout "$root/server.key" -out "$root/server.csr" >/dev/null 2>&1
+echo 'subjectAltName=DNS:localhost' > "$root/server.ext"
+openssl x509 -req -days 1 -in "$root/server.csr" -CA "$root/ca.pem" -CAkey "$root/ca.key" -CAcreateserial -extfile "$root/server.ext" -out "$root/server.pem" >/dev/null 2>&1
+admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl rand -hex 18)
+{
+    printf '%s\n' "CREATE DATABASE keys_fixture;" "CREATE DATABASE votes_fixture;" "USE keys_fixture;"
+    cat gateway/work/sql/install-keys.sql
+    echo "INSERT INTO crate_realm VALUES(1,'target');"
+    echo "INSERT INTO virtual_key_catalog VALUES('normal');"
+    echo 'USE votes_fixture;'
+    cat gateway/work/sql/install-votes.sql
+    echo "INSERT INTO vote_scope VALUES(1,'igs');"
+    echo "FLUSH PRIVILEGES;"
+    echo "CREATE USER 'fixture_admin'@'127.0.0.1' IDENTIFIED BY '$admin' REQUIRE SSL;"
+    echo "GRANT SELECT,INSERT ON keys_fixture.* TO 'fixture_admin'@'127.0.0.1';"
+    echo "GRANT SELECT,INSERT ON votes_fixture.* TO 'fixture_admin'@'127.0.0.1';"
+    echo "CREATE USER 'fixture_keys'@'127.0.0.1' IDENTIFIED BY '$keys' REQUIRE SSL;"
+    echo "GRANT SELECT ON keys_fixture.* TO 'fixture_keys'@'127.0.0.1';"
+    echo "GRANT INSERT ON keys_fixture.virtual_key_balance TO 'fixture_keys'@'127.0.0.1';"
+    echo "GRANT INSERT ON keys_fixture.vote_key_receipt TO 'fixture_keys'@'127.0.0.1';"
+    echo "GRANT UPDATE(quantity) ON keys_fixture.virtual_key_balance TO 'fixture_keys'@'127.0.0.1';"
+    echo "CREATE USER 'fixture_votes'@'127.0.0.1' IDENTIFIED BY '$votes' REQUIRE SSL;"
+    echo "GRANT SELECT ON votes_fixture.* TO 'fixture_votes'@'127.0.0.1';"
+    echo "GRANT INSERT ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
+    echo "GRANT UPDATE(lease_token,lease_until,delivered_at) ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
+} | "$DB" --no-defaults "${labuser[@]}" --bootstrap --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" --socket= --skip-networking --innodb-use-native-aio=0 > "$root/bootstrap.log" 2>&1 || { echo 'Disposable database bootstrap failed; no configuration or SQL is logged.' >&2; exit 1; }
+start_db() {
+"$DB" --no-defaults "${labuser[@]}" --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" --socket= --bind-address=127.0.0.1 \
+    --innodb-flush-log-at-trx-commit=1 --port="$port" --pid-file="$root/db.pid" --skip-name-resolve --innodb-use-native-aio=0 --require-secure-transport=ON \
+    --ssl-ca="$root/ca.pem" --ssl-cert="$root/server.pem" --ssl-key="$root/server.key" >"$root/db.log" 2>&1 &
+pid=$!
+for _ in {1..50}; do
+    if MYSQL_PWD="$admin" "$CLIENT" --no-defaults --protocol=tcp --host=localhost --port="$port" --ssl-ca="$root/ca.pem" --ssl-verify-server-cert --user=fixture_admin -Nse 'SELECT 1' >/dev/null 2>&1; then return 0; fi
+    if ! kill -0 "$pid" 2>/dev/null; then cat "$root/db.log"; exit 1; fi
+    sleep 0.2
+done
+echo "MariaDB fixture did not become ready" >&2
+return 1
+}
+start_db
+mkdir "$root/classes"
+jar=gateway/work/gateway/build/gateway.jar
+"$JAVA_HOME/bin/javac" --release 17 -Xlint:all -Werror -cp "$jar" -d "$root/classes" tests/LegacyKeyContractCheck.java
+FIX_KEYS="$keys" FIX_VOTES="$votes" FIX_ADMIN="$admin" "$JAVA_HOME/bin/java" -cp "$root/classes:$jar:$MARIADB_CONNECTOR" dev.igs.recovery.LegacyKeyContractCheck "$port" "$root/ca.pem"
