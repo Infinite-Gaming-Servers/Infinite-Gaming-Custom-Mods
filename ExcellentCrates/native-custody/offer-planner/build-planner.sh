@@ -17,8 +17,6 @@ for n in a b;do
  "$j/jar" --create --date=2024-01-01T00:00:00Z --file "$tmp/$n.jar" -C "$tmp/$n" dev -C ../../native-browser/forge119 COPYING
 done
 cmp "$tmp/a.jar" "$tmp/b.jar"
-"$j/jar" tf "$tmp/a.jar" >"$tmp/files"
-! grep -Eq 'OfferMatrix|OfferRun|GameTest|\.sql$|\.ya?ml$|\.toml$|/net/minecraft|connector|mariadb-java-client' "$tmp/files"
-grep -qx 'dev/igs/recovery/NativeOfferPlanner.class' "$tmp/files"
+python3 ../../verification/crates_boundaries.py archive offer-planner "$tmp/a.jar"
 cp "$tmp/a.jar" build/held-offer-planner.jar
 sha256sum build/held-offer-planner.jar |tee build/PLANNER-SHA256.txt

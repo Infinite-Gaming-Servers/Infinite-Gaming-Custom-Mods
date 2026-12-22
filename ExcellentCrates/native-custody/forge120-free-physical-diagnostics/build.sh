@@ -27,7 +27,7 @@ for k in a b;do "${remap[@]}" --input build/named.jar --output "build/witness-$k
 "${remap[@]}" --input build/named-tests.jar --output build/witness-test.jar --lib build/named.jar "${args[@]}" >logs/reobf-tests.log 2>&1
 cmp build/witness-a.jar build/witness-b.jar
 "$j21/bin/jar" tf build/witness-a.jar >logs/JAR-ENTRIES.txt
-! grep -Eq 'NativeAndSqlProof|NativeMixedProof|FixtureOracle|SlotReservationProof|dev/igs/recovery|eula\.txt' logs/JAR-ENTRIES.txt
+python3 ../../verification/crates_boundaries.py archive forge120-free-physical-diagnostics build/witness-a.jar --javap "$j21/bin/javap"
 "$j21/bin/javap" -v -p -cp build/witness-a.jar dev.igs.crates.forgewitness.LegacySavedWitness >logs/reobf-abi.txt
 grep -q 'major version: 61' logs/reobf-abi.txt
 grep -Eq 'net/minecraft/world/item/ItemStack\.m_[0-9]+_' logs/reobf-abi.txt

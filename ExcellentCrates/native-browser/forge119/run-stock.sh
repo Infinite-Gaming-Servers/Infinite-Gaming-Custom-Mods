@@ -21,7 +21,7 @@ grep -Eiq 'Found (valid )?mod file .*igs-crates-forge119-readonly-candidate\.jar
 grep -Eiq 'Found .*snakeyaml-engine|snakeyaml-engine.*(dependency|jarinjar|locator)' proofs/local-stock.log "$d/logs/debug.log"
 grep -Fiq 'need to agree to the EULA' proofs/local-stock.log
 grep -qx eula=false "$d/eula.txt"
-! grep -Eq 'Starting Minecraft server|Done \(' proofs/local-stock.log
+python3 ../../verification/crates_boundaries.py stock proofs/local-stock.log
 cmp build/candidate-a.jar "$d/mods/igs-crates-forge119-readonly-candidate.jar"
 printf '%s\n' 'PASS S01 official Forge 43.5.2 Java17 stock discovery identifies one exact SRG read-only mod and unchanged nested YAML Engine' \
  'PASS S02 stock eula=false remains intact and blocks world/gameplay; no authentication, player save or activation run' |tee proofs/stock.txt

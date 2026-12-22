@@ -22,5 +22,6 @@ cmp build/witness-a.jar build/witness-b.jar
  find dev -name '*.class' | LC_ALL=C sort >../test-entries
  "$J/bin/jar" --create --date=2024-01-01T00:00:00Z --file ../witness-test.jar @../test-entries
 )
+python3 ../../verification/crates_boundaries.py archive neo121-mixed build/witness-a.jar --javap "$J/bin/javap"
 sha256sum build/witness-{a,b,test}.jar |tee logs/EXACT.txt
 "$J/bin/jar" tf build/witness-a.jar >logs/JAR-ENTRIES.txt

@@ -1,4 +1,4 @@
-cd5f08da694792cc927a4a23138325b179ba61bedd00bf9d53b3006864b6ebc2  build.sh
+ddd66e9658f934392f5316969173d95bc15d67871e8fe4d2329417307e14d7fc  build.sh
 b5a285d23d445a9f5ec21579b6b211aa0fcbacfc0439775071deb5566c7d0fdb  resources/META-INF/jarjar/metadata.json
 a1a363d66bdbe66f678b318ae52037b0e6abd45981a0c75ebcfbcff010f4e333  resources/META-INF/mods.toml
 b35fc208725dd8ef6b39a2dc07a20b406967ddab2ccb1f4627013fb19714a395  sql/baseline-install-keys.sql
@@ -18,3 +18,4 @@ f38842e46c4bbec0414872990cbb9c0767e1eef5bb7bed546cc152b7769acc45  src/dev/igs/cr
 ad0a0ae4d521cf10f9309523ab60f3efb5b0ade6a205eca18b0e73d55d4205df  tests/dev/igs/crates/forgewitness/PhysicalProbeProof.java
 04b928fa2408bc60883ff518f1711b163b1a1bf3119afe4903a64d33997749c3  tests/dev/igs/recovery/Maria.java
 f95a8aafc05d588007a1233eb94708a244f0f0eae60701f849e01771fbbd3e60  vendor-cp.sh
+408a992933bb61b353e9c3711d0291cbbadc2e94d409160ca48d80d89b40b820  ../../verification/crates_boundaries.py

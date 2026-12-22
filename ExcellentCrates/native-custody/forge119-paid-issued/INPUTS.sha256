@@ -1,4 +1,4 @@
-de121887aab7043ffe37fa93745d9f22324a1bf5c5d4500c5a448bf034dda1bf  build.sh
+1f3a70212612e844250708026f62b0cdfe250e770c7aa437728d1aec8345a1a0  build.sh
 286de07bb4c1565331daedcfedb25c73d0de990c1a054c0548e464c0cb991b5c  fixtures/review-a.weights
 55d2a80f8592533d943df9136bd35c1189bd2b8adf381d868af0b5b91bf5f256  resources/META-INF/mods.toml
 b35fc208725dd8ef6b39a2dc07a20b406967ddab2ccb1f4627013fb19714a395  sql/baseline-install-keys.sql
@@ -14,3 +14,4 @@ babfcd6713e59ab23590623cd30821d5b31f0078e7e67151c6806cead1cbb0f1  src/dev/igs/cr
 31ddc9044421d25aff931b83cb9db6139f6a78e4c3f76c7421fb2ef7468e0a5c  tests/dev/igs/recovery/MixedCustodyProof.java
 3a1940c71b4a59778100d6a3b8ffd152500fdc09c750f5e1bc56f526722174c5  tests/dev/igs/recovery/WeightedPolicy.java
 683aa692e8b2bacc32e81bd266fdeea83e80652698a5580c584fd7ac0659a53d  vendor-cp.sh
+408a992933bb61b353e9c3711d0291cbbadc2e94d409160ca48d80d89b40b820  ../../verification/crates_boundaries.py

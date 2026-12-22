@@ -1,4 +1,4 @@
-7dd4e3059ac75f2a7ee19fcef4f60e8a102ba091eedfc8c4f7e7c9b2557d548c  build.sh
+c6bd7b8666bd172f28f5f81c58b76a543349484f73bbc54830022e0600f5bc5a  build.sh
 286de07bb4c1565331daedcfedb25c73d0de990c1a054c0548e464c0cb991b5c  fixtures/review-a.weights
 23db10aa04efc1d623cf328d3189057b1809d300d2e9a66bb38745d67578c3be  fixtures/review-b.weights
 8d7b419f18f438f4018be21d44690de7027e26d34654af5a3df7de036bb06939  neo-cp.sh
@@ -23,3 +23,4 @@ cde9e09f9caa08b5c1de31a54ad0ae159a15292243db2a984ee42ebff24abf38  tests/dev/igs/
 4a7a741981ed6c28dd14e1a9a7759054d98e9828b52d762b85c381540f741d22  tests/dev/igs/recovery/MixedCustodyProof.java
 f50ee56eb130420b8c4976c605d5cba5b6afac31b0acfd473cb458f014c8c071  tests/dev/igs/recovery/SlotReservationProof.java
 3a1940c71b4a59778100d6a3b8ffd152500fdc09c750f5e1bc56f526722174c5  tests/dev/igs/recovery/WeightedPolicy.java
+408a992933bb61b353e9c3711d0291cbbadc2e94d409160ca48d80d89b40b820  ../../verification/crates_boundaries.py

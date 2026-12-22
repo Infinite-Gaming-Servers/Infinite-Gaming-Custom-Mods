@@ -29,7 +29,7 @@ run(){
  if [[ -f "$d/logs/debug.log" ]];then cp "$d/logs/debug.log" "proofs/local-stock-$sub-debug.log";fi
  grep -qx eula=false "$d/eula.txt"
  cmp build/neo-candidate-a.jar "$d/mods/igs-crates-neo-readonly-candidate.jar"
- ! grep -Eq 'Starting Minecraft server|Done \(' "$r/$sub.log"
+ python3 ../../verification/crates_boundaries.py stock "$r/$sub.log"
  test "$result" -ne 124
  if [[ "$sub" == single-owner ]];then
     if [[ "$result" != 0 ]];then tail -60 "$r/$sub.log";return 1;fi

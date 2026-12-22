@@ -36,4 +36,5 @@ mkdir "$x/test"
 "${javac[@]}" -cp "build/named.jar:$dev" -d "$x/test" test/dev/igs/recovery/*.java
 "${jar[@]}" --file "$x/test-named.jar" -C "$x/test" dev
 remap "$x/test-named.jar" build/test-srg.jar build/view/named-to-srg.tsrg --lib build/named.jar "${libs[@]}" >"$x/test-reobf.log" 2>&1
+python3 ../../verification/crates_boundaries.py archive forge120-item build/candidate-a.jar --javap "$JAVA_HOME/bin/javap"
 sha256sum build/candidate-a.jar build/test-srg.jar | tee proofs/EXACT-BUILD.txt
