@@ -6,6 +6,7 @@ import net.luckperms.api.util.Tristate;
 
 /** Only query loaded online users. Never perform storage lookups on the server thread. */
 enum CratePermission {
+    PLAY("igs.crates.play"),
     RELOAD("igs.crates.admin.reload"),
     KEY_BALANCE("igs.crates.admin.keys.balance"),
     KEY_GIVE("igs.crates.admin.keys.give"),
@@ -45,7 +46,7 @@ enum CratePermission {
             var decision = data.checkPermission(node);
             if (decision == Tristate.UNDEFINED && node.startsWith("igs.crates.admin.keys."))
                 decision = data.checkPermission("igs.crates.admin.keys");
-            if (decision == Tristate.UNDEFINED) decision = data.checkPermission(ADMIN);
+            if (!node.equals(PLAY.node) && decision == Tristate.UNDEFINED) decision = data.checkPermission(ADMIN);
             return decision == Tristate.UNDEFINED ? operator : decision == Tristate.TRUE;
         }
     }

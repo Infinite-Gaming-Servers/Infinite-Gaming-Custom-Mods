@@ -22,8 +22,8 @@ import javax.sql.DataSource;
 final class KeyCommands<S> implements AutoCloseable {
     private static final String DRIVER = "42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4";
     private final BiPredicate<S,CratePermission> allowed;
-    private final Function<S,UUID> actor;
-    private final BiConsumer<S,String> feedback;
+    final Function<S,UUID> actor;
+    final BiConsumer<S,String> feedback;
     private final Executor server;
     private final ThreadPoolExecutor worker;
     private volatile boolean closed;
@@ -63,7 +63,7 @@ final class KeyCommands<S> implements AutoCloseable {
         parent.addChild(keys.build());
     }
 
-    private static UUID uuid(CommandContext<?> context, String field) {
+    static UUID uuid(CommandContext<?> context, String field) {
         String text = StringArgumentType.getString(context, field);
         var id = UUID.fromString(text);
         if (!id.toString().equalsIgnoreCase(text)) throw new IllegalArgumentException();
@@ -104,6 +104,40 @@ final class KeyCommands<S> implements AutoCloseable {
             feedback.accept(source, "Key service busy. Retry shortly.");
         }
         return 0;
+    }
+
+    interface Operation<R> { R run(OpeningLedger ledger) throws Exception; }
+
+    <R> int job(S source, Predicate<S> live, Operation<R> work, Consumer<R> done) {
+        if (closed) return 0;
+        try {
+            worker.execute(() -> {
+                if (closed) return;
+                try {
+                    R result = work.run(new OpeningLedger(connect()));
+                    server.execute(() -> {
+                        if (closed) return;
+                        try {
+                            if (live.test(source)) done.accept(result);
+                        } catch (RuntimeException failure) {
+                            feedback.accept(source,"Delivery uncertain. Check your inbox and contact staff before retrying.");
+                        }
+                    });
+                } catch (Exception | LinkageError failure) {
+                    boolean refused = failure instanceof IllegalArgumentException;
+                    if (!refused) release();
+                    server.execute(() -> {
+                        if (!closed && live.test(source)) feedback.accept(source, refused
+                            ? "Refused. Check your key, opening limits and request status."
+                            : "Service unavailable. Check inbox and retry with the same UUID.");
+                    });
+                }
+            });
+            return 1;
+        } catch (RejectedExecutionException busy) {
+            if (live.test(source)) feedback.accept(source,"Busy. Check inbox and retry with the same UUID.");
+            return 0;
+        }
     }
 
     private KeyLedger connect() throws Exception {

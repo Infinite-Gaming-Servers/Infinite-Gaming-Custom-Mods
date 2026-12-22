@@ -1,6 +1,40 @@
 # ExcellentCrates native port · Fabric 1.21.1
 
-**Server** · The Fabric module exposes read-only crate browsing, configured reward odds, milestones and validation of supported copied configuration. Openings are deliberately disabled. This branch contains source, not an installable release.
+**Server** · The Fabric module exposes read-only crate browsing, configured reward odds, milestones and validation of supported copied configuration. Ledger openings require explicit opt-in. This branch contains source, not an installable release.
+
+## Opt-in ledger openings for development
+
+Keep this disabled on production servers. The protected-save research route stays disabled. The separate ledger route uses ordinary native inventory updates and a durable MariaDB inbox. A successful inventory update does **not** prove that Minecraft has persisted it to disk.
+
+On an isolated authenticated dedicated server, configure the key service below. Have a migration account install `opening.sql` and `reconcile.sql` once after the voting key schema and `admin-keys.sql`. Grant the runtime account SELECT, INSERT and UPDATE on crate_order, crate_progress and crate_voucher. Reserve reconciliation access for a separate operator. Set `IGS_CRATES_PLAY=enabled` before startup. Grant `igs.crates.play` to participating players in LuckPerms. An explicit denial wins, an undefined node falls back to operator level 2, and staff grants do not implicitly grant play. Commands require a direct connected player.
+
+Use a new full UUID for each purchase or withdrawal. Reuse the same UUID on retry. The following commands assume a configured crate with one enabled price and a single virtual key cost entry.
+
+```text
+/igscrates play open <crate> <request-uuid>
+/igscrates play withdraw <key> <request-uuid>
+/igscrates play physical <crate> <request-uuid>
+/igscrates play inbox
+/igscrates play claim <request-uuid>
+```
+
+Open spends the configured quantity. Withdraw converts one virtual key into a claimable, owner-bound tripwire hook. Claim it and hold it in your main hand for physical openings costing exactly one matching key. The server records one redemption per serial. Copies and stale hooks cannot buy another reward. This is a native voucher format. External physical key definitions, arbitrary hooks and alternate or compound prices are unsupported.
+
+Each purchase records the chosen stacks and any milestone before a claim. Limits use a fixed window from its first purchase, or a lifetime cap when no cooldown is configured. A bundle and its milestone must fit in 36 slots. Empty one slot per stack before claiming. A full inventory returns the claim to READY without inserting a partial bundle. Inbox lists up to ten outstanding requests. Retrying a completed purchase returns its prior state.
+
+### Recovery after interruption
+
+READY survives restart. Claim the original request. ISSUING means the worker reserved delivery but final acknowledgement is uncertain. DELIVERED means inventory insertion was acknowledged. A server crash before a player save can still lose that change. Never blindly retry an uncertain delivery or issue a replacement key.
+
+Stop all writers in the affected realm. Compare the order, player save, transfer history and backups. Leave the order untouched if the evidence is inconclusive. With a separate recovery account inspect the identifiers and call the procedure with the precise values and incident record. Only use REQUEUE for verified loss, or CONFIRM for verified delivery of an ISSUING order.
+
+```sql
+SELECT HEX(player), HEX(request_id), HEX(attempt), state, outcome, updated_at
+FROM crate_order WHERE request_id = UNHEX(REPLACE(@request_uuid, '-', ''));
+CALL crate_resolve(@realm, @owner_uuid, @request_uuid, @attempt_uuid, @decision, @incident_reference);
+```
+
+The procedure checks realm, owner, order and attempt and records the operator and evidence. Requeue restores the original frozen outcome without a reroll or another debit. A spent voucher remains spent. Reconciliation is manual because inventory and MariaDB have separate persistence boundaries.
 
 ## Virtual key administration
 
@@ -89,7 +123,7 @@ For consecutive item-currency purchases, [the repeat-opening fixture](qa/opening
 
 Use a disposable MariaDB instance with verified TLS. Create an empty voting key schema, apply `admin-keys.sql` and `opening.sql`, insert realm singleton `(1,'test')` and catalogue key `normal`. Configure the five IGS_CRATES environment variables for that test database only. This test creates balances and receipts. Discard the database after each run.
 
-Set CP to the built runtime module and its Brigadier JAR separated by the platform classpath separator. With JDK 21 on Unix run
+Set CP to the built runtime module, Minecraft runtime libraries, SnakeYAML Engine and Brigadier JAR separated by the platform classpath separator. With JDK 21 on Unix run
 
 ```sh
 javac --release 17 -cp "$CP" -d build/key-test qa/key-admin/KeyCheck.java

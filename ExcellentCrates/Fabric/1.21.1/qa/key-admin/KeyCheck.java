@@ -5,6 +5,13 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.sql.SQLException;
 public class KeyCheck {
+    private static void check(CommandDispatcher<String> dispatcher, BlockingQueue<String> responses,
+                              String command, String prefix) throws Exception {
+        assert dispatcher.execute(command,"admin") == 1 : command;
+        var message = responses.poll(15,TimeUnit.SECONDS);
+        assert message != null && message.startsWith(prefix) : command + " -> " + message;
+    }
+
     public static void main(String[] args) throws Exception {
         if (!KeyCheck.class.desiredAssertionStatus() || !"test".equals(System.getenv("IGS_CRATES_REALM")))
             throw new IllegalStateException("Requires -ea and a disposable test realm");
@@ -124,6 +131,45 @@ public class KeyCheck {
             assert responses.poll(15, TimeUnit.SECONDS).endsWith(": 1");
             assert dispatcher.execute("keys balance " + player + " normal", "viewer") == 1;
             assert "Current balance: 1".equals(responses.poll(15, TimeUnit.SECONDS));
+            var unit = new UpstreamCatalogue.Picture("minecraft:diamond",2);
+            var prize = new UpstreamCatalogue.Reward("prize","normal",1,List.of(unit),unit,false,true);
+            var gate = new UpstreamCatalogue.Gate(new UpstreamCatalogue.Key("normal","Normal"),1);
+            var price = new UpstreamCatalogue.Price("One",Optional.empty(),List.of(gate));
+            var steps = new UpstreamCatalogue.ConfiguredMilestones(true,List.of(new UpstreamCatalogue.Milestone(2,prize)));
+            var crate = new UpstreamCatalogue.Crate("test","Test",Optional.of(gate),0,0,
+                List.of(new UpstreamCatalogue.Odds(prize,1)),steps,Map.of("normal",1.0),Optional.empty(),List.of(price));
+            var ctor = UpstreamCatalogue.class.getDeclaredConstructor(Map.class);
+            ctor.setAccessible(true);
+            var catalogue = ctor.newInstance(Map.of("test",crate));
+            var held = new java.util.concurrent.atomic.AtomicReference<>("");
+            var space = new java.util.concurrent.atomic.AtomicBoolean(false);
+            var items = new LinkedBlockingQueue<String>();
+            new PlayCommands<String>(() -> service, () -> catalogue, "admin"::equals, s -> held.get(), s -> held.set(""),
+                (s,item) -> space.get() && items.add(item)).register(dispatcher.getRoot());
+            UUID withdraw = UUID.randomUUID();
+            UUID purchase = UUID.randomUUID();
+            UUID physical = UUID.randomUUID();
+            check(dispatcher,responses,"keys give " + admin + " normal 2 " + UUID.randomUUID(),"Balance after");
+            check(dispatcher,responses,"play open test " + purchase,"READY");
+            check(dispatcher,responses,"play claim " + purchase,"Delivery retained");
+            check(dispatcher,responses,"play inbox",purchase.toString());
+            space.set(true);
+            check(dispatcher,responses,"play claim " + purchase,"Delivered");
+            assert items.remove().equals("minecraft:diamond/2");
+            check(dispatcher,responses,"play claim " + purchase,"Refused");
+            check(dispatcher,responses,"play withdraw normal " + withdraw,"READY");
+            check(dispatcher,responses,"play claim " + withdraw,"Delivered");
+            String hook = "IGS Key normal " + items.remove().split("/")[2];
+            held.set(hook);
+            check(dispatcher,responses,"play physical test " + physical,"READY");
+            assert held.get().isEmpty();
+            held.set(hook);
+            check(dispatcher,responses,"play physical test " + UUID.randomUUID(),"Refused");
+            check(dispatcher,responses,"play claim " + physical,"Delivered");
+            assert items.remove().equals("minecraft:diamond/2,minecraft:diamond/2");
+            check(dispatcher,responses,"play inbox","No pending");
+            assert items.isEmpty();
+            System.out.println("PASS virtual and physical command flow, full inventory, milestone and copied key");
         }
         System.out.println("PASS command access, bounds, UUID, replay, debit and balance");
     }

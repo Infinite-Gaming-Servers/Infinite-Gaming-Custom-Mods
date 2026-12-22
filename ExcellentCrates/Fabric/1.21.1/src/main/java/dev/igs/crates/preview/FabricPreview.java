@@ -40,6 +40,11 @@ public final class FabricPreview {
         if (!register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
             (source,row)->present(source,row,PreviewMenu.View.MILESTONES),this::review, s -> allowed(s, CratePermission.VALIDATE))) return;
         var browse = d.getRoot().getChild("igscrates").getChild("browse");
+        if ("enabled".equals(System.getenv("IGS_CRATES_PLAY"))) {
+            new PlayCommands<class_2168>(() -> keys, this::catalogue, this::playerAccess,
+                this::heldKey, source -> source.method_44023().method_6047().method_7934(1), this::deliver)
+                .register(d.getRoot().getChild("igscrates"));
+        }
         KeyCommands.register(browse, this::allowed, () -> keys);
         browse.addChild(literal("reload").requires(s -> allowed(s, CratePermission.RELOAD))
             .executes(ctx -> refresh(ctx.getSource(), CratePermission.RELOAD)).build());
@@ -80,6 +85,50 @@ public final class FabricPreview {
         return current!=null&&FabricStart.currentDisplayViewer(current.server(),p);
     }
     private boolean permit(class_2168 s){return current!=null&&s.method_9211()==current.server()&&permitted(s.method_44023());}
+    private boolean playerAccess(class_2168 s) {
+        return allowed(s, CratePermission.PLAY);
+    }
+
+    private String heldKey(class_2168 source) {
+        var stack = source.method_44023().method_6047();
+        if (stack.method_7947() != 1 || stack.method_7909() != new UpstreamCatalogue.Picture("minecraft:tripwire_hook",1).nativeStack(current.server().method_30611()).method_7909()) return "";
+        return stack.method_7964().getString();
+    }
+
+    private boolean deliver(class_2168 source, String outcome) {
+        var inventory = source.method_44023().method_31548();
+        return grant(inventory, outcome, current.server().method_30611());
+    }
+
+    static boolean grant(class_1661 inventory, String outcome, class_7225.class_7874 registry) {
+        var stacks = new java.util.ArrayList<class_1799>();
+        if (outcome.startsWith("voucher/")) {
+            var fields = outcome.split("/");
+            if (fields.length != 3 || !fields[1].matches("[a-z][a-z0-9_-]{0,31}")) return false;
+            String name = "IGS Key " + fields[1] + " " + java.util.UUID.fromString(fields[2]);
+            var hook = new UpstreamCatalogue.Picture("minecraft:tripwire_hook",1).nativeStack(registry);
+            hook.method_57379(class_9334.field_49631,class_2561.method_43470(name));
+            stacks.add(hook);
+        } else {
+            for (String part : outcome.split(",",-1)) {
+                var fields = part.split("/",-1);
+                if (fields.length != 2 || !fields[0].matches("minecraft:[a-z0-9_]+")) return false;
+                int count = Integer.parseInt(fields[1]);
+                if (count < 1 || count > 64) return false;
+                stacks.add(new UpstreamCatalogue.Picture(fields[0],count).nativeStack(registry));
+            }
+        }
+        if (stacks.isEmpty() || stacks.size() > 36) return false;
+        int[] slots = new int[stacks.size()];
+        int found = 0;
+        for (int i = 0; i < 36 && found < slots.length; i++)
+            if (inventory.method_5438(i).method_7960()) slots[found++] = i;
+        if (found < stacks.size()) return false;
+        for (int i = 0; i < slots.length; i++) inventory.method_5447(slots[i],stacks.get(i));
+        inventory.method_5431();
+        return true;
+    }
+
     private boolean allowed(class_2168 s, CratePermission permission){
         if (!permit(s) || !directReviewSource(s)) return false;
         var player = s.method_44023();
@@ -100,7 +149,7 @@ public final class FabricPreview {
         var code=view.reviews().submit(id,stillOwned,result->{
             var check=result.map(r->r.verify(view.server().method_30611())).orElse(EditorReview.Verdict.REFUSED);
             if(stillOwned.getAsBoolean())source.method_9226(()->class_2561.method_43470(
-                check.message+" Nothing was changed. Openings are disabled."),false);
+                check.message+" Nothing was changed."),false);
         });
         if(code==EditorQueue.Submitted.BUSY&&stillOwned.getAsBoolean())
             source.method_9226(()->class_2561.method_43470("A copied-crate review is already in progress."),false);
@@ -158,7 +207,8 @@ public final class FabricPreview {
     }
     static String status(UpstreamCatalogue catalogue){
         long milestones=catalogue.ids().stream().filter(id->published(catalogue,id,PreviewMenu.View.MILESTONES)).count();
-        return "Approved crate previews: "+catalogue.ids().size()+". Configured milestone views: "+milestones+". Openings disabled.";
+        return "Approved crate previews: "+catalogue.ids().size()+". Configured milestone views: "+milestones+(". " + ("enabled".equals(System.getenv("IGS_CRATES_PLAY"))
+            ? "Ledger play enabled. Use /igscrates play inbox." : "Openings disabled."));
     }
     static boolean register(CommandDispatcher<class_2168> dispatcher,Predicate<class_2168> access,Predicate<class_2168> currentStaff,
                           Supplier<UpstreamCatalogue> current,ToIntBiFunction<class_2168,UpstreamCatalogue.Crate> show,

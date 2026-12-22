@@ -20,7 +20,8 @@ public final class BundlePreviewCheck {
     }
     private static String path(class_1799 s){return class_7923.field_41178.method_10221(s.method_7909()).toString();}
     private static class_1799 slot(PreviewMenu m,int i){return m.method_7611(i).method_7677();}
-    private static boolean is(PreviewMenu m,int slot,String id,int n){var x=slot(m,slot);return !x.method_7960()&&path(x).equals("minecraft:"+id)&&x.method_7947()==n;}
+    private static boolean is(PreviewMenu m,int slot,String id,int n){return is(slot(m,slot),id,n);}
+    private static boolean is(class_1799 x,String id,int n){return !x.method_7960()&&path(x).equals("minecraft:"+id)&&x.method_7947()==n;}
     private static List<String> lore(PreviewMenu m,int s){return slot(m,s).method_57825(class_9334.field_49632,class_9290.field_49340).comp_2400().stream().map(class_2561::getString).toList();}
     private static void click(PreviewMenu m,int s,class_3222 owner){m.method_7593(s,0,class_1713.field_7790,owner);}
     private static void ok(int i,String name,boolean pass){checkNew("BP"+String.format(Locale.ROOT,"%02d",i)+" "+name,pass);}
@@ -44,6 +45,21 @@ public final class BundlePreviewCheck {
     }
     public static void run(class_3222 owner)throws Exception{
         var l=new Lab(owner);var src=List.of(entry("ender_pearl",16),entry("music_disc_13",1),entry("bread",3));
+        var delivery = new class_1661(owner);
+        for (int slot=0;slot<35;slot++) delivery.method_5447(slot,new UpstreamCatalogue.Picture("minecraft:iron_ingot",3).nativeStack(l.reg));
+        String bundle="minecraft:diamond/2,minecraft:emerald/5";
+        if (FabricPreview.grant(delivery,bundle,l.reg)||!delivery.method_5438(35).method_7960())
+            throw new AssertionError("Partial delivery");
+        delivery.method_5447(34,class_1799.field_8037);
+        if (!FabricPreview.grant(delivery,bundle,l.reg)||!is(delivery.method_5438(34),"diamond",2)
+                ||!is(delivery.method_5438(35),"emerald",5)||!is(delivery.method_5438(33),"iron_ingot",3))
+            throw new AssertionError("Bundle delivery");
+        var serial=java.util.UUID.randomUUID();
+        delivery.method_5447(1,class_1799.field_8037);
+        if (!FabricPreview.grant(delivery,"voucher/normal/"+serial,l.reg)
+                ||!is(delivery.method_5438(1),"tripwire_hook",1)
+                ||!delivery.method_5438(1).method_7964().getString().equals("IGS Key normal "+serial))
+            throw new AssertionError("Physical key");
         var custom=row("pack","true",entry("amethyst_shard",7),src);var crate=l.load(custom);var menu=l.open(crate);
         ok(1,"custom icon uses its independent native material and displayed count",is(menu,0,"amethyst_shard",7));
         ok(2,"bundle stays one weighted row and exposes actual reward identity, never a paid offer",
