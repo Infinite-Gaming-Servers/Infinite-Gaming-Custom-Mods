@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.infinitegamingservers.prism.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "server": [
+    "SignPacketMixin",
+    "InventoryMenuMixin",
+    "InventoryPacketMixin",
+    "BlockUseToggleMixin",
+    "BlockUsePacketMixin",
+    "BucketNativeMixin",
+    "BucketPacketMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

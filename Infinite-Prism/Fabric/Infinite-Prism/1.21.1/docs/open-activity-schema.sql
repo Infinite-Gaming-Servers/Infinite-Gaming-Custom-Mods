@@ -1,0 +1,10 @@
+CREATE TABLE prism_inventory_open_v1 (
+ event_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ observation_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+ scope_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ event_ms BIGINT NOT NULL,
+ dimension VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ x INT NOT NULL,y INT NOT NULL,z INT NOT NULL,
+ actor_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ block_kind ENUM('BARREL','CHEST_SINGLE') NOT NULL
+) ENGINE=InnoDB;

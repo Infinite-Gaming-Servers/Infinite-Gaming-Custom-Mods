@@ -13,13 +13,15 @@
     "server": [
       "com.infinitegamingservers.prism.FabricPrism",
       "com.infinitegamingservers.prism.SnowFormEntrypoint",
-      "com.infinitegamingservers.prism.NaturalAuditEntrypoint"
+      "com.infinitegamingservers.prism.NaturalAuditEntrypoint",
+      "com.infinitegamingservers.prism.ActivityMetadataEntrypoint"
     ]
   },
   "mixins": [
     "infinite_prism.mixins.json",
     "infinite_prism.snowform.mixins.json",
-    "infinite_prism.natural.mixins.json"
+    "infinite_prism.natural.mixins.json",
+    "infinite_prism.activity.mixins.json"
   ],
   "depends": {
     "minecraft": "~1.21.1",
