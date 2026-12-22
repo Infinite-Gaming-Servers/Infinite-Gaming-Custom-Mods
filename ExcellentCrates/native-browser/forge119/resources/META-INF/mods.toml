@@ -3,10 +3,10 @@ loaderVersion="[43.5.2]"
 license="GPL-3.0-only"
 [[mods]]
 modId="igs_crates"
-version="0.1.1-readonly"
-displayName="IGS Crates (Read-only Forge Candidate)"
+version="0.1.2-internal"
+displayName="IGS Crates (Development Forge Candidate)"
 displayTest="IGNORE_ALL_VERSION"
-description="Read-only crate preview and configured milestones. No opening, grant or database provider."
+description="Server crate previews, key administration and opt-in MariaDB openings with inventory claims."
 [[dependencies.igs_crates]]
 modId="forge"
 mandatory=true

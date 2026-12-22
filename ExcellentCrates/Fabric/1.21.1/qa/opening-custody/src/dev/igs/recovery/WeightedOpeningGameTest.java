@@ -50,7 +50,11 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
     private static boolean noOpening(MinecraftServer server){
         var d=server.method_3734().method_9235().getRoot();
         var r=d.getChild("igscrates");var b=r==null?null:r.getChild("browse");
-        return r!=null&&r.getChildren().size()==1&&b!=null
+        boolean enabled = "enabled".equals(System.getenv("IGS_CRATES_PLAY"));
+        var play = r == null ? null : r.getChild("play");
+        return r!=null&&r.getChildren().size()==(enabled?2:1)&&b!=null
+            && (enabled ? play!=null && play.getChildren().stream().map(n -> n.getName())
+                .collect(java.util.stream.Collectors.toSet()).equals(Set.of("inbox","open","physical","withdraw","claim")) : play==null)
             &&b.getChildren().stream().map(com.mojang.brigadier.tree.CommandNode::getName).collect(java.util.stream.Collectors.toSet())
                 .equals(Set.of("list","preview","milestones","status","validate","reload","keys"))&&d.getChild("crates")==null;
     }
@@ -367,7 +371,7 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
             onDb(()->new History(observed(recorder,A1),observed(recorder,A2),observed(recorder,A3)),h->{
                 var one=h.one();var two=h.two();var o=h.three();
                 var q=o.quote();var pair=NativeMixedWitness.paired(s,true);
-                ck("fresh Fabric and MariaDB retain complete freeâ†’itemâ†’issued quote order and exact observed hash chain",
+                ck("fresh Fabric and MariaDB retain complete freeÃ¢â€ â€™itemÃ¢â€ â€™issued quote order and exact observed hash chain",
                     one.quote().mode()==Mode.FREE_VIRTUAL&&two.quote().mode()==Mode.ITEM_COST&&q.mode()==Mode.ISSUED_KEY
                     &&q.prior().equals(two.quote().attempt())&&two.quote().prior().equals(one.quote().attempt())
                     &&one.primary().equals(two.backup())&&two.primary().equals(o.backup())&&o.equals(NativeMixedWitness.exact(pair,q)));

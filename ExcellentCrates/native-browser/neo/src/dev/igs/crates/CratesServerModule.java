@@ -13,7 +13,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
-/** The sole NeoForge server entrypoint. No authentication, opening listener, writer, or SQL integration. */
+/** Dedicated server entrypoint for previews, key management and opt-in ledger play. */
 @Mod(value="igs_crates",dist=Dist.DEDICATED_SERVER)
 public final class CratesServerModule {
     public CratesServerModule(){

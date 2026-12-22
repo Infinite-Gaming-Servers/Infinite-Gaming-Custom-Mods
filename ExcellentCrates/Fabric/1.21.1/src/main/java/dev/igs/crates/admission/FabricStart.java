@@ -21,7 +21,9 @@ public final class FabricStart {
         var inspection=ProtectedSaveVerification.unavailable(); // no ambient runtime provider or credentials lookup.
         var gate=StartGate.hold(settings,observe(s,null),inspection);
         var log=System.getLogger("IGS Crates");
-        log.log(System.Logger.Level.INFO,"Opening route inactive: "+gate);
+        log.log(System.Logger.Level.INFO,"Protected-save opening route inactive: "+gate);
+        log.log(System.Logger.Level.INFO,"Ledger play commands: " +
+            ("enabled".equals(System.getenv("IGS_CRATES_PLAY")) ? "enabled" : "disabled"));
         log.log(System.Logger.Level.INFO,"Protected save verification: "+inspection);
     }
     // This is read-only browser authorization, not login provenance sufficient to trust an opening transaction.

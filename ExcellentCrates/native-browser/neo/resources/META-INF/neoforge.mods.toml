@@ -3,9 +3,9 @@ loaderVersion="[4.0.44]"
 license="GPL-3.0-only"
 [[mods]]
 modId="igs_crates"
-version="0.1.1-readonly"
-displayName="IGS Crates (Read-only NeoForge Candidate)"
-description="Read-only preview and configured milestone displays. Opening, payouts and protected writers disabled."
+version="0.1.2-internal"
+displayName="IGS Crates (Development NeoForge Candidate)"
+description="Server crate previews, key administration and opt-in MariaDB openings with inventory claims."
 [[dependencies.igs_crates]]
 modId="neoforge"
 type="required"

@@ -23,7 +23,9 @@ public final class NeoStartup {
         var inspection=ProtectedSaveVerification.unavailable();
         var gate=StartGate.hold(settings,observe(s,null),inspection);
         var log=System.getLogger("IGS Crates");
-        log.log(System.Logger.Level.INFO,"Opening route inactive: "+gate);
+        log.log(System.Logger.Level.INFO,"Protected-save opening route inactive: "+gate);
+        log.log(System.Logger.Level.INFO,"Ledger play commands: " +
+            ("enabled".equals(System.getenv("IGS_CRATES_PLAY")) ? "enabled" : "disabled"));
         log.log(System.Logger.Level.INFO,"Protected save verification: "+inspection);
     }
     public static boolean currentDisplayViewer(MinecraftServer s,ServerPlayer p){
