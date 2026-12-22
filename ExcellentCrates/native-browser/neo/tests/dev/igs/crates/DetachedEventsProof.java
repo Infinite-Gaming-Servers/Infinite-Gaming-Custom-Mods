@@ -27,16 +27,22 @@ public final class DetachedEventsProof {
         var nativeD=new CommandDispatcher<CommandSourceStack>();
         bus.post(new RegisterCommandsEvent(nativeD,Commands.CommandSelection.DEDICATED,context));
         var root=nativeD.getRoot().getChild("igscrates");
+        boolean enabled = "enabled".equals(System.getenv("IGS_CRATES_PLAY"));
+        var play = root == null ? null : root.getChild("play");
+        ck("player commands require explicit opt-in and reject detached operators",
+            enabled ? play != null && !play.canUse(unowned) && noExecution(nativeD,"igscrates play inbox",unowned)
+                && play.getChildren().stream().map(x->x.getName()).collect(java.util.stream.Collectors.toSet())
+                    .equals(Set.of("inbox","open","physical","withdraw","claim")) : play == null);
         var browse=root==null?null:root.getChild("browse");
-        ck("actual dedicated command registration binds a single read-only root with seven expected children",
-            root!=null&&browse!=null&&root.getChildren().size()==1&&
+        ck("actual dedicated command registration binds a single command root with seven browse children",
+            root!=null&&browse!=null&&root.getChildren().size()==(enabled?2:1)&&
             browse.getChildren().stream().map(x->x.getName()).collect(java.util.stream.Collectors.toSet()).equals(Set.of("list","preview","milestones","status","reload","validate","keys")));
         ck("actual installed callback predicate fails closed without a stock player, even when the detached console has level 4",
             !root.canUse(unowned)&&!browse.canUse(unowned)&&noExecution(nativeD,"igscrates browse list",unowned)
             &&nativeD.getCompletionSuggestions(nativeD.parse("igscr",unowned)).join().getList().stream().noneMatch(x->"igscrates".equals(x.getText())));
         bus.post(new RegisterCommandsEvent(nativeD,Commands.CommandSelection.DEDICATED,context));
         ck("duplicate actual NeoForge event cannot add new owners, children, command aliases or grant hooks",
-            nativeD.getRoot().getChild("igscrates")==root&&root.getChild("browse")==browse&&root.getChildren().size()==1
+            nativeD.getRoot().getChild("igscrates")==root&&root.getChild("browse")==browse&&root.getChildren().size()==(enabled?2:1)
             &&nativeD.getRoot().getChild("crates")==null&&browse.getChild("open")==null);
         var foreignBus=BusBuilder.builder().build();
         CratesServerModule.bindReadOnly(foreignBus,new NeoPreview());

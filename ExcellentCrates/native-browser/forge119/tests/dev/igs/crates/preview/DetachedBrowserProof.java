@@ -274,7 +274,7 @@ public final class DetachedBrowserProof {
         ck("ordinary level zero source sees no staff command or data; staff aggregate reveals no private crate identifiers",
             !completion(d,"igscrates browse sta",user,"status")&&denied(d,"igscrates browse status",user)
             &&completion(d,"igscrates browse sta",staff,"status")&&d.execute("igscrates browse status",staff)==1
-            &&staffFeedback.seen.equals(List.of("Approved crate previews: 2. Configured milestone views: 1. Openings disabled.")));
+            &&staffFeedback.seen.equals(List.of("Approved crate previews: 2. Configured milestone views: 1. " + ("enabled".equals(System.getenv("IGS_CRATES_PLAY")) ? "Ledger play enabled. Use /igscrates play inbox." : "Openings disabled."))));
         var stale=d.parse("igscrates browse status",staff);var hint=d.parse("igscrates browse sta",staff);
         liveStaff.set(false);
         ck("fresh permission loss invalidates captured level-2 source at execute and hinted status, without leaking viewer scoped counts",
@@ -287,7 +287,7 @@ public final class DetachedBrowserProof {
         allowed.set(true);liveStaff.set(true);tableNow.set(UpstreamCatalogue.empty());
         ck("empty replacement snapshot is used immediately without stale preview or milestone disclose",
             d.execute("igscrates browse preview harvest",user)==0&&d.execute("igscrates browse status",staff)==1
-            &&staffFeedback.seen.get(staffFeedback.seen.size()-1).equals("Approved crate previews: 0. Configured milestone views: 0. Openings disabled."));
+            &&staffFeedback.seen.get(staffFeedback.seen.size()-1).equals("Approved crate previews: 0. Configured milestone views: 0. " + ("enabled".equals(System.getenv("IGS_CRATES_PLAY")) ? "Ledger play enabled. Use /igscrates play inbox." : "Openings disabled.")));
         tableNow.set(table);
         ck("duplicate registration, open, grant or claim commands are refused in the exact command kernel",
             !ForgePreview.register(d,x->true,x->true,()->table,(s,r)->7,(s,r)->8)
