@@ -76,7 +76,7 @@ The native adapter source is provided under GPL-3.0-only; the complete license t
 
 ## Virtual key regression test
 
-Use a disposable MariaDB instance with verified TLS. Create an empty voting key schema, apply `admin-keys.sql`, insert realm singleton `(1,'test')` and catalogue key `normal`. Configure the five IGS_CRATES environment variables for that test database only. This test creates balances and receipts. Discard the database after each run.
+Use a disposable MariaDB instance with verified TLS. Create an empty voting key schema, apply `admin-keys.sql` and `opening.sql`, insert realm singleton `(1,'test')` and catalogue key `normal`. Configure the five IGS_CRATES environment variables for that test database only. This test creates balances and receipts. Discard the database after each run.
 
 Set CP to the built runtime module and its Brigadier JAR separated by the platform classpath separator. With JDK 21 on Unix run
 

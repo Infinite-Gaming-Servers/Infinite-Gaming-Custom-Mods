@@ -25,5 +25,6 @@ dac30b4405628e23e3bdbcc419e9e680b958b060c79cd91837247d4171181022  tests/dev/igs/
 9a014fcade85b1dc136396225f0682559ad2341ecfb80335514707a7ef93d329  tests/dev/igs/crates/preview/DetachedBrowserProof.java
 93f640a581e3a4783d01811e5236a10a052cdddc34323cdb2971b23d74c19823  ../shared/src/dev/igs/crates/preview/CratePermission.java
 cbc0335e04120685765e1a580b8c873bd8e10a7e2fb5e43c10645ceb283e6414  ../shared/src/dev/igs/crates/preview/CatalogueReader.java
-b24a89a2c3545371ff469c3c7b6c6063a69a5a02f05fddd3a7c7bb938d4eea71  ../shared/src/dev/igs/crates/preview/KeyLedger.java
+bbfc2756a6016d6cae2e0db6150c7feb6e354c914deb7714b861bbdab1033498  ../shared/src/dev/igs/crates/preview/KeyLedger.java
 bb3bf5e9b8f105780b18ef48d7114d02fd24335d127b52d56f36c79a6394f3be  ../shared/src/dev/igs/crates/preview/KeyCommands.java
+ca3c9de89f3191acfa4b884f9c2666bc55398bc4c03e28d5a8f8f2df71073fc8  ../shared/src/dev/igs/crates/preview/OpeningLedger.java
