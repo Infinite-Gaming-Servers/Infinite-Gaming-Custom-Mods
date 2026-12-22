@@ -303,6 +303,21 @@ public final class DetachedBrowserProof {
         arg.getRoot().addChild(node);
         ck("foreign argument node cannot be merged or replaced",!ForgePreview.register(arg,x->true,x->true,()->table,(s,r)->0,(s,r)->0)
             &&arg.getRoot().getChild("igscrates")==node&&node.getChild("browse")==null&&arg.execute("foreign",user)==14);
+        var delivery = new Inventory(null);
+        for (int slot=0;slot<35;slot++) delivery.setItem(slot,new ItemStack(Items.IRON_INGOT,3));
+        String bundle="minecraft:diamond/2,minecraft:emerald/5";
+        ck("delivery refuses partial bundle without modifying any slot",
+            !ForgePreview.grant(delivery,bundle)&&delivery.getItem(35).isEmpty()&&delivery.getItem(0).getCount()==3);
+        delivery.setItem(34,ItemStack.EMPTY);
+        ck("delivery inserts exact stacks only into empty slots",
+            ForgePreview.grant(delivery,bundle)&&delivery.getItem(34).getItem()==Items.DIAMOND
+                &&delivery.getItem(34).getCount()==2&&delivery.getItem(35).getItem()==Items.EMERALD
+                &&delivery.getItem(35).getCount()==5&&delivery.getItem(33).getCount()==3);
+        delivery.setItem(1,ItemStack.EMPTY);
+        var serial=java.util.UUID.randomUUID();
+        ck("physical key retains server serial and native hook type",
+            ForgePreview.grant(delivery,"voucher/normal/"+serial)&&delivery.getItem(1).getItem()==Items.TRIPWIRE_HOOK
+                &&delivery.getItem(1).getHoverName().getString().equals("IGS Key normal "+serial));
         var nativeCopy=fixtureRoot.resolve("reviewed-copy");
         Files.createDirectories(nativeCopy.resolve("keys"));Files.createDirectory(nativeCopy.resolve("crates"));
         Files.writeString(nativeCopy.resolve("config.yml"),CONFIG);Files.writeString(nativeCopy.resolve("keys/harvest.yml"),KEY);

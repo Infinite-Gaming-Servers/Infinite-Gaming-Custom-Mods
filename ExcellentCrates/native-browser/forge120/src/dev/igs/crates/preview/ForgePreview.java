@@ -43,6 +43,11 @@ public final class ForgePreview {
         if (!register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
             (source,row)->present(source,row,PreviewMenu.View.MILESTONES))) return;
         var browse = d.getRoot().getChild("igscrates").getChild("browse");
+        if ("enabled".equals(System.getenv("IGS_CRATES_PLAY"))) {
+            new PlayCommands<CommandSourceStack>(() -> keys, this::catalogue, this::playerAccess,
+                this::heldKey, source -> source.getPlayer().getMainHandItem().shrink(1), this::deliver)
+                .register(d.getRoot().getChild("igscrates"));
+        }
         KeyCommands.register(browse, this::allowed, () -> keys);
         browse.addChild(literal("reload").requires(s -> allowed(s, CratePermission.RELOAD))
             .executes(ctx -> refresh(ctx.getSource(), CratePermission.RELOAD)).build());
@@ -85,6 +90,50 @@ public final class ForgePreview {
         return current!=null&&ForgeStartup.currentDisplayViewer(current.server(),p);
     }
     private boolean permit(CommandSourceStack s){return current!=null&&s.getServer()==current.server()&&permitted(s.getPlayer());}
+    private boolean playerAccess(CommandSourceStack s) {
+        return allowed(s, CratePermission.PLAY);
+    }
+
+    private String heldKey(CommandSourceStack source) {
+        var stack = source.getPlayer().getMainHandItem();
+        if (stack.getCount() != 1 || stack.getItem() != net.minecraft.world.item.Items.TRIPWIRE_HOOK) return "";
+        return stack.getHoverName().getString();
+    }
+
+    private boolean deliver(CommandSourceStack source, String outcome) {
+        var inventory = source.getPlayer().getInventory();
+        return grant(inventory, outcome);
+    }
+
+    static boolean grant(net.minecraft.world.entity.player.Inventory inventory, String outcome) {
+        var stacks = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+        if (outcome.startsWith("voucher/")) {
+            var fields = outcome.split("/");
+            if (fields.length != 3 || !fields[1].matches("[a-z][a-z0-9_-]{0,31}")) return false;
+            String name = "IGS Key " + fields[1] + " " + java.util.UUID.fromString(fields[2]);
+            var hook = new UpstreamCatalogue.Picture("minecraft:tripwire_hook",1).nativeStack();
+            hook.setHoverName(Component.literal(name));
+            stacks.add(hook);
+        } else {
+            for (String part : outcome.split(",",-1)) {
+                var fields = part.split("/",-1);
+                if (fields.length != 2 || !fields[0].matches("minecraft:[a-z0-9_]+")) return false;
+                int count = Integer.parseInt(fields[1]);
+                if (count < 1 || count > 64) return false;
+                stacks.add(new UpstreamCatalogue.Picture(fields[0],count).nativeStack());
+            }
+        }
+        if (stacks.isEmpty() || stacks.size() > 36) return false;
+        int[] slots = new int[stacks.size()];
+        int found = 0;
+        for (int i = 0; i < 36 && found < slots.length; i++)
+            if (inventory.getItem(i).isEmpty()) slots[found++] = i;
+        if (found < stacks.size()) return false;
+        for (int i = 0; i < slots.length; i++) inventory.setItem(slots[i],stacks.get(i));
+        inventory.setChanged();
+        return true;
+    }
+
     private boolean allowed(CommandSourceStack s, CratePermission permission){
         var player = s.getPlayer();
         if (player == null || !permit(s) || s.withSource(player) != s) return false;
@@ -143,7 +192,8 @@ public final class ForgePreview {
     }
     static String status(UpstreamCatalogue catalogue){
         long milestones=catalogue.ids().stream().filter(id->published(catalogue,id,PreviewMenu.View.MILESTONES)).count();
-        return "Approved crate previews: "+catalogue.ids().size()+". Configured milestone views: "+milestones+". Openings disabled.";
+        return "Approved crate previews: "+catalogue.ids().size()+". Configured milestone views: "+milestones+(". " + ("enabled".equals(System.getenv("IGS_CRATES_PLAY"))
+            ? "Ledger play enabled. Use /igscrates play inbox." : "Openings disabled."));
     }
     static boolean register(CommandDispatcher<CommandSourceStack> dispatcher,Predicate<CommandSourceStack> access,Predicate<CommandSourceStack> currentStaff,
                           Supplier<UpstreamCatalogue> current,ToIntBiFunction<CommandSourceStack,UpstreamCatalogue.Crate> show,
