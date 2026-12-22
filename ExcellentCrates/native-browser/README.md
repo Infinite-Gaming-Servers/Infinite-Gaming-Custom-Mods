@@ -4,6 +4,10 @@ This source checkpoint adds configurable display icons to the native read-only r
 
 ExcellentCrates 6.6.1 selects the first reward item by default. With `Custom_Preview: true`, the reward and milestone views use `PreviewData` instead. The actual reward content, count, configured odds and opening thresholds remain unchanged. The browse menu also supports plain vanilla item bundles of one to nine stacks. It validates every item in a contiguous-index export, keeps the actual input order (including repeated items), and lists each stack and quantity on both reward and milestone icons. The displayed icon remains the first configured stack unless a validated custom icon is selected. Unsupported data and invalid or oversized bundles are refused rather than silently truncated. No opening, credit, or claim is enabled here, and the read-only browse code does not contact a database.
 
+### Read-only offer API
+
+The three modules expose a typed native reader for the one-virtual-key fixed-window subset. The [separate held planning library](../native-custody/offer-planner/README.md) uses those terms with the existing protected MariaDB weighted-plan schema. Browsing does not connect to it, and a plan cannot authorize a payment or a reward. The rest of the valid preview catalogue stays read-only.
+
 ### Matching reward odds across loaders
 
 The native reward menu now uses the [same configured-odds contract](shared/ODDS-CONTRACT.md) as the pinned Fabric catalogue. The three loader builds compile one shared implementation. This fixes different six-decimal percentages for the same YAML in rare rounding cases and removes dependence on input ordering when summing many small weights.

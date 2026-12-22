@@ -1,4 +1,5 @@
 ad77d72463ff756f7b7c4c06bdb496ef14d81d0639a00e8ded0eb4d8c3a7bf9a  ../shared/src/dev/igs/crates/policy/RewardBuckets.java
+a71161debdd256b6f61e413dbe9dc6c328296763ba68fa4b14ef0cef2890ddb7  ../shared/src/dev/igs/crates/preview/ConfiguredOffer.java
 ef5c5b158c2f4bcedc29369efb31aa67abe82ebedefc8dbfb9bcce029ee1c0ee  ../shared/tests/dev/igs/crates/preview/CatalogueOddsContract.java
 b5a285d23d445a9f5ec21579b6b211aa0fcbacfc0439775071deb5566c7d0fdb  resources/META-INF/jarjar/metadata.json
 4274ab0a576b5b9f70007bc8d248f1754a4d95ff357c68cb4c0083f5e787bd63  resources/META-INF/neoforge.mods.toml
@@ -11,9 +12,10 @@ c515fbe3fe36bbbb1bbfa14db1b316838ab9cb699ff5d937ecb7310bbcf42bc0  src/dev/igs/cr
 16880ff2502736ffd01cfc3bccd376af9e2526bc2686d22a69f05f9fd1ece6e2  src/dev/igs/crates/policy/CustodyFacts.java
 770580d1b1bcf5359de70e7f9997aa57f1a972780b62bbffae193433033dde85  src/dev/igs/crates/policy/OpeningTiming.java
 75a8c51d699bd644226c57ce089e5cd016d3b3f25ae52951398c7f7a189702a6  src/dev/igs/crates/policy/ProtectedSaveVerification.java
+5d9775e70352dd22c9eba33e3be8b4604c75ccebf768dc7d2f53db26736a0749  src/dev/igs/crates/preview/NativeOfferSource.java
 9aaecb5c23a1e1f98c421ae11bb8561e13c323b3e3009ea7971a9e5b7685550a  src/dev/igs/crates/preview/NeoPreview.java
 322889ba60285ba7d7763816397827f7c29a87f33473bc8f6aa3aaa86d9b666c  src/dev/igs/crates/preview/PreviewMenu.java
-c40bc53b72bb2b2119b898be170a7c7ee53d264cd9ce6d25ce47a4863c423dd2  src/dev/igs/crates/preview/UpstreamCatalogue.java
+d038fbbc8cf40a4c53ce09fbbf3c9fdbacb2fb0687ca6092c69fc4bc7022d21f  src/dev/igs/crates/preview/UpstreamCatalogue.java
 04eb9add1803a164dde03bda0dd0e6a2b1c1adb0d6c978f80a0299b7ff50c8fc  tests/dev/igs/crates/DetachedEventsProof.java
 fb5ff37f9cf81fe3087f34e3f1817da40437c821eb338db6c7c8d0bf31371451  tests/dev/igs/crates/admission/NeoAdmissionProof.java
 df7637ac6f0be6d22e4a5f39b8b844815c059fc32715b025da2d86d7062d4fbe  tests/dev/igs/crates/admission/PolicyProof.java

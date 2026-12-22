@@ -27,6 +27,8 @@ Each branch-comparison reference below was built from a fresh source-only snapsh
 | Revised Forge 1.20.1 | `878a5a1378248bb3b8fadbcc0f5d048277bea394b903479cfda473ff5473b3d2` |
 | Revised NeoForge 1.21.1 | `0c3dd9a0d1784c9895f6086a80d05c44f19ccdafe5f504aac01153a359f288c0` |
 
+The subsequent held-offer API build of NeoForge (SHA-256 `1fcb56330c7254fbd35dd78ada3f9961a0288e977572a2adff4ad3bce21bab6e`) also reproduces the corrected tooltip in the pinned comparison.
+
 Run each loader's normal `build.sh` and isolated `run-detached.sh` to exercise these vectors. Keep the sibling `shared/` directory from this checkout. To reproduce both cross-branch controls, use `compare.sh` under a private loopback-only Linux user/network namespace, supplying the original namespace ID, Java 21, the named reference modules and each SDK as described in the script. The NeoForge comparison constructs a genuine native stock menu and checks the exact bits and displayed tooltip from both module generations. None of these actions opens a crate.
 
 Native compatibility source and shared tests are GPL-3.0-only under the same license as the loader sources (see [COPYING](../neo/COPYING)). Credit to Infinite Gaming Servers for native code and NightExpress for [upstream ExcellentCrates](https://github.com/nulli0n/ExcellentCrates-spigot). No vendor binaries or vendor source are distributed here.
