@@ -26,6 +26,23 @@ public final class CheckHooks {
         return selector instanceof List<?> methods && methods.equals(List.of(n+typ)) && i!=null&&
           ("L"+i.owner+";"+i.name+i.desc).equals(val(target,"target"))&&Integer.valueOf(0).equals(val(a,"require"));
     }
+    static AbstractInsnNode previous(AbstractInsnNode a){do{a=a.getPrevious();}while(a!=null&&a.getOpcode()<0);return a;}
+    static AbstractInsnNode next(AbstractInsnNode a){do{a=a.getNext();}while(a!=null&&a.getOpcode()<0);return a;}
+    static boolean nativeNewChunk(ClassNode cm,String owner){
+        int found=0;
+        for(var m:cm.methods)for(var in:m.instructions)if(in instanceof MethodInsnNode call&&
+                call.owner.equals(owner)&&call.name.equals("<init>")&&call.desc.equals("(Lnet/minecraft/world/level/chunk/ChunkAccess;Z)V")){
+            var zero=previous(in);var jump=previous(zero);var one=previous(jump);var branch=previous(one);var test=previous(branch);var arg=previous(test);
+            if(zero.getOpcode()!=Opcodes.ICONST_0||one.getOpcode()!=Opcodes.ICONST_1||
+               !(arg instanceof VarInsnNode v)||v.getOpcode()!=Opcodes.ALOAD||
+               !(test instanceof TypeInsnNode t)||t.getOpcode()!=Opcodes.INSTANCEOF||!t.desc.equals("net/minecraft/world/level/chunk/ImposterProtoChunk")||
+               !(jump instanceof JumpInsnNode j)||j.getOpcode()!=Opcodes.GOTO||next(j.label)!=in||
+               !(branch instanceof JumpInsnNode b)||b.getOpcode()!=Opcodes.IFNE||next(b.label)!=zero||
+               !(next(in) instanceof MethodInsnNode post)||!post.owner.equals("net/minecraftforge/eventbus/api/IEventBus")||!post.name.equals("post"))return false;
+            found++;
+        }
+        return found==1;
+    }
     public static void main(String[] args)throws Exception{
         // Dependency order: mod, patched game, vanilla SRG, Forge universal.
         if(args.length!=4)throw new IllegalArgumentException("modJar patchedServer vanillaServerSRG forgeUniversal");
@@ -55,5 +72,23 @@ public final class CheckHooks {
         ck("product chunk listener consumes native isNewChunk, not unconditional trust",index(loadCalls,load.name,"isNewChunk")!=-1&&index(loadCalls,"igs/skillwork/ForgeSiteTrust","loaded")>index(loadCalls,load.name,"isNewChunk"));
         var finish=inv(method(cls("igs/skillwork/ForgeTimber"),"finish",null));ck("finish verifies item actor and provenance before dispatch",index(finish,"igs/skillwork/ForgeTimber","player")>=0&&index(finish,"igs/skillwork/ForgeTimber","clean")>=0&&index(finish,"igs/skillwork/ForgeSkillwork","offer")>index(finish,"igs/skillwork/ForgeTimber","clean"));
         var send=inv(method(clsForge,"offer",null));ck("Forge award uses the real shared worker with the position receipt",index(send,"igs/skillwork/ForgeTimberCredit","award")>=0&&index(send,"igs/skillwork/AwardWorker","submit")>index(send,"igs/skillwork/ForgeTimberCredit","award"));
+        ck("actual Forge ChunkMap promoter posts new=true only for a non-Imposter protochunk",nativeNewChunk(cls("net/minecraft/server/level/ChunkMap"),load.name));
+        String item="net/minecraft/world/item/ItemStack",entity="net/minecraft/world/entity/Entity",state="net/minecraft/world/level/block/state/BlockState";
+        var addDesc="(L"+LEVEL+";L"+entity+";L"+item+";)Z";
+        ck("exact reobfuscated loot handler captures original helper ItemStack argument",
+             dr.desc.equals("(L"+LEVEL+";L"+entity+";L"+LEVEL+";Ljava/util/function/Supplier;L"+item+";)Z")&&
+             inv(dr).stream().anyMatch(i->i.owner.equals("igs/skillwork/ForgeTimber")&&i.name.equals("add")&&i.desc.equals(addDesc)));
+        var addCalls=inv(method(cls("igs/skillwork/ForgeTimber"),"add",addDesc));
+        int before=index(addCalls,"igs/skillwork/ForgeTimber","stockDrop");
+        int insertion=-1;for(int i=before+1;i<addCalls.size();i++)if(addCalls.get(i).owner.equals(LEVEL)&&addCalls.get(i).name.equals("m_7967_")){insertion=i;break;}
+        ck("observed offers retain stock quantity checks either side of native item insertion",before>=0&&insertion>before&&
+            index(addCalls.subList(before,insertion),item,"m_41613_")>=0&&index(addCalls.subList(insertion,addCalls.size()),item,"m_41613_")>=0);
+        var ores=cls("igs/skillwork/ForgeOres");var tool=inv(method(ores,"correctTool","(L"+state+";L"+item+";)Z"));
+        ck("tool tier delegates to pinned Minecraft ItemStack predicate after stock restriction",index(tool,ores.name,"stockPick")>=0&&
+           tool.stream().anyMatch(i->i.owner.equals(item)&&i.name.equals("m_41735_")&&i.desc.equals("(L"+state+";)Z"))&&method(cls(item),"m_41735_","(L"+state+";)Z")!=null);
+        ck("ordinary mining selected from canonical ore rows before queued award",index(send,ores.name,"row")>=0&&
+           index(send,"igs/skillwork/ForgeTimberCredit","ore")>index(send,ores.name,"row")&&index(send,"igs/skillwork/AwardWorker","submit")>index(send,"igs/skillwork/ForgeTimberCredit","ore"));
+        var write=inv(method(cls("igs/skillwork/forge120/mixin/ChunkWrites"),"skillwork$writing",null));
+        ck("chunk write observer covers replacement and exact redstone light-only exception",index(write,ores.name,"litOnly")>=0&&index(write,"igs/skillwork/ForgeSiteTrust","replacing")>index(write,ores.name,"litOnly"));
     }
 }

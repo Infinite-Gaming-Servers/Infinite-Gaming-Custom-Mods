@@ -16,6 +16,6 @@ abstract class ChunkWrites implements ForgeTimberChunk {
     private void skillwork$writing(BlockPos pos,BlockState next,boolean moving,CallbackInfoReturnable<BlockState> ci){
         if(!ForgeSkillwork.trackingConfigured())return;
         ForgeTimber.write((LevelChunk)(Object)this,pos,next);
-        if(ForgeTimber.tracks(next))skillwork$trust.replacing(pos.asLong());
+        if(ForgeTimber.enabledFor(next)&&(!igs.skillwork.ForgeOres.redstone(next)||!igs.skillwork.ForgeOres.litOnly(((LevelChunk)(Object)this).getBlockState(pos),next)))skillwork$trust.replacing(pos.asLong());
     }
 }

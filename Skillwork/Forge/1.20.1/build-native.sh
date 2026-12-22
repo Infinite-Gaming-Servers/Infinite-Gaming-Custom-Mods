@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$PWD"
-shared="$(cd ../../NeoForge/1.21.1/src/main/java/igs/skillwork && pwd)"
+shared="$(cd ../../Common/1.21.1/src/main/java/igs/skillwork && pwd)"
 lib=$(realpath "${FORGE_LIBRARIES:?Official installed Forge 1.20.1-47.4.23 libraries directory}")
 jdk17=$(realpath "${JAVA17_HOME:?Java 17 used by the official remapper}")
 jdk21=$(realpath "${JAVA21_HOME:?Compiler with --release 17}")
@@ -19,6 +19,7 @@ art="$lib/net/minecraftforge/ForgeAutoRenamingTool/0.1.22/ForgeAutoRenamingTool-
 srg="$lib/net/minecraftforge/srgutils/0.5.6/srgutils-0.5.6.jar"
 sum(){ test "$(sha256sum "$2" | cut -d' ' -f1)" = "$1" || { printf 'Unexpected input: %s\n' "$2" >&2; exit 2; }; }
 sum 42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4 "$driver"
+sum 16c690f52a92ef272f3e3a5a841cbb24dadff19da5a895885b9520c5a108be38 "$extra"
 sum cba463381db0c98d6da71ab879c8eee4e66146cb1af5449cf1525f159f56bba2 "$vanilla"
 sum 8936b063f89dbb10d1411769de1df72c130328072198f4863dde0a6b5ce218ca "$patched"
 sum 98a6c0a2318c1788db6f592357eb00d09b15316f054942ba432f71027f074fef "$uni"
@@ -56,7 +57,7 @@ done
 deps+=("$lib/net/minecraftforge/javafmllanguage/$version/javafmllanguage-$version.jar")
 cp="$cache/forge-named.jar:$cache/vanilla-named.jar:$extra:$uni$(printf ':%s' "${deps[@]}")"
 mapfile -t sources < <(find src/main/java -name '*.java' | LC_ALL=C sort)
-"$jdk21/bin/javac" --release 17 -proc:none -cp "$cp" -d "$work/classes" "${sources[@]}" "$shared/"{XpStore,AwardWorker}.java
+"$jdk21/bin/javac" --release 17 -proc:none -cp "$cp" -d "$work/classes" "${sources[@]}" "$shared/GatheringCatalog.java"
 cp -r src/main/resources/. "$work/resources/"
 cp "$driver" "$work/resources/META-INF/jarjar/mariadb-java-client-3.5.11.jar"
 cp LICENSE NOTICE.md "$work/resources/";cp -r licenses "$work/resources/"
@@ -67,3 +68,14 @@ for dep in "${deps[@]}";do libs+=(--lib "$dep");done
 "${remap[@]}" --input "$work/named.jar" --output "$work/skillwork-forge.jar" --names "$cache/to-srg.tsrg" --threads 2 "${libs[@]}" >build/reobf.log 2>&1
 mv "$work/skillwork-forge.jar" build/skillwork-forge.jar
 sha256sum build/skillwork-forge.jar
+if [[ "${1:-}" == --verify-ores ]];then
+    mkdir "$work/tests" "$work/abi"
+    "$jdk21/bin/javac" --release 17 -proc:none -cp "$work/classes:$cp" -d "$work/tests" src/test/java/igs/skillwork/ForgeOreChecks.java
+    "$jdk21/bin/jar" --create --date=2024-01-01T00:00:00Z --file "$work/test-named.jar" -C "$work/tests" .
+    "${remap[@]}" --input "$work/test-named.jar" --output "$work/test-srg.jar" --names "$cache/to-srg.tsrg" --lib "$work/named.jar" --threads 2 "${libs[@]}" >build/test-reobf.log 2>&1
+    # Detached stock registry/data only (no world/server or Mixin application).
+    "$jdk17/bin/java" -XX:ActiveProcessorCount=2 -Xmx480m -cp "$work/test-srg.jar:build/skillwork-forge.jar:$vanilla:$extra:$uni$(printf ':%s' "${deps[@]}")" igs.skillwork.ForgeOreChecks
+    asm=$(find "$lib/org/ow2/asm/asm" "$lib/org/ow2/asm/asm-tree" -name '*.jar'|paste -sd :)
+    "$jdk21/bin/javac" --release 17 -proc:none -cp "$asm" -d "$work/abi" tools/CheckHooks.java
+    "$jdk17/bin/java" -cp "$work/abi:$asm" CheckHooks build/skillwork-forge.jar "$patched" "$vanilla" "$uni"
+fi

@@ -10,5 +10,9 @@ final class ForgeTimberCredit {
         var receipt=UUID.nameUUIDFromBytes(("skillwork:block:v1:"+dimension+":"+pos).getBytes(StandardCharsets.UTF_8));
         return new XpStore.Award(receipt,owner,XpStore.Skill.WOODCUTTING,xp);
     }
+    static XpStore.Award ore(String dimension,long pos,UUID owner,GatheringCatalog.Ore ore){
+        return new XpStore.Award(GatheringCatalog.anchoredBlockReceipt(dimension,pos),owner,XpStore.Skill.MINING,
+                java.util.Objects.requireNonNull(ore).xp);
+    }
     private ForgeTimberCredit(){}
 }
