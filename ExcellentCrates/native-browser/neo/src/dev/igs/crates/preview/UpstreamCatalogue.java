@@ -32,6 +32,9 @@ final class UpstreamCatalogue {
     }
     record Key(String id,String name){}
     record Gate(Key key,int amount){}
+    record Price(String id,String name,Optional<Picture> icon,List<Gate> entries){
+        Price{Objects.requireNonNull(icon);entries=List.copyOf(entries);}
+    }
     record Reward(String id,String tier,double weight,List<Picture> contents,Picture preview){
         Reward{contents=List.copyOf(contents);}
     }
@@ -45,9 +48,9 @@ final class UpstreamCatalogue {
         boolean visible(){return !endpoints.isEmpty();}
         int finalThreshold(){return visible()?endpoints.getLast().threshold():0;}
     }
-    record Crate(String id,String name,Optional<Gate> gate,int cooldownSeconds,int openingLimit,List<Odds> odds,
+    record Crate(String id,String name,List<Price> prices,int cooldownSeconds,int openingLimit,List<Odds> odds,
                  ConfiguredMilestones milestones){
-        Crate{odds=List.copyOf(odds);Objects.requireNonNull(milestones);}
+        Crate{prices=List.copyOf(prices);odds=List.copyOf(odds);Objects.requireNonNull(milestones);}
     }
     private final SortedMap<String,Crate> crates;
     private UpstreamCatalogue(Map<String,Crate> c){crates=Collections.unmodifiableSortedMap(new TreeMap<>(c));}
@@ -138,7 +141,7 @@ final class UpstreamCatalogue {
             if(bool(c.get("Enabled"))){require(value>0,"COOLDOWN");cooldown=value;}
         }
         if(m.containsKey("OpeningLimits"))cap=num(body(m.get("OpeningLimits"),"Amount").get("Amount"),0,1_000_000,"OPEN_LIMIT");
-        Optional<Gate> gate=cost(m.getOrDefault("CostOptions",Map.of()),all,r);
+        List<Price> prices=cost(m.getOrDefault("CostOptions",Map.of()),all,r);
         var rows=body(body(m.get("Rewards"),"List").get("List"));
         require(!rows.isEmpty()&&rows.size()<=216,"REWARD_BOUNDS");
         var rs=new ArrayList<Reward>();
@@ -148,7 +151,7 @@ final class UpstreamCatalogue {
         var base=ConfiguredWeights.baseOdds(rs,Reward::tier,Reward::weight,tier);
         var odds=new ArrayList<Odds>();
         for(int i=0;i<rs.size();i++)odds.add(new Odds(rs.get(i),base.get(i)));
-        return new Crate(id,literal(m.get("Name")),gate,cooldown,cap,odds,
+        return new Crate(id,literal(m.get("Name")),prices,cooldown,cap,odds,
             configured(m.getOrDefault("Milestones",Map.of()),milestoneSetting,rs));
     }
     private static ConfiguredMilestones configured(Object value,Optional<Boolean> setting,List<Reward> all){
@@ -173,23 +176,34 @@ final class UpstreamCatalogue {
         }
         return new ConfiguredMilestones(repeat,new ArrayList<>(thresholds.values()));
     }
-    private static Optional<Gate> cost(Object o,Map<String,Key> all,HolderLookup.Provider r){
+    private static List<Price> cost(Object o,Map<String,Key> all,HolderLookup.Provider r){
         var opts=body(o);
-        if(opts.isEmpty())return Optional.empty();
-        require(opts.size()==1,"ALTERNATE_COST");
-        var outer=opts.entrySet().iterator().next();id(outer.getKey());
-        var v=body(outer.getValue(),"Enabled","Name","Icon","Entries");
-        require(bool(v.get("Enabled")),"DISABLED_COST");
-        literal(v.get("Name"));
-        if(v.containsKey("Icon"))picture(v.get("Icon"),r);
-        var entries=body(v.get("Entries"));
-        require(entries.size()==1,"COMPOUND_COST");
-        var row=entries.entrySet().iterator().next();
-        var tokens=body(row.getValue(),"Type","Key","Amount");
-        require("key".equals(tokens.get("Type")),"CURRENCY_OR_ITEM_COST");
-        Key key=all.get(id(tokens.get("Key")));
-        require(key!=null,"UNRESOLVED_KEY");
-        return Optional.of(new Gate(key,num(tokens.get("Amount"),1,64,"KEY_AMOUNT")));
+        require(opts.size()<=9,"COST_OPTIONS_BOUNDS");
+        var prices=new ArrayList<Price>();
+        for(var outer:opts.entrySet()){
+            var v=body(outer.getValue(),"Enabled","Name","Icon","Entries");
+            boolean enabled=bool(v.get("Enabled"));
+            String choice=id(outer.getKey()),name=literal(v.get("Name"));
+            var icon=v.containsKey("Icon")?Optional.of(picture(v.get("Icon"),r)):Optional.<Picture>empty();
+            var entries=body(v.get("Entries"));
+            require(!entries.isEmpty()&&entries.size()<=4,"COST_ENTRIES_BOUNDS");
+            var costs=new ArrayList<Gate>();
+            var seen=new HashSet<String>();
+            for(var entry:entries.entrySet()){
+                // Upstream commonly emits numbered entry identifiers. They are not key IDs.
+                require(entry.getKey().matches("(?:[a-z][a-z0-9_-]{0,31}|[0-9]{1,3})"),"COST_ENTRY_ID");
+                var tokens=body(entry.getValue(),"Type","Key","Amount");
+                require("key".equals(tokens.get("Type")),"CURRENCY_OR_ITEM_COST");
+                Key key=all.get(id(tokens.get("Key")));
+                require(key!=null,"UNRESOLVED_KEY");
+                require(seen.add(key.id()),"DUPLICATE_PRICE_KEY");
+                costs.add(new Gate(key,num(tokens.get("Amount"),1,64,"KEY_AMOUNT")));
+            }
+            if(enabled)prices.add(new Price(choice,name,icon,costs));
+        }
+        // Never label a configured but wholly unavailable set of prices free.
+        require(opts.isEmpty()||!prices.isEmpty(),"NO_ENABLED_PRICE");
+        return List.copyOf(prices);
     }
     private static Reward reward(String key,Object value,Map<String,Double> tiers,HolderLookup.Provider r){
         var tokens=body(value,"Type","Rarity","Weight","Broadcast","ItemsData","PreviewData","Custom_Preview","Placeholder_Apply",

@@ -19,8 +19,8 @@ import static dev.igs.crates.preview.UpstreamCatalogue.*;
 
 /** One immutable, owner-bound public catalogue view using the vanilla 9x6 screen. No content can be taken. */
 final class PreviewMenu extends ChestMenu {
-    static final int PAGE=45, PREV=45, INFO=49, VIEW=50, NEXT=53;
-    enum View {REWARDS,MILESTONES}
+    static final int PAGE=45, PREV=45, PRICES=48, INFO=49, VIEW=50, NEXT=53;
+    enum View {REWARDS,MILESTONES,PRICES}
     private final SimpleContainer surface;
     private final Player owner;
     private final Predicate<Player> current;
@@ -37,7 +37,7 @@ final class PreviewMenu extends ChestMenu {
     private PreviewMenu(int id,Inventory inventory,SimpleContainer contents,Player owner,Predicate<Player> current,Crate crate,HolderLookup.Provider r,View initial){
         super(MenuType.GENERIC_9x6,id,inventory,contents,6);
         surface=contents;this.owner=owner;this.current=current;this.crate=crate;registries=r;
-        view=initial==View.MILESTONES&&crate.milestones().visible()?View.MILESTONES:View.REWARDS;redraw();
+        view=initial==View.PRICES&&!crate.prices().isEmpty()?View.PRICES:initial==View.MILESTONES&&crate.milestones().visible()?View.MILESTONES:View.REWARDS;redraw();
     }
     static ItemStack describe(ItemStack item,String title,List<String> lore){
         if(title!=null)item.set(DataComponents.CUSTOM_NAME,Component.literal(title));
@@ -50,12 +50,20 @@ final class PreviewMenu extends ChestMenu {
         for(var stack:contents)result.add(stack.count()+" x "+stack.item());
         return result;
     }
-    private int size(){return view==View.REWARDS?crate.odds().size():crate.milestones().endpoints().size();}
+    private int size(){return view==View.PRICES?crate.prices().size():view==View.REWARDS?crate.odds().size():crate.milestones().endpoints().size();}
     private void redraw(){
         surface.clearContent();
         int start=page*PAGE;
         for(int slot=0;slot<PAGE&&start+slot<size();slot++){
-            if(view==View.MILESTONES){
+            if(view==View.PRICES){
+                var option=crate.prices().get(start+slot);
+                var details=new ArrayList<String>();
+                details.add("All entries in this option are required:");
+                for(var e:option.entries())details.add(e.amount()+" x "+e.key().name()+" ["+e.key().id()+"]");
+                details.add("Read-only. No balance check or payment.");
+                var icon=option.icon().map(p->p.nativeStack(registries)).orElseGet(()->new ItemStack(Items.PAPER));
+                surface.setItem(slot,describe(icon,option.name(),details));
+            }else if(view==View.MILESTONES){
                 var row=crate.milestones().endpoints().get(start+slot);
                 var lore=List.of("Configured threshold: "+row.threshold()+" openings",
                     "Configured display icon, not a grant.",
@@ -70,20 +78,30 @@ final class PreviewMenu extends ChestMenu {
             }
         }
         var lore=new ArrayList<String>();
-        if(view==View.MILESTONES){
+        if(view==View.PRICES){
+            lore.add("Each slot is a separate payment alternative.");
+            lore.add("Only one complete option would be needed.");
+            lore.add("This browser cannot select, spend, or open.");
+        }else if(view==View.MILESTONES){
             lore.add("Thresholds are exact configured opening counts.");
             lore.add(crate.milestones().repeats()?
                 "Configured cycle repeats at "+crate.milestones().finalThreshold()+" openings.":"Configured cycle does not repeat.");
             lore.add("No personal progress or claim is shown.");
         }else{
-            lore.add(crate.gate().map(g->"Configured cost: "+g.amount()+" virtual key(s) of "+g.key().name()).orElse("Configured cost: none"));
+            if(crate.prices().isEmpty())lore.add("Configured cost: none");
+            else if(crate.prices().size()==1&&crate.prices().get(0).entries().size()==1){
+                var g=crate.prices().get(0).entries().get(0);
+                lore.add("Configured cost: "+g.amount()+" virtual key(s) of "+g.key().name());
+            }else lore.add("Configured payment options: "+crate.prices().size()+" (see price details)");
             if(crate.cooldownSeconds()>0)lore.add("Configured cooldown: "+crate.cooldownSeconds()+"s");
             if(crate.openingLimit()>0)lore.add("Configured opening limit: "+crate.openingLimit());
             lore.add("No player balance, availability, or opening.");
         }
         lore.add("Page "+(page+1)+" / "+((size()+PAGE-1)/PAGE));
         surface.setItem(INFO,describe(new ItemStack(Items.PAPER),
-            view==View.MILESTONES?"Configured crate milestones":"Configured crate preview",lore));
+            view==View.PRICES?"Configured payment options":view==View.MILESTONES?"Configured crate milestones":"Configured crate preview",lore));
+        if(!crate.prices().isEmpty())surface.setItem(PRICES,describe(new ItemStack(Items.PAPER),
+            view==View.PRICES?"Back to reward previews":"View configured payment options",List.of()));
         if(crate.milestones().visible())surface.setItem(VIEW,describe(new ItemStack(Items.PAPER),
             view==View.MILESTONES?"Show configured reward odds":"Show configured milestones",List.of()));
         if(page>0)surface.setItem(PREV,describe(new ItemStack(Items.ARROW),"Previous page",List.of()));
@@ -91,11 +109,17 @@ final class PreviewMenu extends ChestMenu {
     }
     @Override public boolean stillValid(Player p){return p!=null&&p==owner&&current.test(p);}
     @Override public ItemStack quickMoveStack(Player p,int i){return ItemStack.EMPTY;}
+    static View navigationTarget(Crate crate,View from,int slot){
+        if(slot==PRICES&&!crate.prices().isEmpty())return from==View.PRICES?View.REWARDS:View.PRICES;
+        if(slot==VIEW&&crate.milestones().visible())return from==View.MILESTONES?View.REWARDS:View.MILESTONES;
+        return from;
+    }
     @Override public void clicked(int slot,int button,ClickType how,Player p){
         // Never call the mutating vanilla handler, including for the player's bottom inventory or cursor.
         if(!stillValid(p)||button!=0||how!=ClickType.PICKUP)return;
-        if(slot==VIEW&&crate.milestones().visible()){
-            view=view==View.REWARDS?View.MILESTONES:View.REWARDS;page=0;redraw();broadcastChanges();
+        var destination=navigationTarget(crate,view,slot);
+        if(destination!=view){
+            view=destination;page=0;redraw();broadcastChanges();
         }else if(slot==NEXT&&(page+1)*PAGE<size()){page++;redraw();broadcastChanges();}
         else if(slot==PREV&&page>0){page--;redraw();broadcastChanges();}
     }

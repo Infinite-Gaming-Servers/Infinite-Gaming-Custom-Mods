@@ -1,1 +1,1 @@
-fc3b2750ec7b39b76edbfbfaf1d5843e93f6824081af48ddad1d22b5fc3cf456  build/candidate-a.jar
+48630ddc82a46012fca3f496fb899ab360fbcb18d29eebf6c030206916e55478  build/candidate-a.jar

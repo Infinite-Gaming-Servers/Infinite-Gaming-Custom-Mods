@@ -113,7 +113,7 @@ public final class DetachedBrowserProof {
         ck("CP03 native reward slot uses display item, preserves preview odds",ui.getSlot(0).getItem().getItem()==Items.EMERALD&&ui.getSlot(0).getItem().getCount()==3&&lore(ui.getSlot(0).getItem()).contains("Configured odds: 18.750000%"));
         ck("CP04 native milestone threshold uses upstream custom icon without promising it as a reward",milestone.getSlot(0).getItem().getItem()==Items.EMERALD&&lore(milestone.getSlot(0).getItem()).contains("Configured display icon, not a grant.")&&lore(milestone.getSlot(0).getItem()).contains("Configured threshold: 5 openings"));
         ck("CP05 milestone actual content retained independently of UI icon",c.milestones().endpoints().get(0).contents().equals(reward.contents())&&c.milestones().endpoints().get(0).preview().equals(reward.preview()));
-        ck("CP06 unrelated native reward, milestone, price and odds unchanged",ui.getSlot(1).getItem().getItem()==Items.IRON_INGOT&&milestone.getSlot(1).getItem().getItem()==Items.DIAMOND&&c.gate().orElseThrow().amount()==2&&c.odds().get(0).chance()==.1875);
+        ck("CP06 unrelated native reward, milestone, price and odds unchanged",ui.getSlot(1).getItem().getItem()==Items.IRON_INGOT&&milestone.getSlot(1).getItem().getItem()==Items.DIAMOND&&c.prices().get(0).entries().get(0).amount()==2&&c.odds().get(0).chance()==.1875);
         ck("CP07 explicit false chooses first content even if valid distinct icon configured",one(nativeRegistry,custom("false",icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.contents().get(0)));
         ck("CP08 missing switch defaults to false as in upstream loadAdditional",one(nativeRegistry,custom(null,icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.contents().get(0)));
         ck("CP09 missing enabled icon refuses instead of presenting invented item",refuses(()->one(nativeRegistry,custom("true",""),KEY),"CUSTOM_PREVIEW_MISSING"));
@@ -127,6 +127,40 @@ public final class DetachedBrowserProof {
     }
     private static String additional(String id,String item,int n){
         return "        '"+id+"':\n          Provider: vanilla\n          Data:\n            DataVersion: 4556\n            Value: '{count:"+n+",id:\"minecraft:"+item+"\"}'\n";
+    }
+    private static void priceChecks(RegistryAccess nativeRegistry){
+        int start=BASE.indexOf("CostOptions:"),end=BASE.indexOf("Rewards:",start);
+        String v="    Enabled: true\n    Name: Twin Keys\n    Entries:\n      0: {Type: key, Key: harvest, Amount: 2}\n      1: {Type: key, Key: frost, Amount: 3}\n";
+        String second="  solo:\n    Enabled: true\n    Name: Frost Pass\n    Icon: {Provider: vanilla, Data: {DataVersion: 4556, Value: '{count:2,id:\"minecraft:diamond\"}'}}\n    Entries:\n      cost: {Type: key, Key: frost, Amount: 6}\n";
+        String both="CostOptions:\n  twin:\n"+v+second;
+        java.util.function.Function<String,UpstreamCatalogue.Crate> parse=mid->UpstreamCatalogue.parse(CONFIG,
+            Map.of("harvest",KEY,"frost","Name: Frost Key\nVirtual: true\n"),Map.of("harvest",BASE.substring(0,start)+mid+BASE.substring(end)+M)).crate("harvest").orElseThrow();
+        var c=parse.apply(both);
+        var inv=new Inventory(null);inv.setItem(0,new ItemStack(Items.IRON_INGOT,7));
+        var ui=new PreviewMenu(23,inv,null,p->false,c,PreviewMenu.View.PRICES);
+        var main=new PreviewMenu(24,inv,null,p->false,c,PreviewMenu.View.REWARDS);
+        ck("PO01 two independent alternatives retain distinct IDs instead of merging prices",c.prices().stream().map(UpstreamCatalogue.Price::id).toList().equals(List.of("twin","solo")));
+        ck("PO02 conjunctive entries retain separate quantities and linked key IDs",c.prices().get(0).entries().stream().map(x->x.key().id()+":"+x.amount()).toList().equals(List.of("harvest:2","frost:3")));
+        ck("PO03 native option slots show configured names and icon or neutral paper",ui.currentView()==PreviewMenu.View.PRICES&&ui.getSlot(0).getItem().getItem()==Items.PAPER&&ui.getSlot(1).getItem().getItem()==Items.DIAMOND&&ui.getSlot(1).getItem().getCount()==2&&ui.getSlot(1).getItem().getHoverName().getString().equals("Frost Pass"));
+        ck("PO04 native detail distinguishes AND within option from OR across slots",lore(ui.getSlot(0).getItem()).equals(List.of("All entries in this option are required:","2 x Harvest Key [harvest]","3 x Frost Key [frost]","Read-only. No balance check or payment."))&&lore(ui.getSlot(49).getItem()).contains("Each slot is a separate payment alternative."));
+        ck("PO05 existing reward preview shows price navigation and never calls multiple options free",main.getSlot(48).getItem().getHoverName().getString().equals("View configured payment options")&&lore(main.getSlot(49).getItem()).contains("Configured payment options: 2 (see price details)")&&main.getSlot(0).getItem().getItem()==Items.GOLD_INGOT);
+        var subset=parse.apply(both.replace("solo:\n    Enabled: true","solo:\n    Enabled: false"));
+        ck("PO06 fully validated disabled alternative absent from visible prices",subset.prices().size()==1&&subset.prices().get(0).id().equals("twin"));
+        ck("PO07 all disabled options cannot be mislabelled as free",refuses(()->parse.apply(both.replace("Enabled: true","Enabled: false")),"NO_ENABLED_PRICE"));
+        ck("PO08 unresolvable key anywhere in alternative refuses entire preview",refuses(()->parse.apply(both.replace("Key: frost, Amount: 6","Key: absent, Amount: 6")),"UNRESOLVED_KEY"));
+        ck("PO09 duplicate key in one option is refused, not counted twice or merged",refuses(()->parse.apply(both.replace("Key: frost, Amount: 3","Key: harvest, Amount: 3")),"DUPLICATE_PRICE_KEY"));
+        ck("PO10 currency alternative is never dropped or presented as a virtual key",refuses(()->parse.apply(both.replace("cost: {Type: key","cost: {Type: currency")),"CURRENCY_OR_ITEM_COST"));
+        ck("PO11 invalid unused icon refuses closed rather than representing partial pricing",refuses(()->parse.apply(both.replace("Enabled: true\n    Name: Frost Pass","Enabled: false\n    Name: Frost Pass").replace("Provider: vanilla","Provider: external")),"ITEM_PROVIDER"));
+        ck("PO12 oversize alternative list fails as a whole without truncation",refuses(()->parse.apply("CostOptions:\n"+java.util.stream.IntStream.range(0,10).mapToObj(i->"  p"+i+":\n"+v).collect(java.util.stream.Collectors.joining())),"COST_OPTIONS_BOUNDS"));
+        var free=parse.apply("CostOptions: {}\n");
+        var freeUi=new PreviewMenu(25,inv,null,p->false,free,PreviewMenu.View.PRICES);
+        ck("PO13 real empty option set has no price menu and retains clear free label",freeUi.currentView()==PreviewMenu.View.REWARDS&&freeUi.getSlot(48).getItem().isEmpty()&&lore(freeUi.getSlot(49).getItem()).contains("Configured cost: none"));
+        for(ClickType click:ClickType.values())ui.clicked(1,0,click,null);
+        ck("PO14 detached cost view cannot take price icon or alter player inventory",ui.quickMoveStack(null,1).isEmpty()&&ui.getCarried().isEmpty()&&inv.getItem(0).getCount()==7&&ui.getSlot(1).getItem().getCount()==2);
+        ck("PO15 empty entry list cannot turn a named option into an apparently free price",refuses(()->parse.apply("CostOptions:\n  x: {Enabled: true, Name: Discount, Entries: {}}\n"),"COST_ENTRIES_BOUNDS"));
+        ck("PO16 milestone action shown inside prices targets milestones, not rewards",ui.getSlot(50).getItem().getHoverName().getString().equals("Show configured milestones")&&PreviewMenu.navigationTarget(c,PreviewMenu.View.PRICES,50)==PreviewMenu.View.MILESTONES);
+        ck("PO17 price button opens prices from milestones and returns to rewards from price view",PreviewMenu.navigationTarget(c,PreviewMenu.View.MILESTONES,48)==PreviewMenu.View.PRICES&&PreviewMenu.navigationTarget(c,PreviewMenu.View.PRICES,48)==PreviewMenu.View.REWARDS);
+        ck("PO18 reward slots are not navigational and absent cost button cannot expose prices",PreviewMenu.navigationTarget(c,PreviewMenu.View.PRICES,1)==PreviewMenu.View.PRICES&&PreviewMenu.navigationTarget(free,PreviewMenu.View.REWARDS,48)==PreviewMenu.View.REWARDS);
     }
     private static void bundleChecks(RegistryAccess nativeRegistry) {
         var first=row("gold","common",1,"gold_ingot",2);String two=additional("1","iron_ingot",4);
@@ -173,7 +207,7 @@ public final class DetachedBrowserProof {
             &&approved.odds().get(approved.odds().size()-1).reward().contents().get(0).nativeStack().getCount()==4
             &&approved.odds().get(approved.odds().size()-1).reward().contents().get(0).nativeStack()!=approved.odds().get(approved.odds().size()-1).reward().contents().get(0).nativeStack());
         ck("same shared rarity model and configured cost/limits visible; no unused rarity chance",
-            approved.gate().orElseThrow().amount()==2&&approved.cooldownSeconds()==45&&approved.openingLimit()==9
+            approved.prices().get(0).entries().get(0).amount()==2&&approved.cooldownSeconds()==45&&approved.openingLimit()==9
             &&approved.odds().stream().map(UpstreamCatalogue.Odds::chance).toList().equals(List.of(.1875,.5625,.25)));
         ck("same approved native milestone thresholds, explicit repeat flag and no fallback for other crates",
             approved.milestones().repeats()&&approved.milestones().endpoints().stream().map(UpstreamCatalogue.Milestone::threshold).toList().equals(List.of(5,20))
@@ -195,6 +229,7 @@ public final class DetachedBrowserProof {
             &&refuses(()->one(nativeRegistry,BASE.replace("DataVersion: 4556","DataVersion: 3955"),KEY),"ITEM_DATA_VERSION"));
         customChecks(nativeRegistry);
         bundleChecks(nativeRegistry);
+        priceChecks(nativeRegistry);
         var inv=new Inventory(null);var reserved=new ItemStack(Items.EMERALD,6);inv.setItem(0,reserved.copy());
         var rewards=new PreviewMenu(7,inv,null,p->true,approved,PreviewMenu.View.REWARDS);
         var milestones=new PreviewMenu(8,inv,null,p->true,approved,PreviewMenu.View.MILESTONES);

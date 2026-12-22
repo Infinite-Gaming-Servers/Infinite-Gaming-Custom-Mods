@@ -1,8 +1,14 @@
-# ExcellentCrates native browser: custom reward previews
+# ExcellentCrates native browser
 
 This source checkpoint adds configurable display icons to the native read-only reward and milestone menus. It is a development module, not a production release, a crate-opening engine, or a server installation package.
 
 ExcellentCrates 6.6.1 selects the first reward item by default. With `Custom_Preview: true`, the reward and milestone views use `PreviewData` instead. The actual reward content, count, configured odds and opening thresholds remain unchanged. The browse menu also supports plain vanilla item bundles of one to nine stacks. It validates every item in a contiguous-index export, keeps the actual input order (including repeated items), and lists each stack and quantity on both reward and milestone icons. The displayed icon remains the first configured stack unless a validated custom icon is selected. Unsupported data and invalid or oversized bundles are refused rather than silently truncated. No opening, credit, or claim is enabled here, and the read-only browse code does not contact a database.
+
+### Viewing opening prices
+
+In `/igscrates browse preview <crate>`, choose **View configured payment options**. Each slot in the price view represents **one alternative**; its tooltip lists **all the keys** that option requires. It shows the configured name and representable icon (or a neutral paper icon when omitted). The screen never checks player balances, takes a key, or opens the crate. Use **Back to reward previews** to return.
+
+The supported subset is at most nine options with one to four distinct virtual keys per option; a key may be reused in a different alternative. Disabled options are validated but not displayed. A completely disabled catalogue entry, ambiguous duplicate key within one option, currency or physical keys, or unsupported/invalid entries refuse the crate preview rather than changing the price. An empty, unpriced crate remains viewable and has no price button. This is not the upstream purchasing/affordability screen.
 
 | Module | Target | Runtime |
 | --- | --- | --- |
@@ -11,6 +17,8 @@ ExcellentCrates 6.6.1 selects the first reward item by default. With `Custom_Pre
 | neo | NeoForge 21.1.250, Minecraft 1.21.1 | Java 21 |
 
 ## Checks
+
+Eighteen new price-option cases (PO01–PO18) ran on each exact loader package, covering native navigation items and tooltips, single versus compound/alternative pricing, independent quantities and display icons, disabled and genuinely free inputs, refusal cases, unchanged player inventory, and transitions between price, milestone and reward screens. Run `python3 verify-prices.py` with the same `JDK21` and `EXCELLENTCRATES_661` pins described below to check upstream availability, entry requirements, quantity and menu call paths.
 
 Fifteen custom-icon cases (CP01 to CP15) and twelve additional bundle cases (BP01 to BP12) ran on all three exact loader packages. The latter cover ordered contents, stacking quantities, source encounter order versus numeric key sorting, independent custom icons, milestone content, unsupported entries, bounds and immutable lists. They cover separate reward/display identity and quantity, both inventory menus, milestone contents, unchanged economics, disabled and omitted switches, unsupported descriptors, and independent native stacks. The target-specific evidence directories record native detached checks and normalized package identities. The detached harness uses the official vanilla item registry and container classes. It does not claim authenticated gameplay, a live world, client rendering, MariaDB transaction behavior, or readiness for a production deployment. The official dedicated loaders discovered the exact candidates and stopped with the EULA unchanged.
 
