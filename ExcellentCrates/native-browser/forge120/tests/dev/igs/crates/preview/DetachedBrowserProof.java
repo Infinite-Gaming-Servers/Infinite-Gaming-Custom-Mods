@@ -106,16 +106,16 @@ public final class DetachedBrowserProof {
         var c=one(nativeRegistry,src,KEY).crate("harvest").orElseThrow();
         var reward=c.odds().get(0).reward();
         ck("CP01 explicit custom item selects exact emerald item and count",reward.preview().item().equals("minecraft:emerald")&&reward.preview().count()==3);
-        ck("CP02 actual reward remains separately identified as two gold despite three-emerald icon",reward.stack().item().equals("minecraft:gold_ingot")&&reward.stack().count()==2);
+        ck("CP02 actual reward remains separately identified as two gold despite three-emerald icon",reward.contents().get(0).item().equals("minecraft:gold_ingot")&&reward.contents().get(0).count()==2);
         var inv=new Inventory(null);inv.setItem(0,new ItemStack(Items.IRON_INGOT,9));
         var ui=new PreviewMenu(13,inv,null,p->false,c,PreviewMenu.View.REWARDS);
         var milestone=new PreviewMenu(14,inv,null,p->false,c,PreviewMenu.View.MILESTONES);
         ck("CP03 native reward slot uses display item, preserves preview odds",ui.getSlot(0).getItem().getItem()==Items.EMERALD&&ui.getSlot(0).getItem().getCount()==3&&lore(ui.getSlot(0).getItem()).contains("Configured odds: 18.750000%"));
         ck("CP04 native milestone threshold uses upstream custom icon without promising it as a reward",milestone.getSlot(0).getItem().getItem()==Items.EMERALD&&lore(milestone.getSlot(0).getItem()).contains("Configured display icon, not a grant.")&&lore(milestone.getSlot(0).getItem()).contains("Configured threshold: 5 openings"));
-        ck("CP05 milestone actual content retained independently of UI icon",c.milestones().endpoints().get(0).contents().equals(reward.stack())&&c.milestones().endpoints().get(0).preview().equals(reward.preview()));
+        ck("CP05 milestone actual content retained independently of UI icon",c.milestones().endpoints().get(0).contents().equals(reward.contents())&&c.milestones().endpoints().get(0).preview().equals(reward.preview()));
         ck("CP06 unrelated native reward, milestone, price and odds unchanged",ui.getSlot(1).getItem().getItem()==Items.IRON_INGOT&&milestone.getSlot(1).getItem().getItem()==Items.DIAMOND&&c.gate().orElseThrow().amount()==2&&c.odds().get(0).chance()==.1875);
-        ck("CP07 explicit false chooses first content even if valid distinct icon configured",one(nativeRegistry,custom("false",icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.stack()));
-        ck("CP08 missing switch defaults to false as in upstream loadAdditional",one(nativeRegistry,custom(null,icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.stack()));
+        ck("CP07 explicit false chooses first content even if valid distinct icon configured",one(nativeRegistry,custom("false",icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.contents().get(0)));
+        ck("CP08 missing switch defaults to false as in upstream loadAdditional",one(nativeRegistry,custom(null,icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.contents().get(0)));
         ck("CP09 missing enabled icon refuses instead of presenting invented item",refuses(()->one(nativeRegistry,custom("true",""),KEY),"CUSTOM_PREVIEW_MISSING"));
         ck("CP10 wrong data version on explicit icon refuses",refuses(()->one(nativeRegistry,custom("true",icon.replace("4556","3955")),KEY),"ITEM_DATA_VERSION"));
         ck("CP11 disabled but unrepresentable icon provider not silently discarded",refuses(()->one(nativeRegistry,custom("false",icon.replace("vanilla","missing")),KEY),"ITEM_PROVIDER"));
@@ -123,7 +123,41 @@ public final class DetachedBrowserProof {
         ck("CP13 quoted nonboolean switch cannot silently select a different icon",refuses(()->one(nativeRegistry,custom("'true'",icon),KEY),"BOOLEAN"));
         ck("CP14 native display stacks are independent from milestone and underlying catalogue",ui.getSlot(0).getItem()!=milestone.getSlot(0).getItem()&&reward.preview().nativeStack()!=ui.getSlot(0).getItem());
         ui.getSlot(0).getItem().shrink(1);
-        ck("CP15 divergent native UI copy does not alter second view, personal inventory, or real reward plan",milestone.getSlot(0).getItem().getCount()==3&&inv.getItem(0).getItem()==Items.IRON_INGOT&&inv.getItem(0).getCount()==9&&reward.stack().nativeStack().getCount()==2&&reward.preview().nativeStack().getCount()==3);
+        ck("CP15 divergent native UI copy does not alter second view, personal inventory, or real reward plan",milestone.getSlot(0).getItem().getCount()==3&&inv.getItem(0).getItem()==Items.IRON_INGOT&&inv.getItem(0).getCount()==9&&reward.contents().get(0).nativeStack().getCount()==2&&reward.preview().nativeStack().getCount()==3);
+    }
+    private static String additional(String id,String item,int n){
+        return "        '"+id+"':\n          Provider: vanilla\n          Data:\n            DataVersion: 4556\n            Value: '{count:"+n+",id:\"minecraft:"+item+"\"}'\n";
+    }
+    private static void bundleChecks(RegistryAccess nativeRegistry) {
+        var first=row("gold","common",1,"gold_ingot",2);String two=additional("1","iron_ingot",4);
+        String three=additional("2","diamond",5);String bundle=BASE.replace(first,first+two+three)+M;
+        var cfg=one(nativeRegistry,bundle,KEY).crate("harvest").orElseThrow();
+        var rr=cfg.odds().get(0).reward();var content=rr.contents();
+        ck("BP01 sequential bundle keeps distinct ordered identifiers and amounts",content.stream().map(UpstreamCatalogue.Picture::item).toList().equals(List.of("minecraft:gold_ingot","minecraft:iron_ingot","minecraft:diamond"))&&content.stream().map(UpstreamCatalogue.Picture::count).toList().equals(List.of(2,4,5)));
+        ck("BP02 ordinary bundle preview remains first content and retains one reward weight",rr.preview().equals(content.get(0))&&cfg.odds().size()==3&&cfg.odds().get(0).chance()==.1875);
+        var inv=new Inventory(null);
+        var rewards=new PreviewMenu(9,inv,null,p->false,cfg,PreviewMenu.View.REWARDS);
+        var m=new PreviewMenu(10,inv,null,p->false,cfg,PreviewMenu.View.MILESTONES);
+        var lines=List.of("Configured bundle: 3 stacks","2 x minecraft:gold_ingot","4 x minecraft:iron_ingot","5 x minecraft:diamond");
+        ck("BP03 actual reward slot preserves bundled contents as ordered literal lore",java.util.Collections.indexOfSubList(lore(rewards.getSlot(0).getItem()),lines)>=0&&rewards.getSlot(0).getItem().getItem()==Items.GOLD_INGOT);
+        ck("BP04 actual milestone slot preserves same ordered bundle without treating contents as multiple milestones",cfg.milestones().endpoints().size()==2&&cfg.milestones().endpoints().get(0).contents().equals(content)&&java.util.Collections.indexOfSubList(lore(m.getSlot(0).getItem()),lines)>=0);
+        String icon="      PreviewData:\n        Provider: vanilla\n        Data:\n          DataVersion: 4556\n          Value: '{count:7,id:\"minecraft:emerald\"}'\n";
+        String customBundle=bundle.replace("    gold:\n","    gold:\n      Custom_Preview: true\n"+icon);
+        var customCfg=one(nativeRegistry,customBundle,KEY).crate("harvest").orElseThrow();
+        var customUi=new PreviewMenu(11,inv,null,p->false,customCfg,PreviewMenu.View.REWARDS);
+        ck("BP05 custom icon overrides first stack only for display; bundle unchanged",customUi.getSlot(0).getItem().getItem()==Items.EMERALD&&customUi.getSlot(0).getItem().getCount()==7&&customCfg.odds().get(0).reward().contents().equals(content)&&java.util.Collections.indexOfSubList(lore(customUi.getSlot(0).getItem()),lines)>=0);
+        int split=first.indexOf("        '0':");
+        var rev=BASE.replace(first,first.substring(0,split)+three+first.substring(split)+two);
+        var alternate=one(nativeRegistry,rev,KEY).crate("harvest").orElseThrow().odds().get(0).reward();
+        ck("BP06 reordered input uses upstream observed encounter order instead of sorting by numeric key",alternate.preview().item().equals("minecraft:diamond")&&alternate.contents().get(1).item().equals("minecraft:gold_ingot"));
+        ck("BP07 corrupt later stack cannot be masked by valid custom icon",refuses(()->one(nativeRegistry,customBundle.replace("minecraft:iron_ingot","minecraft:unlisted"),KEY),"ITEM_REGISTRY"));
+        ck("BP08 sparse noncanonical position keys refused rather than guessed",refuses(()->one(nativeRegistry,bundle.replace("        '1':","        '3':"),KEY),"ITEM_BUNDLE_INDEX"));
+        ck("BP09 repeated descriptor retained as a distinct content row without coalescing",one(nativeRegistry,BASE.replace(first,first+additional("1","gold_ingot",2)),KEY).crate("harvest").orElseThrow().odds().get(0).reward().contents().equals(List.of(content.get(0),content.get(0))));
+        var many=new StringBuilder(first);for(int i=1;i<9;i++)many.append(additional(""+i,"iron_ingot",i));
+        ck("BP10 nine bounded stacks all retained",one(nativeRegistry,BASE.replace(first,many),KEY).crate("harvest").orElseThrow().odds().get(0).reward().contents().size()==9);
+        ck("BP11 tenth stack refuses complete source instead of partial listing",refuses(()->one(nativeRegistry,BASE.replace(first,many.toString()+additional("9","diamond",1)),KEY),"ITEM_BUNDLE_BOUNDS"));
+        boolean immutable=false;try{content.add(content.get(0));}catch(UnsupportedOperationException good){immutable=true;}
+        ck("BP12 retained bundle is immutable and no menu grants items to inventory",immutable&&inv.isEmpty()&&rewards.quickMoveStack(null,0).isEmpty()&&rewards.getCarried().isEmpty());
     }
     public static void main(String[] args)throws Exception{
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
@@ -135,9 +169,9 @@ public final class DetachedBrowserProof {
             SharedConstants.getCurrentVersion().getDataVersion().getVersion()==3465&&Runtime.version().feature()==17
             &&ItemStack.class.getProtectionDomain().getCodeSource().getLocation().toString().endsWith("server-1.20.1-20230612.114412-srg.jar")
             &&Files.notExists(Path.of("eula.txt"))&&Files.notExists(Path.of("world")));
-        ck("native official registry resolves exact safe item metadata and independent item instances",approved.odds().get(0).reward().stack().nativeStack().getItem()==Items.GOLD_INGOT
-            &&approved.odds().get(approved.odds().size()-1).reward().stack().nativeStack().getCount()==4
-            &&approved.odds().get(approved.odds().size()-1).reward().stack().nativeStack()!=approved.odds().get(approved.odds().size()-1).reward().stack().nativeStack());
+        ck("native official registry resolves exact safe item metadata and independent item instances",approved.odds().get(0).reward().contents().get(0).nativeStack().getItem()==Items.GOLD_INGOT
+            &&approved.odds().get(approved.odds().size()-1).reward().contents().get(0).nativeStack().getCount()==4
+            &&approved.odds().get(approved.odds().size()-1).reward().contents().get(0).nativeStack()!=approved.odds().get(approved.odds().size()-1).reward().contents().get(0).nativeStack());
         ck("same shared rarity model and configured cost/limits visible; no unused rarity chance",
             approved.gate().orElseThrow().amount()==2&&approved.cooldownSeconds()==45&&approved.openingLimit()==9
             &&approved.odds().stream().map(UpstreamCatalogue.Odds::chance).toList().equals(List.of(.1875,.5625,.25)));
@@ -160,6 +194,7 @@ public final class DetachedBrowserProof {
             &&refuses(()->one(nativeRegistry,BASE.replace("Weight: 1","Weight: 0"),KEY),"WEIGHT")
             &&refuses(()->one(nativeRegistry,BASE.replace("DataVersion: 4556","DataVersion: 3955"),KEY),"ITEM_DATA_VERSION"));
         customChecks(nativeRegistry);
+        bundleChecks(nativeRegistry);
         var inv=new Inventory(null);var reserved=new ItemStack(Items.EMERALD,6);inv.setItem(0,reserved.copy());
         var rewards=new PreviewMenu(7,inv,null,p->true,approved,PreviewMenu.View.REWARDS);
         var milestones=new PreviewMenu(8,inv,null,p->true,approved,PreviewMenu.View.MILESTONES);

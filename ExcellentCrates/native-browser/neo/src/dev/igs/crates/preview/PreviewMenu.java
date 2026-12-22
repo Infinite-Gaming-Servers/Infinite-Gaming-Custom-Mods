@@ -43,6 +43,13 @@ final class PreviewMenu extends ChestMenu {
         if(title!=null)item.set(DataComponents.CUSTOM_NAME,Component.literal(title));
         item.set(DataComponents.LORE,new ItemLore(lore.stream().<Component>map(Component::literal).toList()));return item;
     }
+    private static List<String> withContents(List<String> lore,List<Picture> contents){
+        if(contents.size()==1)return lore;
+        var result=new ArrayList<>(lore);
+        result.add("Configured bundle: "+contents.size()+" stacks");
+        for(var stack:contents)result.add(stack.count()+" x "+stack.item());
+        return result;
+    }
     private int size(){return view==View.REWARDS?crate.odds().size():crate.milestones().endpoints().size();}
     private void redraw(){
         surface.clearContent();
@@ -53,13 +60,13 @@ final class PreviewMenu extends ChestMenu {
                 var lore=List.of("Configured threshold: "+row.threshold()+" openings",
                     "Configured display icon, not a grant.",
                     "No personal progress, cost or claim.");
-                surface.setItem(slot,describe(row.preview().nativeStack(registries),null,lore));
+                surface.setItem(slot,describe(row.preview().nativeStack(registries),null,withContents(lore,row.contents())));
             }else{
                 var row=crate.odds().get(start+slot);
                 var lore=List.of("Configured tier: "+row.reward().tier(),
                     "Configured odds: "+String.format(Locale.ROOT,"%.6f%%",100*row.chance()),
                     "Preview only. No reward or key is transferred.");
-                surface.setItem(slot,describe(row.reward().preview().nativeStack(registries),null,lore));
+                surface.setItem(slot,describe(row.reward().preview().nativeStack(registries),null,withContents(lore,row.reward().contents())));
             }
         }
         var lore=new ArrayList<String>();

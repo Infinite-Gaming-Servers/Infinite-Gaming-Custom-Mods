@@ -32,9 +32,13 @@ final class UpstreamCatalogue {
     }
     record Key(String id,String name){}
     record Gate(Key key,int amount){}
-    record Reward(String id,String tier,double weight,Picture stack,Picture preview){}
+    record Reward(String id,String tier,double weight,List<Picture> contents,Picture preview){
+        Reward{contents=List.copyOf(contents);}
+    }
     record Odds(Reward reward,double chance){}
-    record Milestone(int threshold,Picture contents,Picture preview){}
+    record Milestone(int threshold,List<Picture> contents,Picture preview){
+        Milestone{contents=List.copyOf(contents);}
+    }
     record ConfiguredMilestones(boolean repeats,List<Milestone> endpoints){
         ConfiguredMilestones{endpoints=List.copyOf(endpoints);}
         static ConfiguredMilestones none(){return new ConfiguredMilestones(false,List.of());}
@@ -165,7 +169,7 @@ final class UpstreamCatalogue {
             int threshold=num(row.get("Openings"),1,1_000_000,"MILESTONE_THRESHOLD");
             var reward=fromReward.get(id(row.get("Reward_Id")));
             require(reward!=null,"MILESTONE_UNRESOLVED_REWARD");
-            require(thresholds.putIfAbsent(threshold,new Milestone(threshold,reward.stack(),reward.preview()))==null,"MILESTONE_DUPLICATE_THRESHOLD");
+            require(thresholds.putIfAbsent(threshold,new Milestone(threshold,reward.contents(),reward.preview()))==null,"MILESTONE_DUPLICATE_THRESHOLD");
         }
         return new ConfiguredMilestones(repeat,new ArrayList<>(thresholds.values()));
     }
@@ -200,13 +204,18 @@ final class UpstreamCatalogue {
         String tier=id(tokens.get("Rarity"));
         require(tiers.containsKey(tier),"UNRESOLVED_RARITY");
         var data=body(tokens.get("ItemsData"));
-        require(data.size()==1&&data.containsKey("0"),"ITEM_BUNDLE");
-        var item=picture(data.get("0"),r);
+        require(!data.isEmpty()&&data.size()<=9,"ITEM_BUNDLE_BOUNDS");
+        // NightCore reads the section by encounter order, not sorted numeric key order.
+        // Accept only entire bounded, contiguous-index exports. Never merge or drop stacks.
+        for(int i=0;i<data.size();i++)require(data.containsKey(Integer.toString(i)),"ITEM_BUNDLE_INDEX");
+        var contents=new ArrayList<Picture>(data.size());
+        for(var valueRow:data.values())contents.add(picture(valueRow,r));
+        var item=contents.get(0);
         // Upstream ItemReward.getPreview selects configured PreviewData only when custom preview is on.
         // Always validate any explicit preview descriptor, even if display selection does not use it.
         require(!useIcon||tokens.containsKey("PreviewData"),"CUSTOM_PREVIEW_MISSING");
         var supplied=tokens.containsKey("PreviewData")?picture(tokens.get("PreviewData"),r):item;
-        return new Reward(key,tier,weight(tokens.get("Weight")),item,useIcon?supplied:item);
+        return new Reward(key,tier,weight(tokens.get("Weight")),contents,useIcon?supplied:item);
     }
     private static void disabled(Object o,String reason,String... allowed){
         var a=new ArrayList<>(Arrays.asList(allowed));a.add("Enabled");

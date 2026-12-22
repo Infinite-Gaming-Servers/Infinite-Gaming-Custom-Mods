@@ -21,6 +21,18 @@ PASS N CP12 custom display cannot hide malformed real contents
 PASS N CP13 quoted nonboolean switch cannot silently select a different icon 
 PASS N CP14 native display stacks are independent from milestone and underlying catalogue 
 PASS N CP15 divergent native UI copy does not alter second view, personal inventory, or real reward plan 
+PASS N BP01 sequential bundle keeps distinct ordered identifiers and amounts 
+PASS N BP02 ordinary bundle preview remains first content and retains one reward weight 
+PASS N BP03 actual reward slot preserves bundled contents as ordered literal lore 
+PASS N BP04 actual milestone slot preserves same ordered bundle without treating contents as multiple milestones 
+PASS N BP05 custom icon overrides first stack only for display; bundle unchanged 
+PASS N BP06 reordered input uses upstream observed encounter order instead of sorting by numeric key 
+PASS N BP07 corrupt later stack cannot be masked by valid custom icon 
+PASS N BP08 sparse noncanonical position keys refused rather than guessed 
+PASS N BP09 repeated descriptor retained as a distinct content row without coalescing 
+PASS N BP10 nine bounded stacks all retained 
+PASS N BP11 tenth stack refuses complete source instead of partial listing 
+PASS N BP12 retained bundle is immutable and no menu grants items to inventory 
 PASS N detached real ChestMenu and native item components build own read-only configured odds and milestone icons without fabricating a player 
 PASS N absent player can neither make native menu valid nor click, take, or move a reward into personal slots 
 PASS N read-only command kernel mounts on vacant root and has only preview, milestones, list and status 
