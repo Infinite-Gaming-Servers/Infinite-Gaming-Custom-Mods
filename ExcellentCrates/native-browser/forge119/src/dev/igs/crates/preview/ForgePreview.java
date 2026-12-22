@@ -41,7 +41,10 @@ public final class ForgePreview {
     }
     private boolean permit(CommandSourceStack s){return current!=null&&s.getServer()==current.server()&&permitted(s.getPlayer());}
     private boolean currentStaff(CommandSourceStack s){
-        var p=s.getPlayer();return p!=null&&permit(s)&&p.hasPermissions(2);
+        var player = s.getPlayer();
+        if (player == null || !permit(s) || s.withSource(player) != s) return false;
+        return CratePermission.STATUS.allows(player.getUUID(), s.hasPermission(2) && player.hasPermissions(2),
+            net.minecraftforge.fml.loading.FMLLoader.getLoadingModList().getModFileById("luckperms") != null);
     }
     static boolean sameSession(ServerPlayer owner,Player viewer,ServerGamePacketListenerImpl connection,boolean trustedCurrent){
         return trustedCurrent&&owner!=null&&owner==viewer&&connection!=null&&owner.connection==connection
@@ -104,7 +107,7 @@ public final class ForgePreview {
         if(root!=null)return false; // Never extend or replace a root owned by another registration.
         Predicate<CommandSourceStack> scope=access;
         // Native command role snapshot alone is insufficient; demand fresh player permission as well.
-        Predicate<CommandSourceStack> staff=source->scope.test(source)&&source.hasPermission(2)&&currentStaff.test(source);
+        Predicate<CommandSourceStack> staff=source->scope.test(source)&&currentStaff.test(source);
         var b=literal("browse").requires(scope).executes(x->{
             if(!scope.test(x.getSource()))return 0;
             x.getSource().sendSuccess(Component.literal("/igscrates browse list, preview <crate>, or milestones <crate>"),false);return 1;

@@ -2,6 +2,8 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
+lp=$(realpath "${LUCKPERMS_API_JAR:?LuckPerms API 5.4 compile-only jar}")
+printf '%s  %s\n' 086e3971ea63c0b5ad567881b2dfd955acbbffa24fe85ceac8abf54b114ce986 "$lp" | sha256sum -c --status -
 source neo-cp.sh
 printf '%s  %s\n' 1808fab692dc44b2d474295d1cdd9f1fe8a7dceab4f594210873646fafdf1359 "$NEOSRV" \
  1f9cc68fe9ec0416475d34ce76e95a696b9721d5d338168563dab0632c3d2956 "$API" \
@@ -17,7 +19,7 @@ cp resources/META-INF/neoforge.mods.toml build/package/META-INF/
 mapfile -t list < <(find src ../shared/src -name '*.java'|LC_ALL=C sort)
 opts=(--release 21 -proc:none -Xlint:all,-classfile -Werror)
 for d in a b;do
- "$J/bin/javac" "${opts[@]}" -cp "$CP" -d "build/$d" "${list[@]}"
+ "$J/bin/javac" "${opts[@]}" -cp "$CP:$lp" -d "build/$d" "${list[@]}"
  "$J/bin/jar" --create --date=2024-01-01T00:00:00Z --file "build/neo-candidate-$d.jar" -C "build/$d" dev -C build/package META-INF -C . COPYING
 done
 cmp build/{neo-candidate-a,neo-candidate-b}.jar
