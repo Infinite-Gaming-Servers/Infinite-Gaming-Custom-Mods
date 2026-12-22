@@ -65,7 +65,7 @@ public final class ConfiguredOffer {
                 ||c.openingLimit()<1||c.openingLimit()>99_999||c.milestones().visible()||c.odds().size()>128) return Optional.empty();
         var options=new ArrayList<Option>();
         for(var row:c.odds()){
-            var r=row.reward(); var v=r.stack();
+            var r=row.reward();if(!r.originalQuoteShape())return Optional.empty();var v=r.items().getFirst();
             if(!Set.of("minecraft:gold_ingot","minecraft:emerald","minecraft:diamond").contains(v.item())) return Optional.empty();
             options.add(new Option(r.id(),r.tier(),c.rarityWeights().get(r.tier()),r.weight(),v.item(),v.count(),row.chance()));
         }

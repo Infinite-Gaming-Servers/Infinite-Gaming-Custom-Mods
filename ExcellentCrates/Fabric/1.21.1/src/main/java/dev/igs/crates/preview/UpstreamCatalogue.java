@@ -20,21 +20,24 @@ final class UpstreamCatalogue {
     private static final Pattern TEXT=Pattern.compile("[A-Za-z0-9][A-Za-z0-9 .,'()+_!-]{0,63}");
     private static final Set<String> MATERIALS=Set.of("minecraft:gold_ingot","minecraft:iron_ingot","minecraft:diamond","minecraft:emerald",
         "minecraft:paper","minecraft:tripwire_hook","minecraft:barrel","minecraft:chest");
-    private static final Pattern STOCK=Pattern.compile("\\{ *(?:id *: *\"(minecraft:[a-z_]+)\"(?: *, *count *: *([1-9][0-9]?))?|count *: *([1-9][0-9]?) *, *id *: *\"(minecraft:[a-z_]+)\") *}");
+    private static final Pattern STOCK=Pattern.compile("\\{ *(?:id *: *\"(minecraft:[a-z0-9_]+)\"(?: *, *count *: *([1-9][0-9]?))?|count *: *([1-9][0-9]?) *, *id *: *\"(minecraft:[a-z0-9_]+)\") *}");
     record Picture(String item,int count) {
         class_1799 nativeStack(class_7225.class_7874 registry) {
             var n=new class_2487();n.method_10582("id",item);n.method_10569("count",count);
             var value=class_1799.method_57360(registry,n).orElseThrow(()->deny("NATIVE_ITEM"));
-            require(!value.method_7960()&&value.method_7947()==count&&value.method_7914()>=count,"NATIVE_ITEM");
+            require(!value.method_7960()&&value.method_7947()==count&&value.method_7914()>=count&&item.equals(class_7923.field_41178.method_10221(value.method_7909()).toString()),"NATIVE_ITEM");
             return value;
         }
     }
     record Key(String id,String name){}
     record Gate(Key key,int amount){}
     record ItemFee(String currency,Picture unit,int amount){}
-    record Reward(String id,String tier,double weight,Picture stack){}
+    record Reward(String id,String tier,double weight,List<Picture> items,Picture icon,boolean custom,boolean originalQuoteShape){
+        Reward{items=List.copyOf(items);}
+        boolean details(){return items.size()>1||custom;}
+    }
     record Odds(Reward reward,double chance){}
-    record Milestone(int threshold,Picture contents){}
+    record Milestone(int threshold,Reward reward){}
     record ConfiguredMilestones(boolean repeats,List<Milestone> endpoints){
         ConfiguredMilestones{endpoints=List.copyOf(endpoints);}
         static ConfiguredMilestones none(){return new ConfiguredMilestones(false,List.of());}
@@ -189,8 +192,8 @@ final class UpstreamCatalogue {
         if(list.isEmpty())return ConfiguredMilestones.none();
         require(setting.equals(Optional.of(true)),"MILESTONES_EXPECT_EXPLICIT_ENABLE");
         require(list.size()<=144,"MILESTONE_BOUNDS");
-        var fromReward=new HashMap<String,Picture>();
-        all.forEach(reward->fromReward.put(reward.id(),reward.stack()));
+        var fromReward=new HashMap<String,Reward>();
+        all.forEach(reward->fromReward.put(reward.id(),reward));
         var thresholds=new TreeMap<Integer,Milestone>();
         for(var e:list.entrySet()){
             require(e.getKey().matches("[a-z0-9][a-z0-9_-]{0,31}"),"MILESTONE_ROW");
@@ -245,24 +248,34 @@ final class UpstreamCatalogue {
         require("ITEM".equalsIgnoreCase(string(tokens.get("Type"))),"REWARD_TYPE");
         if(tokens.containsKey("Broadcast"))require(!bool(tokens.get("Broadcast")),"BROADCAST");
         if(tokens.containsKey("Placeholder_Apply"))require(!bool(tokens.get("Placeholder_Apply")),"PLACEHOLDERS");
-        if(tokens.containsKey("Custom_Preview"))require(!bool(tokens.get("Custom_Preview")),"CUSTOM_PREVIEW");
+        boolean custom=tokens.containsKey("Custom_Preview")&&bool(tokens.get("Custom_Preview"));
         if(tokens.containsKey("Required_Permissions"))list(tokens.get("Required_Permissions"),0);
         if(tokens.containsKey("Ignored_For_Permissions"))list(tokens.get("Ignored_For_Permissions"),0);
         if(tokens.containsKey("Limits"))disabled(tokens.get("Limits"),"REWARD_LIMITS","CooldownType","GlobalAmount","PlayerAmount","GlobalCooldown","PlayerCooldown");
         String tier=id(tokens.get("Rarity"));
         require(tiers.containsKey(tier),"UNRESOLVED_RARITY");
         var data=body(tokens.get("ItemsData"));
-        require(data.size()==1&&data.containsKey("0"),"ITEM_BUNDLE");
-        var item=picture(data.get("0"),verify);
-        if(tokens.containsKey("PreviewData"))require(picture(tokens.get("PreviewData"),verify).equals(item),"DISTINCT_PREVIEW");
-        return new Reward(key,tier,weight(tokens.get("Weight")),item);
+        require(!data.isEmpty()&&data.size()<=27,"ITEM_BUNDLE");
+        var items=new ArrayList<Picture>();int index=0;
+        for(var row:data.entrySet()){
+            // Bukkit writes sequential numeric section keys; do not reorder or guess the first content.
+            require(row.getKey().equals(Integer.toString(index++)),"ITEM_ORDER");
+            items.add(picture(row.getValue(),verify,true));
+        }
+        Picture declared=tokens.containsKey("PreviewData")?picture(tokens.get("PreviewData"),verify,true):null;
+        require(!custom||declared!=null,"MISSING_CUSTOM_PREVIEW");
+        var first=items.getFirst();var icon=custom?declared:first;
+        // Enabling display support never broadens source shapes admitted for pricing and stock writes.
+        boolean original=items.size()==1&&!custom&&(declared==null||declared.equals(first))&&MATERIALS.contains(first.item());
+        return new Reward(key,tier,weight(tokens.get("Weight")),items,icon,custom,original);
     }
     private static void disabled(Object o,String reason,String... allowed){
         var a=new ArrayList<>(Arrays.asList(allowed));a.add("Enabled");
         var x=body(o,a.toArray(String[]::new));
         require(!bool(x.get("Enabled")),reason);
     }
-    private static Picture picture(Object o,Consumer<Picture> verify){
+    private static Picture picture(Object o,Consumer<Picture> verify){return picture(o,verify,false);}
+    private static Picture picture(Object o,Consumer<Picture> verify,boolean display){
         var envelope=body(o,"Provider","Data");
         require("vanilla".equalsIgnoreCase(string(envelope.get("Provider"))),"ITEM_PROVIDER");
         var data=body(envelope.get("Data"),"Value","DataVersion");
@@ -272,7 +285,7 @@ final class UpstreamCatalogue {
         var match=STOCK.matcher(snbt);
         require(match.matches(),"ITEM_META");
         String key=match.group(1)==null?match.group(4):match.group(1), count=match.group(2)==null?match.group(3):match.group(2);
-        require(MATERIALS.contains(key),"ITEM_REGISTRY");
+        require(display||MATERIALS.contains(key),"ITEM_REGISTRY");
         int amount=count==null?1:Integer.parseInt(count);
         require(amount>=1&&amount<=64,"ITEM_COUNT");
         var item=new Picture(key,amount);verify.accept(item);

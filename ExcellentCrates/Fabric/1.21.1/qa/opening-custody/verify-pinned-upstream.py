@@ -92,3 +92,13 @@ yes("pinned serialized keys are Currency/Amount and Items.<id>.Tag.Value/DataVer
             formats(night,curr+"CurrencyManager","currencies.yml",r"Items.\u0001"),
             formats(night,curr+"impl.ItemStackCurrency",r"\u0001.Tag"),
             formats(night,"su.nightexpress.nightcore.util.ItemTag",r"\u0001.Value",r"\u0001.DataVersion")))
+
+# Read-only preview semantics in the exact upstream binary, independent of the native fixture.
+native_reward=dump(base+"crate.reward.impl.ItemReward",excellent)
+yes("ItemReward preview chooses declared icon only for custom/empty and otherwise the first configured stack",
+    lambda:ordered(extract(native_reward," getPreview()"),"Field customPreview:","ifne","List.isEmpty:","ifeq","AbstractReward.getPreview:","List.getFirst:"))
+yes("ItemReward dispenses its configured item list, not the custom display icon",
+    lambda:ordered(extract(native_reward," giveContent("),"getItems:","List.forEach:"))
+limits=subprocess.check_output(["java","-m","jdk.jdeps/com.sun.tools.javap.Main","-p","-constants","-classpath",str(excellent),base+"util.CrateUtils"],text=True)
+assert "int REWARD_ITEMS_LIMIT = 27;" in limits
+print("PASS U pinned ExcellentCrates item-reward content bound is 27")

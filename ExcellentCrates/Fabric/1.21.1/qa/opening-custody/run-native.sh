@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' 8b31dda4651e41a5cd368e64d5448f6aae27b92c5dd844173bcbff708ba3a1e5 "$candidate" | sha256sum -c --status -
+' ed74ded343ed1b2ce6b5bccc3b18f0e846b40618f650e01a4081b4d2952739d9 "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -120,7 +120,7 @@ online-mode=true
 ' >"$s/server.properties"
 phase(){
  local type="$1" wanted="$2" rc=0 seconds=140 threads=3 heap=950m
- if [[ "$type" == copied-save-* ]];then seconds=300;threads=2;heap=680m;fi
+ if [[ "$type" == copied-save-* || "$type" == bundle-preview ]];then seconds=300;threads=2;heap=680m;fi
  (
   cd "$s"
   export IGS_NATIVE_PHASE="$type" IGS_CATALOG_A="$base/fixtures/review-a.weights" IGS_CATALOG_B="$base/fixtures/review-b.weights"
@@ -145,6 +145,13 @@ phase(){
    grep -q 'QA REAL MIXED FABRIC HALT AFTER THREE STOCK SAVES WITH THIRD RECEIPT PENDING' "$dir/$type.log"
  fi
 }
+if [[ "${1:-}" == --bundle-preview ]];then
+   phase bundle-preview 0
+   for n in $(seq -w 1 21);do test "$(grep -c "^PASS N BP$n " proofs/bundle-preview.txt)" = 1;done
+   test -z "$(find "$s" -type f -path '*/playerdata/*.dat*' -print -quit)"
+   test "$("${cli[@]}" -Nse 'SELECT (SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_hold),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_custody_qa.virtual_key_balance)')" = "$(printf '0\t0\t0\t0')"
+   cat proofs/bundle-preview.txt;exit 0
+fi
 if [[ "${1:-}" == --copied-save-item-chain || "${1:-}" == --copied-save-item-repeat ]];then
    stem="${1#--}"
    witness=("$tools/usr/bin/mariadb" --no-defaults --protocol=tcp -hlocalhost -P"$SLOT_PORT" --ssl-ca="$SLOT_CA" --ssl-verify-server-cert -ustock_witness)
