@@ -7,8 +7,8 @@
   "authors": ["LastNahaj"],
   "license": "All Rights Reserved",
   "environment": "server",
-  "entrypoints": { "server": ["com.infinitegamingservers.prism.FabricPrism"] },
-  "mixins": ["infinite_prism.mixins.json"],
+  "entrypoints": { "server": ["com.infinitegamingservers.prism.FabricPrism", "com.infinitegamingservers.prism.SnowFormEntrypoint"] },
+  "mixins": ["infinite_prism.mixins.json", "infinite_prism.snowform.mixins.json"],
   "depends": {
     "minecraft": "~1.21.1",
     "java": ">=21",

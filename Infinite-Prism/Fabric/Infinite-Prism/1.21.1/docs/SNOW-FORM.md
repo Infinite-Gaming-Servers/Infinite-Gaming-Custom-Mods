@@ -1,0 +1,7 @@
+# Snow formation on Fabric 1.21.1
+
+This server-side observer records the first vanilla snow layer deposited by the chunk weather tick in Snowy Plains. Manual placement, direct calls to the precipitation helper and thickening existing snow are not first-snow events. An event contains a unique observation ID, scope ID, time, dimension, coordinates and biome; it has no player or inverse operation.
+
+The feature is off by default. Opt-in requires `infiniteprism.snowForm.mode=verified-tls` and `infiniteprism.snowForm.file` naming an owner-only absolute properties file. Its required keys are `host`, `port`, `database`, `user`, `password`, `caFile` and `scope` (UUID). Do not commit settings, passwords or private keys. The separately provisioned MariaDB table is defined in [snow-form-schema.sql](snow-form-schema.sql). The writer needs INSERT permission only on observation_id, scope_id, event_ms, dimension, x, y, z and biome_key. An unavailable database or full queue produces a reported audit gap; it does not block snowfall, write a fallback file, or replay observations after recovery.
+
+This source checkpoint covers one observation in [Prism's block-form family](https://docs.prism-mc.org/actions/), not general snowfall, rollback, a migration tool, or a production release. The mixins target Fabric's intermediary runtime names for Minecraft 1.21.1. Forge and NeoForge are not enabled by this change.
