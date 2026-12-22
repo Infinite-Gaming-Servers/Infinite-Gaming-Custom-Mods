@@ -10,9 +10,9 @@ base.archivesName = "infinite-prism-forge-${minecraftVersion}"
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 sourceSets.main {
-    java.srcDirs rootProject.file('shared/Infinite-Prism/common/src/main/java'), rootProject.file('Forge/Infinite-Prism/shared/src/main/java'),
+    java.srcDirs rootProject.file('shared/Infinite-Prism/snowfade/src/main/java'), rootProject.file('shared/Infinite-Prism/snowfade-loader/src/main/java'), rootProject.file('shared/Infinite-Prism/common/src/main/java'), rootProject.file('Forge/Infinite-Prism/shared/src/main/java'),
         rootProject.file(old ? 'shared/Infinite-Prism/mc119/src/main/java' : 'shared/Infinite-Prism/modern/src/main/java')
-    resources.srcDirs rootProject.file('shared/Infinite-Prism/common/src/main/resources'), rootProject.file('Forge/Infinite-Prism/shared/src/main/resources')
+    resources.srcDirs rootProject.file('shared/Infinite-Prism/snowfade-loader/src/main/resources'), rootProject.file('shared/Infinite-Prism/common/src/main/resources'), rootProject.file('Forge/Infinite-Prism/shared/src/main/resources')
 }
 
 legacyForge {
@@ -33,6 +33,7 @@ dependencies {
 mixin {
     add sourceSets.main, 'infinite_prism.refmap.json'
     config 'infinite_prism.mixins.json'
+    config 'infinite_prism.snowfade-loader.mixins.json'
 }
 
 processResources {
@@ -54,9 +55,11 @@ shadowJar {
     dependsOn tasks.named('jarJar')
     from layout.buildDirectory.dir('generated/jarJar')
     from layout.buildDirectory.file('mixin/infinite_prism.refmap.json')
-    manifest.attributes('MixinConfigs': 'infinite_prism.mixins.json')
+    manifest.attributes('MixinConfigs': 'infinite_prism.mixins.json,infinite_prism.snowfade-loader.mixins.json')
 }
 
 obfuscation { reobfuscate(tasks.named('shadowJar'), sourceSets.main) }
 tasks.named('reobfJar') { enabled = false }
 assemble.dependsOn tasks.named('reobfShadowJar')
+
+apply from: rootProject.file('gradle/audit-driver.gradle')

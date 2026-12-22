@@ -1,6 +1,6 @@
 # Natural observations (Fabric 1.21.1)
 
-The server can record four narrow natural events. Each listener leaves the vanilla result untouched and only queues a row after the corresponding native change has succeeded. None infers a player or provides a rollback inverse.
+Fabric can record the four narrow natural events below. The snow-melt lane also has [Forge and NeoForge adapters](../../../../verification/snowfade/README.md). Each listener leaves the vanilla result untouched and only queues a row after the corresponding native change has succeeded. None infers a player or provides a rollback inverse.
 
 | Event | Qualifies | Does not qualify |
 |---|---|---|

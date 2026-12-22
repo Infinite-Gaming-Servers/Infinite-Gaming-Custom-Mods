@@ -6,9 +6,9 @@ plugins {
 base.archivesName = 'infinite-prism-neoforge-1.21.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 sourceSets.main {
-    java.srcDirs rootProject.file('shared/Infinite-Prism/common/src/main/java'), rootProject.file('shared/Infinite-Prism/modern/src/main/java'),
+    java.srcDirs rootProject.file('shared/Infinite-Prism/snowfade/src/main/java'), rootProject.file('shared/Infinite-Prism/snowfade-loader/src/main/java'), rootProject.file('shared/Infinite-Prism/common/src/main/java'), rootProject.file('shared/Infinite-Prism/modern/src/main/java'),
         rootProject.file('shared/Infinite-Prism/mc121/src/main/java')
-    resources.srcDir rootProject.file('shared/Infinite-Prism/common/src/main/resources')
+    resources.srcDirs rootProject.file('shared/Infinite-Prism/snowfade-loader/src/main/resources'), rootProject.file('shared/Infinite-Prism/common/src/main/resources')
 }
 neoForge {
     version = '21.1.250'
@@ -20,3 +20,5 @@ processResources {
     inputs.properties metadata
     filesMatching('META-INF/neoforge.mods.toml') { expand(metadata) }
 }
+
+apply from: rootProject.file('gradle/audit-driver.gradle')

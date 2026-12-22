@@ -14,6 +14,8 @@ public final class NeoForgePrism {
     public NeoForgePrism() {
         var events = NeoForge.EVENT_BUS;
         events.addListener((RegisterCommandsEvent event) -> Prism.commands(event.getDispatcher()));
+        events.addListener((ServerStartedEvent event) -> SnowFadeAudit.start(event.getServer()));
+        events.addListener((ServerStoppingEvent event) -> SnowFadeAudit.stop(event.getServer()));
         events.addListener((ServerStartedEvent event) ->
             Prism.start(event.getServer(), FMLPaths.CONFIGDIR.get(), ModList.get()::isLoaded));
         events.addListener((ServerTickEvent.Post event) -> Prism.tick());
