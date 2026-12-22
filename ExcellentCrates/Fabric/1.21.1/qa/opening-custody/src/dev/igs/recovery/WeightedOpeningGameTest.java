@@ -31,6 +31,7 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
     private static DataSource db(String schema,String user,String env){
         return Maria.verifiedTls("localhost:"+System.getenv("SLOT_PORT")+"/"+schema,user,System.getenv(env),System.getenv("SLOT_CA"));
     }
+    public static void checkNew(String title,boolean ok){ck(title,ok);}
     static void ck(String title,boolean ok){if(!ok)throw new AssertionError(title);System.out.println("PASS N "+title);}
     interface Step<T>{T run()throws Exception;}
     interface Then<T>{void done(T value)throws Exception;}

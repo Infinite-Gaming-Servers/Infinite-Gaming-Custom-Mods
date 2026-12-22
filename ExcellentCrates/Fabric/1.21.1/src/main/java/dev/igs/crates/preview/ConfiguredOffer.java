@@ -4,6 +4,8 @@ import java.io.*;
 import java.nio.file.Path;
 import java.security.*;
 import java.util.*;
+import java.util.function.DoubleSupplier;
+import dev.igs.crates.policy.RewardBuckets;
 import net.minecraft.class_7225;
 
 /**
@@ -14,12 +16,31 @@ import net.minecraft.class_7225;
 public final class ConfiguredOffer {
     public record Option(String id,String rarity,double rarityWeight,double weight,String item,int quantity,double configuredChance){}
     public static final class QuoteBasis {
+        private final Map<String,Option> index;
+        private final Map<String,RewardBuckets<Option>> rewards;
+        private final RewardBuckets<String> tiers;
         private final String crate,key,digest; private final int cap,period; private final List<Option> options;
         private QuoteBasis(String crate,String key,int cap,int period,List<Option> options,String digest){
             this.crate=crate;this.key=key;this.cap=cap;this.period=period;this.options=List.copyOf(options);this.digest=digest;
+            var lookup=new HashMap<String,Option>();var groups=new TreeMap<String,List<Option>>();var weights=new HashMap<String,Double>();
+            for(var o:options){lookup.put(o.id(),o);weights.put(o.rarity(),o.rarityWeight());groups.computeIfAbsent(o.rarity(),k->new ArrayList<>()).add(o);}
+            index=Map.copyOf(lookup);tiers=new RewardBuckets<>(groups.keySet(),k->k,weights::get);
+            var tables=new HashMap<String,RewardBuckets<Option>>();groups.forEach((k,v)->tables.put(k,new RewardBuckets<>(v,Option::id,Option::weight)));
+            rewards=Map.copyOf(tables);
         }
         public String crate(){return crate;} public String key(){return key;} public int cap(){return cap;}
+        /** Looking at a slot cannot roll or persist an outcome. */
+        public Optional<Option> describe(String id){return Optional.ofNullable(index.get(id));}
+        /** For trusted server-side planning after authority checks; never wired to a menu click. */
+        ServerRoll roll(DoubleSupplier draws){
+            var tier=tiers.select(draws.getAsDouble());return new ServerRoll(this,rewards.get(tier).select(draws.getAsDouble()));
+        }
         public int period(){return period;} public List<Option> options(){return options;} public String digest(){return digest;}
+    }
+    public static final class ServerRoll {
+        private final QuoteBasis basis;private final Option selected;
+        private ServerRoll(QuoteBasis b,Option s){basis=b;selected=s;}
+        public QuoteBasis basis(){return basis;} public Option selected(){return selected;}
     }
     private ConfiguredOffer(){}
     public static Optional<QuoteBasis> read(Path copiedDirectory,String crateId,

@@ -1,6 +1,7 @@
 package dev.igs.recovery;
 
 import dev.igs.crates.preview.ConfiguredOffer;
+import dev.igs.crates.preview.OfferJournal.Identity;
 import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
@@ -17,17 +18,7 @@ final class CopiedCatalogueCheck {
     static String row(String id,String group,int weight,String item,int amount){
         return "    "+id+":\n      Type: ITEM\n      Rarity: "+group+"\n      Weight: "+weight+"\n      ItemsData:\n        '0':\n          Provider: vanilla\n          Data:\n            DataVersion: 4556\n            Value: '{id:\"minecraft:"+item+"\",count:"+amount+"}'\n";
     }
-    static Catalog convert(ConfiguredOffer.QuoteBasis q) {
-        // The integration fixture has only a single configured virtual key and uses only this fixture crate.
-        if(!q.key().equals("normal")||!q.crate().equals("garden"))throw new IllegalArgumentException("Unexpected bound test key or crate");
-        var tiers=new TreeMap<String,Tier>();var rewards=new ArrayList<Reward>();
-        for(var o:q.options()){
-            var t=new Tier(o.rarity(),o.rarityWeight());var old=tiers.putIfAbsent(t.name(),t);
-            if(old!=null&&!old.equals(t))throw new IllegalArgumentException("Inconsistent rarity");
-            rewards.add(new Reward(t.name(),o.id(),o.item(),o.quantity(),o.weight(),Set.of(),Set.of(),new Daily("-")));
-        }
-        return new Catalog(q.digest(),new Fixed(q.cap(),q.period()),tiers,rewards);
-    }
+    static final Identity GARDEN=new Identity("garden","normal");
     static Quote yamlDraft(){
         return new Quote(new UUID(0x59414D4CL,1L),new UUID(0x59414D4CL,2L),new UUID(0x59414D4CL,3L),Mode.FREE_VIRTUAL,1,
             null,null,2,0,"a".repeat(64),"b".repeat(64),null);
@@ -35,7 +26,7 @@ final class CopiedCatalogueCheck {
     static void verifyRestart(WeightedOpeningGameTest.Fixture f){
         var q=yamlDraft();
         f.onDb(()->{
-            var frozen=f.engine.plan(q,f.catalogB,()->{throw new AssertionError("Unexpected draw after independent restart");}).orElseThrow();
+            var frozen=f.engine.planCopied(q,GARDEN,null,()->{throw new AssertionError("Unexpected draw after independent restart");}).orElseThrow();
             ck("CY16 a fresh Fabric JVM after independent MariaDB crash replays the same four-diamond SQL offer",
                 frozen.pin().name().equals("gem")&&frozen.pin().quantity()==4&&frozen.pin().kind().equals(new Fixed(9,45)));
             try(var c=f.recorder.getConnection();var r=c.prepareStatement("SELECT LOWER(HEX(digest)) FROM "+AUTH+"weight_catalog WHERE singleton=1");
@@ -43,6 +34,7 @@ final class CopiedCatalogueCheck {
                 ck("CY17 post-crash SQL still distinguishes the later operator-approved digest from the historical quote",
                     rows.next()&&!rows.getString(1).equals(frozen.pin().digest()));
             }
+            HeldBridgeCheck.afterRestart(f);
             return true;
         },ok->{ck("CY18 immutable quote recovery does not produce any native reward for the disconnected fixture owner",
                  ok&&f.p.method_31548().method_5438(2).method_7960()); f.thread.shutdown();f.gt.method_36036();});
@@ -80,7 +72,8 @@ final class CopiedCatalogueCheck {
         var updated=ConfiguredOffer.read(copy,"garden",reg).orElseThrow();
         ck("CY10 edited item quantity produces a distinct offer without mutating original projection",!updated.digest().equals(original.digest())&&options.get("gem").quantity()==4);
         Files.writeString(source,initial);
-        var first=convert(original);var later=convert(updated);
+        var first=original;var later=updated;
+        var alternate=HeldBridgeCheck.stage(f,copy,HEAD,gem);
         var owner=new UUID(0x59414D4CL,1L);var attempt=new UUID(0x59414D4CL,2L);
         var q=yamlDraft();
         f.onDb(()->{
@@ -89,18 +82,18 @@ final class CopiedCatalogueCheck {
                 b.setBytes(1,id(owner));g.setBytes(1,id(owner));if(b.executeUpdate()!=1||g.executeUpdate()!=1)throw new SQLException("fixture seed");
             }
             Draw none=()->{throw new AssertionError("unexpected draw");};
-            ck("CY11 real MariaDB refuses unreviewed copied source digest before consuming randomness",f.engine.plan(q,first,none).isEmpty());
+            ck("CY11 real MariaDB refuses unreviewed copied source digest before consuming randomness",f.engine.planCopied(q,GARDEN,first,none).isEmpty());
             try(var c=f.authority.getConnection();var r=c.prepareStatement("UPDATE "+AUTH+"weight_catalog SET digest=UNHEX(?) WHERE singleton=1")){
                 r.setString(1,first.digest());if(r.executeUpdate()!=1)throw new SQLException("review");
             }
             var calls=new AtomicInteger();
-            var planned=f.engine.plan(q,first,()->{calls.incrementAndGet();return .1;}).orElseThrow();
+            var planned=f.engine.planCopied(q,GARDEN,first,()->{calls.incrementAndGet();return .1;}).orElseThrow();
             ck("CY12 MariaDB pins the menu-compatible quarter-mass rare four-diamond outcome after two draws",
                 calls.get()==2&&planned.pin().name().equals("gem")&&planned.reward()==4&&planned.pin().digest().equals(original.digest()));
             try(var c=f.authority.getConnection();var r=c.prepareStatement("UPDATE "+AUTH+"weight_catalog SET digest=UNHEX(?) WHERE singleton=1")){
                 r.setString(1,later.digest());if(r.executeUpdate()!=1)throw new SQLException("second review");
             }
-            var replay=f.engine.plan(q,later,none).orElseThrow();
+            var replay=f.engine.planCopied(q,GARDEN,later,none).orElseThrow();
             ck("CY13 later approved eight-diamond definition cannot reroll or resize the earlier SQL-pinned offer",
                 planned.equals(replay)&&replay.reward()==4);
             try(var c=f.recorder.getConnection();var r=c.prepareStatement("SELECT COUNT(*),MAX(pin) FROM weighted_plan WHERE owner=?");
@@ -110,6 +103,7 @@ final class CopiedCatalogueCheck {
                         a.next()&&a.getInt(1)==1&&Pin.parse(a.getString(2)).equals(planned.pin())&&z.next()&&z.getInt(1)==0&&z.getInt(2)==1);
                 }
             }
+            HeldBridgeCheck.cases(f,alternate,later.digest());
             return true;
         },ok->{ck("CY15 copied definition and actual native world remain unchanged after SQL planning",
                   ok&&Files.readString(source).equals(initial)&&f.p.method_31548().method_5438(2).method_7960());

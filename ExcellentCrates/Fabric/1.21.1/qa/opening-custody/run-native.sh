@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' f4db7f83826896e26d57581646bb4d78c248acc7f24300ff412df022fcba7def "$candidate" | sha256sum -c --status -
+' ab04790bc3340cd545e677c1a393aeaf1f240c720f013360fcd37c409afccc0e "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -68,6 +68,7 @@ start
 "${cli[@]}" < sql/slot-proof.sql > "$dir/bootstrap.log" 2>&1 || { tail -40 "$dir/bootstrap.log";exit 1; }
 "${cli[@]}" < sql/mixed-custody.sql > "$dir/mixed-schema.log" 2>&1 || { tail -40 "$dir/mixed-schema.log";exit 1; }
 
+"${cli[@]}" < sql/copied-offer.sql
 {
  printf "CREATE USER '%s'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" slot_recorder "$SLOT_APP" slot_authority "$SLOT_AUTH" slot_admin "$SLOT_ADMIN" key_issuer "$SLOT_ISSUER"
  echo "GRANT ALL ON igs_slot_custody_qa.* TO 'slot_admin'@'127.0.0.1'; GRANT ALL ON igs_slot_authority_qa.* TO 'slot_admin'@'127.0.0.1';"
@@ -84,6 +85,7 @@ start
 
 
  echo "GRANT SELECT,INSERT ON igs_slot_authority_qa.mixed_issuer TO 'key_issuer'@'127.0.0.1';"
+ echo "GRANT INSERT ON igs_slot_custody_qa.copied_offer_terms TO 'slot_recorder'@'127.0.0.1';"
  echo "GRANT INSERT ON igs_slot_custody_qa.weighted_plan TO 'slot_recorder'@'127.0.0.1';"
  echo "GRANT INSERT,UPDATE ON igs_slot_authority_qa.weight_catalog TO 'slot_authority'@'127.0.0.1';"
  echo "GRANT INSERT ON igs_slot_authority_qa.weight_identity TO 'slot_authority'@'127.0.0.1';"
@@ -178,7 +180,7 @@ cat proofs/{build.log,boot.txt,restart.txt,timing.txt,resume.txt,verify.txt}
 
 phase yaml 0
 for code in $(seq -w 1 15);do test "$(grep -c "^PASS N CY$code " proofs/yaml.txt)" = 1;done
-test "$("${cli[@]}" -Nse 'SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan')" = 4
+test "$("${cli[@]}" -Nse 'SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan')" = 5
 sha256sum -c --status "$dir/native-exit.sha"
 # No stock save can appear for the distinct, deliberately offline YAML quote owner.
 cmp <(printf '%s\n' "${snapshots[@]}") <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
@@ -187,9 +189,15 @@ cat proofs/yaml.txt
 crash
 phase yaml-replay 0
 for code in 16 17 18; do test "$(grep -c "^PASS N CY$code " proofs/yaml-replay.txt)" = 1; done
-test "$("${cli[@]}" -Nse 'SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan')" = 4
+test "$("${cli[@]}" -Nse 'SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan')" = 5
 test "$(count_pairs)" = 3
 sha256sum -c --status "$dir/native-exit.sha"
 cmp <(printf '%s\n' "${snapshots[@]}") <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
-test "$("${cli[@]}" -Nse 'SELECT SUM(quantity) FROM igs_slot_custody_qa.virtual_key_balance')" = 3
+test "$("${cli[@]}" -Nse 'SELECT SUM(quantity) FROM igs_slot_custody_qa.virtual_key_balance')" = 5
 cat proofs/yaml-replay.txt
+
+for n in $(seq -w 1 16);do test "$(grep -c "^PASS N HO$n " proofs/yaml.txt)" = 1;done
+for n in 17 18;do test "$(grep -c "^PASS N HO$n " proofs/yaml-replay.txt)" = 1;done
+test "$("${cli[@]}" -Nse 'SELECT COUNT(*) FROM igs_slot_custody_qa.copied_offer_terms')" = 2
+
+for n in $(seq 19 25);do test "$(grep -c "^PASS N HO$n " proofs/yaml.txt)" = 1;done

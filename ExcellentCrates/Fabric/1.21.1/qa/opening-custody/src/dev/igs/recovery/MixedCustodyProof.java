@@ -1,6 +1,9 @@
 package dev.igs.recovery;
 
 import java.io.*;
+import dev.igs.crates.preview.ConfiguredOffer.QuoteBasis;
+import dev.igs.crates.preview.OfferJournal;
+import dev.igs.crates.preview.OfferJournal.Identity;
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.sql.*;
@@ -19,7 +22,7 @@ final class MixedCustodyProof {
     static final String LAB="igs_slot_custody_qa",AUTHORITIES="igs_slot_authority_qa",AUTH=AUTHORITIES+".";
     static final String REALM="isolated-slot-realm",EPOCH="isolated-slot-epoch-01";
     static final String INTENT="mixed_intent", PRE=AUTH+"mixed_admit", OBS=AUTH+"mixed_observed", GAME="mixed_receipt", MIRROR=AUTH+"mixed_receipt";
-    private static final String[] TABLES={"crate_realm","crate_world_epoch","virtual_open_attempt","virtual_key_balance","slot_reservation","weighted_plan",INTENT,GAME};
+    private static final String[] TABLES={"crate_realm","crate_world_epoch","virtual_open_attempt","virtual_key_balance","slot_reservation","weighted_plan","copied_offer_terms",INTENT,GAME};
     record Quote(UUID owner,UUID attempt,UUID lease,Mode mode,long generation,UUID prior,UUID serial,
         int award,int count,String base,String other,Pin pin){
         Quote{
@@ -36,18 +39,19 @@ final class MixedCustodyProof {
         Quote with(Pin p){return new Quote(owner,attempt,lease,mode,generation,prior,serial,award,count,base,other,p);}
         String item(){return Objects.requireNonNull(pin).item();}
         int reward(){return Objects.requireNonNull(pin).quantity();}
-        String scopeHash(){return digest(false);}
-        String binding(){if(pin==null)throw new IllegalStateException("Draft attempt has no reviewed quote");return digest(true);}
-        private String digest(boolean reviewed){
+        String scopeHash(){return digest(false,null);}
+        String binding(){if(pin==null)throw new IllegalStateException("Draft attempt has no reviewed quote");return digest(true,null);}
+        private String digest(boolean reviewed,Identity offer){
             try{
                 var b=new ByteArrayOutputStream();
                 try(var d=new DataOutputStream(b)){
-                    d.writeUTF(reviewed?"igs.lab.weighted-native-custody.timer-v2":"igs.lab.weighted-native-draft.timer-v2");d.writeUTF(mode.name());d.write(id(owner));d.write(id(attempt));d.write(id(lease));
+                    d.writeUTF(offer==null?(reviewed?"igs.lab.weighted-native-custody.timer-v2":"igs.lab.weighted-native-draft.timer-v2")
+                        :(reviewed?"igs.copied-offer.held.v1":"igs.copied-offer.draft.v1"));d.writeUTF(mode.name());d.write(id(owner));d.write(id(attempt));d.write(id(lease));
                     d.writeUTF(REALM);d.writeUTF(EPOCH);d.writeLong(generation);d.writeBoolean(prior!=null);if(prior!=null)d.write(id(prior));
                     d.writeInt(debit());d.writeInt(count);d.writeInt(award);
                     if(reviewed)d.writeUTF(pin.wire());
                     switch(mode){
-                        case FREE_VIRTUAL->d.writeUTF("normal");
+                        case FREE_VIRTUAL->{if(offer==null)d.writeUTF("normal");else{d.writeUTF(offer.crate());d.writeUTF(offer.key());d.writeInt(1);}}
                         case ITEM_COST->{d.writeUTF(IRON);d.writeInt(TAKE);}
                         case ISSUED_KEY->{d.write(id(serial));d.writeUTF(CARRIER);d.writeUTF(CATEGORY);d.writeUTF(FORMAT);d.writeUTF(ORIGIN);}
                     }
@@ -150,7 +154,14 @@ final class MixedCustodyProof {
             p.setBytes(1,id(q.owner()));p.setBytes(2,id(q.owner()));try(var r=p.executeQuery()){return r.next();}
         }
     }
+    private static boolean typedAttempt(Connection c,Quote q)throws SQLException{
+        try(var p=c.prepareStatement("SELECT 1 FROM copied_offer_terms WHERE attempt=? LOCK IN SHARE MODE")){
+            p.setBytes(1,id(q.attempt()));try(var r=p.executeQuery()){return r.next();}
+        }
+    }
     private static Quote savedPlan(Connection c,Quote q)throws SQLException{
+        // A typed hold is not a legacy quote and can never proceed into that lane's inventory operations.
+        if(typedAttempt(c,q))return null;
         try(var p=c.prepareStatement("SELECT scope_hash,pin,binding FROM weighted_plan WHERE attempt=? LOCK IN SHARE MODE")){
             p.setBytes(1,id(q.attempt()));try(var r=p.executeQuery()){
                 if(!r.next())return null;
@@ -166,10 +177,11 @@ final class MixedCustodyProof {
             p.setBytes(1,id(q.owner()));p.setLong(2,q.generation());try(var r=p.executeQuery()){return r.next();}
         }
     }
-    private static void appendPlan(Connection c,Quote q)throws SQLException{
+    private static void appendPlan(Connection c,Quote q)throws SQLException{appendPlan(c,q,q.scopeHash(),q.binding());}
+    private static void appendPlan(Connection c,Quote q,String scope,String binding)throws SQLException{
         try(var p=c.prepareStatement("INSERT INTO weighted_plan(attempt,owner,generation,scope_hash,pin,binding) VALUES(?,?,?,UNHEX(?),?,UNHEX(?))")){
             p.setBytes(1,id(q.attempt()));p.setBytes(2,id(q.owner()));p.setLong(3,q.generation());
-            p.setString(4,q.scopeHash());p.setString(5,q.pin().wire());p.setString(6,q.binding());put(p);
+            p.setString(4,scope);p.setString(5,q.pin().wire());p.setString(6,binding);put(p);
         }
     }
     private static Optional<Set<String>> grants(Connection c,Quote q,Catalog catalog)throws SQLException{
@@ -249,6 +261,43 @@ final class MixedCustodyProof {
                 var a=allowed.get();var choice=pick(catalog,a.roles(),a.window(),a.now(),a.daily(),random);
                 if(choice.isEmpty())return Optional.empty();
                 var reviewed=draft.with(choice.get());appendPlan(c,reviewed);c.commit();return Optional.of(reviewed);
+            }finally{c.rollback();}
+        }
+    }
+    // One held, unspent first-generation plan per synthetic owner. No upgrade or opening capability.
+    Optional<Quote> planCopied(Quote draft,Identity expected,QuoteBasis basis,Draw random)throws SQLException{
+        if(draft==null||draft.pin()!=null||draft.mode()!=Mode.FREE_VIRTUAL||draft.generation()!=1||expected==null)return Optional.empty();
+        try(var c=open()){
+            if(!qualifying(c))return Optional.empty();
+            c.setAutoCommit(false);
+            try{
+                if(!scope(c))return Optional.empty();
+                try(var p=c.prepareStatement("SELECT scope_hash,pin,binding FROM weighted_plan WHERE attempt=? AND owner=? LOCK IN SHARE MODE")){
+                    p.setBytes(1,id(draft.attempt()));p.setBytes(2,id(draft.owner()));try(var r=p.executeQuery()){
+                        if(r.next()){
+                            if(!draft.digest(false,expected).equals(hex(r.getBytes(1))))return Optional.empty();
+                            var copy=draft.with(Pin.parse(r.getString(2)));var binding=copy.digest(true,expected);
+                            if(!binding.equals(hex(r.getBytes(3))))return Optional.empty();
+                            var terms=OfferJournal.find(c,draft.attempt(),draft.owner(),binding).orElse(null);
+                            var pick=copy.pin();
+                            if(terms==null||!terms.identity().equals(expected)||!terms.digest().equals(pick.digest())
+                                   ||!terms.reward().equals(pick.name())||!terms.rarity().equals(pick.tier())
+                                   ||!terms.item().equals(pick.item())||terms.quantity()!=pick.quantity()
+                                   ||terms.cap()!=pick.kind().amount()||terms.seconds()!=pick.kind().seconds())return Optional.empty();
+                            return Optional.of(copy);
+                        }
+                    }
+                }
+                if(basis==null||!basis.crate().equals(expected.crate())||!basis.key().equals(expected.key())
+                        ||legacy(c,draft)||read(c,draft.owner(),"owner")!=null||occupiedPlan(c,draft))return Optional.empty();
+                var rolled=dev.igs.crates.preview.HeldMenuCheck.draw(c,draft.owner(),draft.attempt(),expected,basis,random==null?null:random::next).orElse(null);
+                if(rolled==null)return Optional.empty();
+                var o=rolled.selected();
+                var pin=new Pin(basis.digest(),o.rarity(),o.id(),o.item(),o.quantity(),now(c),new Fixed(basis.cap(),basis.period()),EMPTY,new Daily("-"),0);
+                var held=draft.with(pin);var binding=held.digest(true,expected);
+                appendPlan(c,held,draft.digest(false,expected),binding);
+                OfferJournal.append(c,draft.attempt(),draft.owner(),binding,rolled);
+                c.commit();return Optional.of(held);
             }finally{c.rollback();}
         }
     }

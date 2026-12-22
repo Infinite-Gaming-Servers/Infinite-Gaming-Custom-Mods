@@ -14,6 +14,7 @@ final class PreviewMenu extends class_1707 {
     private final class_1657 owner;
     private final Predicate<class_1657> current;
     private final Crate crate;
+    private final Optional<ConfiguredOffer.QuoteBasis> basis;
     private final class_7225.class_7874 registries;
     private int page;
     private View view;
@@ -25,7 +26,7 @@ final class PreviewMenu extends class_1707 {
     }
     private PreviewMenu(int id,class_1661 inventory,class_1277 contents,class_1657 owner,Predicate<class_1657> current,Crate crate,class_7225.class_7874 r,View initial){
         super(class_3917.field_17327,id,inventory,contents,6);
-        surface=contents;this.owner=owner;this.current=current;this.crate=crate;registries=r;
+        surface=contents;this.owner=owner;this.current=current;this.crate=crate;this.basis=ConfiguredOffer.from(crate);registries=r;
         view=initial==View.MILESTONES&&crate.milestones().visible()?View.MILESTONES:View.REWARDS;redraw();
     }
     static class_1799 describe(class_1799 item,String title,List<String> lore){
@@ -45,9 +46,12 @@ final class PreviewMenu extends class_1707 {
                 surface.method_5447(slot,describe(row.contents().nativeStack(registries),null,lore));
             }else{
                 var row=crate.odds().get(start+slot);
-                var lore=List.of("Configured tier: "+row.reward().tier(),
+                var lore=new ArrayList<>(List.of("Configured tier: "+row.reward().tier(),
                     "Configured odds: "+String.format(Locale.ROOT,"%.6f%%",100*row.chance()),
-                    "Preview only. No reward or key is transferred.");
+                    "Preview only. No reward or key is transferred."));
+                basis.ifPresent(b->b.describe(row.reward().id()).ifPresent(o->{
+                    lore.add("Reward ID: "+o.id());lore.add("Price: 1 virtual key ("+b.key()+")");
+                }));
                 surface.method_5447(slot,describe(row.reward().stack().nativeStack(registries),null,lore));
             }
         }
