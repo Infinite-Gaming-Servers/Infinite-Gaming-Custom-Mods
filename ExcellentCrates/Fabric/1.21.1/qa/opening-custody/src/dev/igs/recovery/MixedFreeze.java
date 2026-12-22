@@ -44,6 +44,21 @@ public final class MixedFreeze {
         set(f,q.award(),NativeMixedWitness.reward(q));
         return true;
     }
+    // Deliberately GameTest-only: source-chosen plain reward stays vanilla; the player's native Tags carry the saved witness instead.
+    static boolean stageCopied(Frozen f,dev.igs.crates.preview.OpeningSaveJournal.Plan p,dev.igs.crates.preview.OpeningSaveJournal.FirstTicket ticket)throws Exception{
+        if(!active(f)||f.recovery()||p==null||ticket==null||!f.quote().base().equals(p.prior())||f.quote().award()!=p.award()
+                ||f.quote().debit()!=p.debit()||!(p.mode()==dev.igs.crates.preview.OpeningSaveJournal.Mode.ITEM?
+                    f.quote().mode()==Mode.ITEM_COST&&p.material().equals(IRON)&&p.take()==TAKE&&p.before()==f.quote().count():f.quote().mode()==Mode.FREE_VIRTUAL))return false;
+        var before=NativeMixedWitness.baseline(f.server(),true);var memory=StockCustody.memory(f.server(),f.actor());
+        if(!dev.igs.crates.preview.OpeningSaveJournal.isPredecessor(p,CopiedSaveCheck.image(before))||!before.inventory().equals(memory.inventory())
+            ||!CopiedSaveCheck.image(before).tags().equals(f.actor().method_5752())||!ticket.takeOnce(p,CopiedSaveCheck.image(before))||!f.applied().compareAndSet(false,true))return false;
+        var n=new class_2487();n.method_10582("id",p.rewardItem());n.method_10569("count",p.rewardCount());
+        var plain=class_1799.method_57360(f.server().method_30611(),n).orElseThrow();
+        if(!f.actor().method_5780(p.witnessTag()))throw new IllegalStateException("Stock witness tag unavailable");
+        if(p.mode()==dev.igs.crates.preview.OpeningSaveJournal.Mode.ITEM)
+            set(f,p.debit(),p.before()==p.take()?class_1799.field_8037:new class_1799(class_1802.field_8620,p.before()-p.take()));
+        set(f,p.award(),plain);return true;
+    }
     static boolean authorizeSave(Frozen f){
         return active(f)&&!f.recovery()&&f.applied().get()&&f.saved().compareAndSet(false,true);
     }

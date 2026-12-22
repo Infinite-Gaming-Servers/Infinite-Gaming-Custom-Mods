@@ -25,6 +25,8 @@ public final class ItemCurrencyPlan {
             scope=s;basis=b;before=n;prior=p;this.forecasts=Map.copyOf(forecasts);
         }
     }
+    static Scope scopeOf(Observation o){return o.scope;}
+    static String predecessorSlots(Observation o){return o.prior;}
     public record Frozen(String crate,ConfiguredOffer.ItemPrice price,String digest,String reward,String rarity,
             String item,int quantity,int before,String projection,String binding){}
     public static final class Reading {

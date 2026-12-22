@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' 81e2efe1da28ec7512bcbe3ef5a938fb0d85b158c50c20a68d8f7f6c303edc44 "$candidate" | sha256sum -c --status -
+' 0e2468ac01fc693e6c983c09571fc10dac220f3e41ff9de22e01056d532f5fe0 "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -65,10 +65,12 @@ crash(){
  start
 }
 start
+stock_secret=$(openssl rand -hex 20); export -n stock_secret # never exported to a game JVM
 "${cli[@]}" < sql/slot-proof.sql > "$dir/bootstrap.log" 2>&1 || { tail -40 "$dir/bootstrap.log";exit 1; }
 "${cli[@]}" < sql/mixed-custody.sql > "$dir/mixed-schema.log" 2>&1 || { tail -40 "$dir/mixed-schema.log";exit 1; }
 
 "${cli[@]}" < sql/copied-offer.sql
+"${cli[@]}" < sql/opening-save.sql
 {
  printf "CREATE USER '%s'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" slot_recorder "$SLOT_APP" slot_authority "$SLOT_AUTH" slot_admin "$SLOT_ADMIN" key_issuer "$SLOT_ISSUER"
  echo "GRANT ALL ON igs_slot_custody_qa.* TO 'slot_admin'@'127.0.0.1'; GRANT ALL ON igs_slot_authority_qa.* TO 'slot_admin'@'127.0.0.1';"
@@ -90,6 +92,16 @@ start
  echo "GRANT INSERT ON igs_slot_custody_qa.weighted_plan TO 'slot_recorder'@'127.0.0.1';"
  echo "GRANT INSERT,UPDATE ON igs_slot_authority_qa.weight_catalog TO 'slot_authority'@'127.0.0.1';"
  echo "GRANT INSERT ON igs_slot_authority_qa.weight_identity TO 'slot_authority'@'127.0.0.1';"
+ if [[ "${1:-}" == --copied-save-* ]];then
+   echo "GRANT INSERT ON igs_slot_custody_qa.copied_open_hold TO 'slot_recorder'@'127.0.0.1'; GRANT INSERT ON igs_slot_custody_qa.copied_open_receipt TO 'slot_recorder'@'127.0.0.1';"
+   echo "GRANT INSERT ON igs_slot_authority_qa.copied_open_receipt TO 'slot_recorder'@'127.0.0.1';"
+   echo "GRANT INSERT ON igs_slot_authority_qa.copied_open_request TO 'slot_authority'@'127.0.0.1';"
+   printf "CREATE USER 'stock_witness'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\\n" "$stock_secret"
+   echo "GRANT SELECT(attempt,owner,binding,prior_bytes) ON igs_slot_custody_qa.copied_open_hold TO 'stock_witness'@'127.0.0.1'; GRANT INSERT ON igs_slot_authority_qa.copied_open_observed TO 'stock_witness'@'127.0.0.1';"
+   if [[ "$1" == --copied-save-virtual* ]];then
+     echo "GRANT UPDATE(quantity),DELETE ON igs_slot_custody_qa.virtual_key_balance TO 'slot_recorder'@'127.0.0.1';"
+   fi
+ fi
 } | "${cli[@]}" >/dev/null
 s="$dir/fabric"
 mkdir -p "$s/mods" "$s/proof"
@@ -104,11 +116,12 @@ server-port=0
 online-mode=true
 ' >"$s/server.properties"
 phase(){
- local type="$1" wanted="$2" rc=0
+ local type="$1" wanted="$2" rc=0 seconds=140 threads=3 heap=950m
+ if [[ "$type" == copied-save-* ]];then seconds=300;threads=2;heap=680m;fi
  (
   cd "$s"
   export IGS_NATIVE_PHASE="$type" IGS_CATALOG_A="$base/fixtures/review-a.weights" IGS_CATALOG_B="$base/fixtures/review-b.weights"
-  timeout 140 java -Xmx950m -XX:ActiveProcessorCount=3 -Digs.crates.native-timer.private-qa=true -Djava.net.preferIPv4Stack=true -Dlog4j2.disableJmx=true    -Dfabric-api.gametest -Dfabric-api.gametest.report-file=proof/report.xml -Dfabric.gameJarPath=server.jar    -cp "$sdk/launcher-libs/*:$jar" net.fabricmc.loader.impl.launch.knot.KnotServer nogui
+  timeout "$seconds" java -Xmx"$heap" -XX:ActiveProcessorCount="$threads" -Digs.crates.native-timer.private-qa=true -Djava.net.preferIPv4Stack=true -Dlog4j2.disableJmx=true    -Dfabric-api.gametest -Dfabric-api.gametest.report-file=proof/report.xml -Dfabric.gameJarPath=server.jar    -cp "$sdk/launcher-libs/*:$jar" net.fabricmc.loader.impl.launch.knot.KnotServer nogui
  ) > "$dir/$type.log" 2>&1 || rc=$?
  grep -E 'PASS N |QA REAL FABRIC JVM HALT' "$dir/$type.log" | sed -E 's/.*(PASS N |QA REAL FABRIC JVM HALT)/\1/' >"proofs/$type.txt" || :
  if [[ "$rc" != "$wanted" ]];then cp "$dir/$type.log" "proofs/debug-$type.log";tail -115 "$dir/$type.log";return 1;fi
@@ -116,6 +129,9 @@ phase(){
  if [[ "$wanted" == 0 ]];then
    grep -q 'All 1 required tests passed' "$dir/$type.log"
    grep -q 'Opening route inactive' "$dir/$type.log"
+ elif [[ "$wanted" == 87 ]];then grep -q 'QA COPIED OPEN AFTER NATIVE SAVE BEFORE DATABASE OBSERVATION' "$dir/$type.log"
+ elif [[ "$wanted" == 88 ]];then grep -q 'QA COPIED OPEN AFTER BOTH RECEIPTS' "$dir/$type.log"
+ elif [[ "$wanted" == 89 ]];then grep -q 'QA COPIED OPEN BEFORE NATIVE SAVE' "$dir/$type.log"
  elif [[ "$wanted" == 86 ]];then
    grep -q 'QA REAL FABRIC HALT AFTER READ-ONLY ITEM CURRENCY' "$dir/$type.log"
  elif [[ "$wanted" == 85 ]];then
@@ -126,6 +142,39 @@ phase(){
    grep -q 'QA REAL MIXED FABRIC HALT AFTER THREE STOCK SAVES WITH THIRD RECEIPT PENDING' "$dir/$type.log"
  fi
 }
+case "${1:-}" in
+ --copied-save-item|--copied-save-virtual|--copied-save-item-nosave|--copied-save-virtual-nosave)
+   label=OI;left=2; if [[ "$1" == --copied-save-virtual* ]];then label=OV;left=0;fi
+   stem="${1#--}";count_for(){
+     local n="$1"
+     test "$("${cli[@]}" -Nse "SELECT (SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_hold),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_authority_qa.copied_open_receipt),(SELECT COALESCE(SUM(quantity),0) FROM igs_slot_custody_qa.virtual_key_balance)")" = "$(printf '1\t%s\t%s\t%s' "$n" "$n" "$left")"
+   }
+   if [[ "$1" == *-nosave ]];then
+      phase "$stem-begin" 89;count_for 0
+      mapfile -t stock < <(find "$s" -type f -path '*/playerdata/*.dat*'|LC_ALL=C sort);test "${#stock[@]}" = 1;sha256sum "${stock[@]}" >"$dir/open.sha"
+      crash;phase "$stem-restart" 0;count_for 0;sha256sum -c --status "$dir/open.sha"
+      for n in 20 21;do grep -q "^PASS N $label$n " "proofs/$stem-restart.txt";done
+   else
+      phase "$stem-begin" 87;count_for 0
+      mapfile -t stock < <(find "$s" -type f -path '*/playerdata/*.dat*'|LC_ALL=C sort);test "${#stock[@]}" = 2;sha256sum "${stock[@]}" >"$dir/open.sha"
+      test "${stock[0]}" = "${stock[1]%_old}"
+      hash0=$(sha256sum "${stock[0]}"|cut -d' ' -f1);hash1=$(sha256sum "${stock[1]}"|cut -d' ' -f1)
+      test "$("${cli[@]}" -Nse "SELECT LOWER(HEX(prior_bytes)) FROM igs_slot_custody_qa.copied_open_hold")" = "$hash1"
+      crash;count_for 0;sha256sum -c --status "$dir/open.sha"
+      # Use hashes obtained independently from the two ordinary canonical files while the game JVM is dead.
+      # This short-lived credential is local to the launcher; neither the recorder nor game authority has this grant.
+      witness=("$tools/usr/bin/mariadb" --no-defaults --protocol=tcp -hlocalhost -P"$SLOT_PORT" --ssl-ca="$SLOT_CA" --ssl-verify-server-cert -ustock_witness)
+      test "$(MYSQL_PWD="$stock_secret" "${witness[@]}" -Nse "INSERT INTO igs_slot_authority_qa.copied_open_observed(attempt,owner,binding,prior_bytes,after_bytes) SELECT attempt,owner,binding,prior_bytes,UNHEX('$hash0') FROM igs_slot_custody_qa.copied_open_hold WHERE prior_bytes=UNHEX('$hash1'); SELECT ROW_COUNT()")" = 1
+      phase "$stem-record" 88;count_for 1
+      for schema in igs_slot_custody_qa igs_slot_authority_qa;do
+        test "$("${cli[@]}" -Nse "SELECT LOWER(HEX(after_bytes)),LOWER(HEX(prior_bytes)) FROM $schema.copied_open_receipt")" = "$(printf '%s\t%s' "$hash0" "$hash1")"
+      done
+      crash;phase "$stem-final" 0;count_for 1;sha256sum -c --status "$dir/open.sha"
+      for n in $(seq -w 1 19) 22 23;do test "$(cat "proofs/$stem-begin.txt" "proofs/$stem-record.txt" "proofs/$stem-final.txt"|grep -c "^PASS N $label$n ")" = 1;done
+   fi
+   cmp <(printf '%s\n' "${stock[@]}") <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
+   cat proofs/"$stem"-*.txt;exit 0;;
+esac
 if [[ "${1:-}" == "--item-currency" ]];then
  phase item-currency 86
  mapfile -t stock < <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)

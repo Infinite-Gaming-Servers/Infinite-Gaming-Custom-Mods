@@ -586,6 +586,7 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
         var phase=System.getenv("IGS_NATIVE_PHASE");
         if("yaml-replay".equals(phase)){CopiedCatalogueCheck.verifyRestart(f);return;}
         if("yaml".equals(phase)){CopiedCatalogueCheck.run(f);return;}
+        if(phase.startsWith("copied-save-")){CopiedSaveCheck.run(f,phase);return;}
         if("item-currency".equals(phase)||"item-currency-restart".equals(phase)){ItemCurrencyCheck.run(f,phase.endsWith("restart"));return;}
         if("stock-seam".equals(phase)||"stock-seam-restart".equals(phase)){HeldStockCheck.run(f,phase.endsWith("restart"));return;}
         if("boot".equals(phase)){f.boot();return;}

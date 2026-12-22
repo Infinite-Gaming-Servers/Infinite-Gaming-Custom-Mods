@@ -27,7 +27,7 @@ check("stock canonical save serializes native player then compresses temp before
 check("stock handler catches Exception and returns void so no bare invocation can acknowledge durability", "Class java/lang/Exception" in stock and "Failed to save player data" in stock and "return" in stock)
 with zipfile.ZipFile(candidate) as z:
     files=z.namelist()
-    check("separately pinned inactive candidate contains neither synthetic custody code nor GameTest resources", not any(any(x in n for x in ("StockCustody","SyntheticOwner","WeightedOpeningGameTest","native-timer.qa")) for n in files))
+    check("separately pinned inactive candidate contains neither synthetic custody code nor GameTest resources", not any(any(x in n for x in ("StockCustody","SyntheticOwner","MixedFreeze","CopiedSaveCheck","WeightedOpeningGameTest","native-timer.qa")) for n in files))
     check("separately pinned inactive candidate has no Fabric GameTest entrypoint", b"fabric-gametest" not in z.read("fabric.mod.json"))
 mix=Path("src/dev/igs/recovery/mixin/SyntheticWriteFence.java").read_text()
 check("test-only save HEAD passes the actual native handler identity to a cancellable guard", 'method_262(Lnet/minecraft/class_1657;)V' in mix and 'cancellable=true' in mix and 'denyWrite((class_29)(Object)this,p)' in mix)

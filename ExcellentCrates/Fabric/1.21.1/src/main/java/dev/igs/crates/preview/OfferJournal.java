@@ -27,9 +27,10 @@ public final class OfferJournal {
     }
     /** Historical transaction witness plus point-in-time independent source/credit observation. No debit or delivery. */
     public static final class HeldSnapshot {
-        private final UUID attempt,owner;private final Terms terms;private final StockBasis stock;private final boolean current;
-        private HeldSnapshot(UUID a,UUID o,Terms t,StockBasis b,boolean approved){attempt=a;owner=o;terms=t;stock=b;current=approved;}
+        private final UUID attempt,owner;private final String binding;private final Terms terms;private final StockBasis stock;private final boolean current;
+        private HeldSnapshot(UUID a,UUID o,String binding,Terms t,StockBasis b,boolean approved){this.binding=binding;attempt=a;owner=o;terms=t;stock=b;current=approved;}
         public UUID attempt(){return attempt;}public UUID owner(){return owner;}public Terms terms(){return terms;}
+        public String binding(){return binding;}
         public StockBasis stock(){return stock;}public boolean reviewedNow(){return current;}
     }
     private static byte[] bytes(UUID u){return ByteBuffer.allocate(16).putLong(u.getMostSignificantBits()).putLong(u.getLeastSignificantBits()).array();}
@@ -89,7 +90,7 @@ public final class OfferJournal {
                 if(!r.next())return Optional.empty();if(r.getInt(3)!=1)throw new SQLException("Unsupported recorded price");
                 var lease=ByteBuffer.wrap(r.getBytes(11));
                 var stock=new StockBasis(new UUID(lease.getLong(),lease.getLong()),r.getString(12),r.getString(13),r.getInt(14),r.getString(15),r.getString(16));
-                return Optional.of(new HeldSnapshot(attempt,owner,new Terms(new Identity(r.getString(1),r.getString(2)),r.getString(4),r.getString(5),r.getString(6),
+                return Optional.of(new HeldSnapshot(attempt,owner,binding,new Terms(new Identity(r.getString(1),r.getString(2)),r.getString(4),r.getString(5),r.getString(6),
                     r.getString(7),r.getInt(8),r.getInt(9),r.getInt(10)),stock,r.getBoolean(17)));
             }
         }

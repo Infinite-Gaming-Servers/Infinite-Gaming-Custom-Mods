@@ -34,3 +34,9 @@ This never treats a virtual key as three iron or as a serialized physical key. S
 ### Item-currency planning
 
 ExcellentCrates can charge a named NightCore currency backed by an item stack. The isolated Fabric planner now resolves the crate’s explicit currency ID against a **separate copy of NightCore’s `currencies.yml`**. It does not treat keys, an icon that looks like iron, or a Vault balance as the material price. For one reviewed, namespaced plain-item currency, one sufficiently funded source slot and one empty destination, the planner stores the selected reward and the predicted inventory change. It never spends the item or issues the prize. This is not an in-game opening command. See the [verified boundaries and test entry point](qa/opening-custody/SOURCE-INDEX.md#item-backed-nightcore-currency).
+
+### Save-backed opening rehearsal
+
+The same Fabric module now connects two reviewed source prices to one opening journal: a named virtual key or a plain NightCore item currency. In isolated GameTests a vanilla player save contains the selected, unmodified reward plus a separate attempt tag. The journal checks that save against its backup before recording matching receipts in one MariaDB transaction. An interrupted reservation is never treated as permission to repeat the inventory change.
+
+This is **not** a public opening command or a production database migration. The only game-side writer is in the separate synthetic test harness; live opening stays disabled. See the [reproduction steps and crash boundaries](qa/opening-custody/SOURCE-INDEX.md#source-backed-opening-save-and-receipt).
