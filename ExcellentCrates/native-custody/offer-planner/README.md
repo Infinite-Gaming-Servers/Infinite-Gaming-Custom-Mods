@@ -30,6 +30,10 @@ The v1 identity has the same typed economic terms as the [Fabric projection](htt
 
 The [projection companion](projection/README.md) reads an already-held plan and a supplied stock-format inventory image on the three non-Fabric targets. It returns the **digest** of a detached forecast or a refusal; it does not open a crate, alter player data, or return a stack to deliver. Nothing in the in-game browser calls this companion.
 
+## Physical keys
+
+The [physical-key source survey](../physical-key-review/README.md) distinguishes an upstream named key price from a stock carrier and from independent native issuance. None of its findings can fund this held planner.
+
 ## Credits and license
 
 Native compatibility code and fixtures: Infinite Gaming Servers, GPL-3.0-only ([COPYING](COPYING)). ExcellentCrates 6.6.1 by NightExpress ([upstream](https://github.com/nulli0n/ExcellentCrates-spigot/tree/d9ba2393a5dc812368379acc907f61a34aabb7bb)). The shared weighted-policy dependency is the [pinned Fabric-side IGS source](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/blob/44603132cf1eafc95e00563e885ed547fe06b8a5/ExcellentCrates/Fabric/1.21.1/qa/opening-custody/src/dev/igs/recovery/WeightedPolicy.java), Git blob `65b0fa72076c2cfc5cd72834b190ab2d62a67527`. The existing MariaDB and custody sources referenced in the build remain under their original terms. MariaDB Connector/J 3.5.11 (LGPL-2.1-or-later), SnakeYAML Engine 2.10 (Apache-2.0), Minecraft, Forge/NeoForge, Java and upstream plugin binaries are not redistributed.

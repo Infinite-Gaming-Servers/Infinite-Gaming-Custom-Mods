@@ -1,0 +1,6 @@
+ExcellentCrates 6.6.1 d9ba2393a5dc812368379acc907f61a34aabb7bb; NightCore 2.10.0
+Read-only source and bytecode verification. No plugin boot, issuance or interoperability proof.
+
+PASS UP01 nine exact source blobs for ExcellentCrates 6.6.1
+PASS UP02 inspected string-typed key metadata API in pinned NightCore
+PASS UP03 inspected string-typed key metadata API in pinned NightCore

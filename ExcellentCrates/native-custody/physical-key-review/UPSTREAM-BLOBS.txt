@@ -1,0 +1,9 @@
+a1623dca917f68955346daebe616e933676c05d7  src/main/java/su/nightexpress/excellentcrates/config/Keys.java
+076f58a9b7a07482767a7705e03a7e436c7a2ac6  src/main/java/su/nightexpress/excellentcrates/key/CrateKey.java
+3dc0264556bff2f722c77be9f90013d80ccb5cc9  src/main/java/su/nightexpress/excellentcrates/key/KeyManager.java
+6d5c08df3b905b4e96f61b39926b22cb5d6ac522  src/main/java/su/nightexpress/excellentcrates/crate/cost/Cost.java
+1e1493c19035258bbc69b3be1153b2298db06305  src/main/java/su/nightexpress/excellentcrates/crate/cost/type/impl/KeyCostType.java
+7d835b6044e3b90d6ab1a2ea72071bca8104956b  src/main/java/su/nightexpress/excellentcrates/crate/cost/entry/impl/KeyCostEntry.java
+ce61f65bad322d4892240d47ebbf671b0f190ed3  src/main/java/su/nightexpress/excellentcrates/util/ItemHelper.java
+64e88bf0bc19a3d5e928fdb1f45fd5ff51ee0263  src/main/resources/plugin.yml
+8999c769afc5c44161aa6e4b61efd5b71f8af522  pom.xml

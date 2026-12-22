@@ -1,0 +1,21 @@
+Forge 1.20.1 / 47.4.23: detached stock registry, serialization and source-shape checks
+Local read-only survey JAR SHA-256: 3604bec6bb90e06c3d389c1c74144811797e77df0c929f35604c33f5db722b7d
+The serialized stock hook was an ordinary item, not a plugin-issued or native-issued key.
+No SQL plan, debit, issuance, permission, player session, EULA acceptance or reward was tested.
+
+PASS KY01 unissued vanilla hook is present and survives the native full-stack roundtrip, without issuer metadata
+PASS KY02 exact stock registry membership of upstream trial-key fallback agrees with this Minecraft version
+PASS KY03 explicit key ID and two-unit fee are preserved; registered carrier is not an issued key
+PASS KY04 changing the display label and amount omitted in source does not turn the fee into inventory authority
+PASS KY05 missing ItemData is recorded as upstream trial-key fallback without substituting a hook or accepting issuance
+PASS KY06 unstackable source policy is preserved and legacy per-stack override is refused
+PASS KY07 raw fee material is not a named key even if the carrier before and after looks the same
+PASS KY08 unknown named key cannot resolve by its display text or vanilla item
+PASS KY09 virtual flag or absent physical declaration does not enter the physical survey
+PASS KY10 custom provider is unresolved; no trial-key, hook or economy fallback
+PASS KY11 unknown source data version refuses plain-material translation
+PASS KY12 unsupported native components or legacy item conversion cannot be flattened to a plain carrier
+PASS KY13 duplicate alternatives and compound entries cannot become a single physical price
+PASS KY14 disabled-only price and malformed or unrepresentable counts cannot become a payable quote
+PASS KY15 an unregistered vanilla resource is reported missing, not the registry air default
+PASS KY16 the real public native catalogue still refuses the entire physical-key copy before planning
