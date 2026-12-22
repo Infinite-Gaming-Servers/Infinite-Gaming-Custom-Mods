@@ -1,0 +1,12 @@
+PASS A one only stock NeoForge mod id and exact singleton FML metadata
+PASS A required exact Minecraft and NeoForge dependency scope and legacy duplicate preview competitor explicitly incompatible
+PASS A server annotation and sole NeoForge command/lifecycle listener owner
+PASS A unmodified single nested YAML Engine exact archive; no flattened third party classes
+PASS A exact Jar-in-Jar coordinate and GPL notice
+PASS A no Fabric loader descriptor, fixtures, native test classes, gameplay mixins, or operational data
+PASS A no JDBC, credential mentions, active native writer, player authentication override, or evidence provider registration compiled
+PASS A server package contains no authority/site implementation: only protected shape contract and pure declared odds/timers
+PASS A source verifies explicit safe boundary CratesServerModule.java
+PASS A source verifies explicit safe boundary admission/NeoStartup.java
+PASS A source verifies explicit safe boundary admission/StartGate.java
+PASS A source verifies explicit safe boundary preview/NeoPreview.java

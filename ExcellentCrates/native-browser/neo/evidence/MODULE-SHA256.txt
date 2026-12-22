@@ -1,0 +1,1 @@
+6bd8ae5e3fe475618caee5c70f8b9262fda6cb192e21c94a0da30896f08bfa4e  build/neo-candidate-a.jar

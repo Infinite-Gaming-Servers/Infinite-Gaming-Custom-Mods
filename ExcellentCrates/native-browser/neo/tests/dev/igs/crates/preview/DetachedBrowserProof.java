@@ -1,0 +1,228 @@
+package dev.igs.crates.preview;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.SharedConstants;
+import net.minecraft.commands.*;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.LoadingModList;
+import dev.igs.crates.DetachedEventsProof;
+import dev.igs.crates.admission.NeoAdmissionProof;
+
+public final class DetachedBrowserProof {
+    private static final String CONFIG="""
+        Milestones: {Enabled: true}
+        Rewards:
+          Rarities:
+            common: {Name: Common, Weight: 3}
+            rare: {Name: Rare, Weight: 1}
+            unused: {Name: Unused, Weight: 99}
+        """;
+    private static final String KEY="Name: Harvest Key\nVirtual: true\n";
+    private static final String HEAD="""
+        Name: Harvest Crate
+        Permission_Required: false
+        Preview: {Enabled: true, Id: default}
+        Animation: {Enabled: false, Id: default}
+        OpeningCooldown: {Enabled: true, Value: 45}
+        OpeningLimits: {Amount: 9}
+        Block: {Positions: []}
+        Post-Open: {Commands: []}
+        CostOptions:
+          price:
+            Enabled: true
+            Name: Harvest Cost
+            Entries:
+              standard: {Type: key, Key: harvest, Amount: 2}
+        Rewards:
+          List:
+        """;
+    private static final String M="""
+        Milestones:
+          Repeatable: true
+          List:
+            first: {Openings: 5, Reward_Id: gold}
+            later: {Openings: 20, Reward_Id: diamond}
+        """;
+    private static void ck(String label,boolean yes){if(!yes)throw new AssertionError(label);System.out.println("PASS N "+label);}
+    private static String row(String id,String rar,int w,String item,int count){
+        return "    "+id+":\n      Type: ITEM\n      Rarity: "+rar+"\n      Weight: "+w+"\n      ItemsData:\n        '0':\n"
+         +"          Provider: vanilla\n          Data:\n            DataVersion: 4556\n            Value: '{count:"+count+",id:\"minecraft:"+item+"\"}'\n";
+    }
+    private static final String BASE=HEAD+row("gold","common",1,"gold_ingot",2)+row("iron","common",3,"iron_ingot",3)+row("diamond","rare",10,"diamond",4);
+    private static UpstreamCatalogue one(RegistryAccess r,String source,String key){
+        return UpstreamCatalogue.parse(CONFIG,Map.of("harvest",key),Map.of("harvest",source),r);
+    }
+    private static boolean refuses(Runnable a,String category){
+        try{a.run();return false;}catch(IllegalArgumentException valid){return valid.getMessage().equals("Unsupported ExcellentCrates input: "+category);}
+    }
+    private static List<String> lore(ItemStack stack){return stack.getOrDefault(DataComponents.LORE,ItemLore.EMPTY).lines().stream().map(Component::getString).toList();}
+    private static boolean completion(CommandDispatcher<CommandSourceStack>d,String x,CommandSourceStack s,String need){
+        return d.getCompletionSuggestions(d.parse(x,s)).join().getList().stream().anyMatch(i->need.equals(i.getText()));
+    }
+    private static boolean denied(CommandDispatcher<CommandSourceStack>d,String text,CommandSourceStack source){
+        try{return d.execute(text,source)==0;}catch(CommandSyntaxException denied){return true;}
+    }
+    static final class Feedback implements CommandSource {
+        final List<String> seen=new ArrayList<>();
+        @Override public void sendSystemMessage(Component c){seen.add(c.getString());}
+        @Override public boolean acceptsSuccess(){return true;}
+        @Override public boolean acceptsFailure(){return true;}
+        @Override public boolean shouldInformAdmins(){return false;}
+        CommandSourceStack source(int role){
+            return new CommandSourceStack(this,Vec3.ZERO,Vec2.ZERO,null,role,"detached-review",Component.literal("detached-review"),null,null);
+        }
+    }
+    private static String custom(String setting,String extra){
+        String line="      Custom_Preview: ";
+        String insertion=(setting==null?"":line+setting+"\n")+extra;
+        return BASE.replace("    gold:\n","    gold:\n"+insertion)+M;
+    }
+    // Exercise the released-loader registry/containers, without signing in or invoking a crate opening.
+    private static void customChecks(RegistryAccess nativeRegistry) {
+        String icon="      PreviewData:\n        Provider: vanilla\n        Data:\n          DataVersion: 4556\n          Value: '{count:3,id:\"minecraft:emerald\"}'\n";
+        var src=custom("true",icon);
+        var c=one(nativeRegistry,src,KEY).crate("harvest").orElseThrow();
+        var reward=c.odds().get(0).reward();
+        ck("CP01 explicit custom item selects exact emerald item and count",reward.preview().item().equals("minecraft:emerald")&&reward.preview().count()==3);
+        ck("CP02 actual reward remains separately identified as two gold despite three-emerald icon",reward.stack().item().equals("minecraft:gold_ingot")&&reward.stack().count()==2);
+        var inv=new Inventory(null);inv.setItem(0,new ItemStack(Items.IRON_INGOT,9));
+        var ui=new PreviewMenu(13,inv,null,p->false,c,nativeRegistry,PreviewMenu.View.REWARDS);
+        var milestone=new PreviewMenu(14,inv,null,p->false,c,nativeRegistry,PreviewMenu.View.MILESTONES);
+        ck("CP03 native reward slot uses display item, preserves preview odds",ui.getSlot(0).getItem().getItem()==Items.EMERALD&&ui.getSlot(0).getItem().getCount()==3&&lore(ui.getSlot(0).getItem()).contains("Configured odds: 18.750000%"));
+        ck("CP04 native milestone threshold uses upstream custom icon without promising it as a reward",milestone.getSlot(0).getItem().getItem()==Items.EMERALD&&lore(milestone.getSlot(0).getItem()).contains("Configured display icon, not a grant.")&&lore(milestone.getSlot(0).getItem()).contains("Configured threshold: 5 openings"));
+        ck("CP05 milestone actual content retained independently of UI icon",c.milestones().endpoints().get(0).contents().equals(reward.stack())&&c.milestones().endpoints().get(0).preview().equals(reward.preview()));
+        ck("CP06 unrelated native reward, milestone, price and odds unchanged",ui.getSlot(1).getItem().getItem()==Items.IRON_INGOT&&milestone.getSlot(1).getItem().getItem()==Items.DIAMOND&&c.gate().orElseThrow().amount()==2&&c.odds().get(0).chance()==.1875);
+        ck("CP07 explicit false chooses first content even if valid distinct icon configured",one(nativeRegistry,custom("false",icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.stack()));
+        ck("CP08 missing switch defaults to false as in upstream loadAdditional",one(nativeRegistry,custom(null,icon),KEY).crate("harvest").orElseThrow().odds().get(0).reward().preview().equals(reward.stack()));
+        ck("CP09 missing enabled icon refuses instead of presenting invented item",refuses(()->one(nativeRegistry,custom("true",""),KEY),"CUSTOM_PREVIEW_MISSING"));
+        ck("CP10 wrong data version on explicit icon refuses",refuses(()->one(nativeRegistry,custom("true",icon.replace("4556","3955")),KEY),"ITEM_DATA_VERSION"));
+        ck("CP11 disabled but unrepresentable icon provider not silently discarded",refuses(()->one(nativeRegistry,custom("false",icon.replace("vanilla","missing")),KEY),"ITEM_PROVIDER"));
+        ck("CP12 custom display cannot hide malformed real contents",refuses(()->one(nativeRegistry,src.replace("minecraft:gold_ingot","minecraft:unlisted"),KEY),"ITEM_REGISTRY"));
+        ck("CP13 quoted nonboolean switch cannot silently select a different icon",refuses(()->one(nativeRegistry,custom("'true'",icon),KEY),"BOOLEAN"));
+        ck("CP14 native display stacks are independent from milestone and underlying catalogue",ui.getSlot(0).getItem()!=milestone.getSlot(0).getItem()&&reward.preview().nativeStack(nativeRegistry)!=ui.getSlot(0).getItem());
+        ui.getSlot(0).getItem().shrink(1);
+        ck("CP15 divergent native UI copy does not alter second view, personal inventory, or real reward plan",milestone.getSlot(0).getItem().getCount()==3&&inv.getItem(0).getItem()==Items.IRON_INGOT&&inv.getItem(0).getCount()==9&&reward.stack().nativeStack(nativeRegistry).getCount()==2&&reward.preview().nativeStack(nativeRegistry).getCount()==3);
+    }
+    public static void main(String[] args)throws Exception{
+        LoadingModList.of(List.of(),List.of(),List.of(),List.of(),Map.of());
+        SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
+        var nativeRegistry=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var table=UpstreamCatalogue.parse(CONFIG,Map.of("harvest",KEY),
+            Map.of("harvest",BASE+M,"no_details_canary",BASE),nativeRegistry);
+        var approved=table.crate("harvest").orElseThrow();
+        ck("exact patched NeoForge ItemStack and Java21/DataVersion 3955 used, with no detached world or EULA",
+            SharedConstants.getCurrentVersion().getDataVersion().getVersion()==3955&&Runtime.version().feature()==21
+            &&ItemStack.class.getProtectionDomain().getCodeSource().getLocation().toString().endsWith("neoforge-21.1.250-server.jar")
+            &&Files.notExists(Path.of("eula.txt"))&&Files.notExists(Path.of("world")));
+        ck("native official registry resolves exact safe item metadata and independent item instances",approved.odds().get(0).reward().stack().nativeStack(nativeRegistry).getItem()==Items.GOLD_INGOT
+            &&approved.odds().getLast().reward().stack().nativeStack(nativeRegistry).getCount()==4
+            &&approved.odds().getLast().reward().stack().nativeStack(nativeRegistry)!=approved.odds().getLast().reward().stack().nativeStack(nativeRegistry));
+        ck("same shared rarity model and configured cost/limits visible; no unused rarity chance",
+            approved.gate().orElseThrow().amount()==2&&approved.cooldownSeconds()==45&&approved.openingLimit()==9
+            &&approved.odds().stream().map(UpstreamCatalogue.Odds::chance).toList().equals(List.of(.1875,.5625,.25)));
+        ck("same approved native milestone thresholds, explicit repeat flag and no fallback for other crates",
+            approved.milestones().repeats()&&approved.milestones().endpoints().stream().map(UpstreamCatalogue.Milestone::threshold).toList().equals(List.of(5,20))
+            &&!table.crate("no_details_canary").orElseThrow().milestones().visible());
+        ck("unsupported physical key and actual item/currency costs never become zero-cost authoring",
+            refuses(()->one(nativeRegistry,BASE,KEY.replace("true","false")),"PHYSICAL_KEY")
+            &&refuses(()->one(nativeRegistry,BASE.replace("Type: key","Type: item"),KEY),"CURRENCY_OR_ITEM_COST")
+            &&refuses(()->one(nativeRegistry,BASE.replace("Type: key","Type: currency"),KEY),"CURRENCY_OR_ITEM_COST"));
+        ck("unsupported animations and material crate positions are not advertised as available features",
+            refuses(()->one(nativeRegistry,BASE.replace("Animation: {Enabled: false","Animation: {Enabled: true"),KEY),"ANIMATION")
+            &&refuses(()->one(nativeRegistry,BASE.replace("Positions: []","Positions: [world]"),KEY),"UNSUPPORTED_LIST"));
+        ck("unsupported post-open shell-like commands, reward command types and source permission plugins are refused",
+            refuses(()->one(nativeRegistry,BASE.replace("Commands: []","Commands: [echo]"),KEY),"UNSUPPORTED_LIST")
+            &&refuses(()->one(nativeRegistry,BASE.replace("Type: ITEM","Type: COMMAND"),KEY),"REWARD_TYPE")
+            &&refuses(()->one(nativeRegistry,BASE.replace("Permission_Required: false","Permission_Required: true"),KEY),"PERMISSION_PROVIDER"));
+        ck("dangling rarity, zero weight and foreign source version fail closed before display",
+            refuses(()->one(nativeRegistry,BASE.replace("Rarity: common","Rarity: absent"),KEY),"UNRESOLVED_RARITY")
+            &&refuses(()->one(nativeRegistry,BASE.replace("Weight: 1","Weight: 0"),KEY),"WEIGHT")
+            &&refuses(()->one(nativeRegistry,BASE.replace("DataVersion: 4556","DataVersion: 3955"),KEY),"ITEM_DATA_VERSION"));
+        customChecks(nativeRegistry);
+        var inv=new Inventory(null);var reserved=new ItemStack(Items.EMERALD,6);inv.setItem(0,reserved.copy());
+        var rewards=new PreviewMenu(7,inv,null,p->true,approved,nativeRegistry,PreviewMenu.View.REWARDS);
+        var milestones=new PreviewMenu(8,inv,null,p->true,approved,nativeRegistry,PreviewMenu.View.MILESTONES);
+        ck("detached real ChestMenu and native item components build own read-only configured odds and milestone icons without fabricating a player",
+            rewards.getRowCount()==6&&lore(rewards.getSlot(0).getItem()).contains("Configured odds: 18.750000%")
+            &&lore(rewards.getSlot(49).getItem()).contains("Configured cost: 2 virtual key(s) of Harvest Key")
+            &&milestones.getSlot(0).getItem().getItem()==Items.GOLD_INGOT&&milestones.getSlot(1).getItem().getItem()==Items.DIAMOND
+            &&milestones.currentView()==PreviewMenu.View.MILESTONES);
+        for(var action:ClickType.values())for(int slot:new int[]{0,45,50,53,54,81,-999})rewards.clicked(slot,0,action,null);
+        ck("absent player can neither make native menu valid nor click, take, or move a reward into personal slots",
+            !rewards.stillValid(null)&&!milestones.stillValid(null)&&rewards.previewPage()==0&&rewards.getCarried().isEmpty()
+            &&rewards.quickMoveStack(null,0).isEmpty()&&ItemStack.matches(reserved,inv.getItem(0))&&rewards.getSlot(0).getItem().getCount()==2);
+        var normal=new Feedback();var staffFeedback=new Feedback();
+        var user=normal.source(0);var staff=staffFeedback.source(2);var allowed=new AtomicBoolean(true);var liveStaff=new AtomicBoolean(true);
+        var tableNow=new AtomicReference<>(table);var redirects=new int[] {0,0};
+        var d=new CommandDispatcher<CommandSourceStack>();
+        ck("read-only command kernel mounts on vacant root and has only preview, milestones, list and status",
+            NeoPreview.register(d,x->allowed.get(),x->liveStaff.get(),tableNow::get,(x,r)->{redirects[0]++;return 1;},(x,r)->{redirects[1]++;return 1;})
+            &&d.getRoot().getChild("igscrates").getChildren().size()==1);
+        ck("ordinary permitted callback receives published preview and milestones only, not unknown crate or inactive milestone",
+            d.execute("igscrates browse preview harvest",user)==1&&d.execute("igscrates browse preview unknown",user)==0
+            &&d.execute("igscrates browse milestones harvest",user)==1&&d.execute("igscrates browse milestones no_details_canary",user)==0
+            &&Arrays.equals(redirects,new int[]{1,1}));
+        ck("raw milestone completion excludes crates with no published milestones",
+            completion(d,"igscrates browse milestones har",user,"harvest")&&!completion(d,"igscrates browse milestones no",user,"no_details_canary"));
+        ck("ordinary level zero source sees no staff command or data; staff aggregate reveals no private crate identifiers",
+            !completion(d,"igscrates browse sta",user,"status")&&denied(d,"igscrates browse status",user)
+            &&completion(d,"igscrates browse sta",staff,"status")&&d.execute("igscrates browse status",staff)==1
+            &&staffFeedback.seen.equals(List.of("Approved crate previews: 2. Configured milestone views: 1. Openings disabled.")));
+        var stale=d.parse("igscrates browse status",staff);var hint=d.parse("igscrates browse sta",staff);
+        liveStaff.set(false);
+        ck("fresh permission loss invalidates captured level-2 source at execute and hinted status, without leaking viewer scoped counts",
+            d.execute(stale)==0&&d.getCompletionSuggestions(hint).join().getList().stream().noneMatch(x->x.getText().equals("status"))
+            &&staffFeedback.seen.size()==1);
+        var pre=d.parse("igscrates browse preview harvest",user);
+        allowed.set(false);
+        ck("revoked current viewer loses existing parse/callback and raw tab completion",d.execute(pre)==0
+            &&!completion(d,"igscrates browse preview har",user,"harvest")&&Arrays.equals(redirects,new int[]{1,1}));
+        allowed.set(true);liveStaff.set(true);tableNow.set(UpstreamCatalogue.empty());
+        ck("empty replacement snapshot is used immediately without stale preview or milestone disclose",
+            d.execute("igscrates browse preview harvest",user)==0&&d.execute("igscrates browse status",staff)==1
+            &&staffFeedback.seen.getLast().equals("Approved crate previews: 0. Configured milestone views: 0. Openings disabled."));
+        tableNow.set(table);
+        ck("duplicate registration, open, grant or claim commands are refused in the exact command kernel",
+            !NeoPreview.register(d,x->true,x->true,()->table,(s,r)->7,(s,r)->8)
+            &&denied(d,"igscrates browse open harvest",staff)&&denied(d,"igscrates grant harvest",staff)&&denied(d,"igscrates browse claim harvest",staff));
+        var redirect=new CommandDispatcher<CommandSourceStack>();var branch=redirect.register(LiteralArgumentBuilder.<CommandSourceStack>literal("foreign")
+            .then(LiteralArgumentBuilder.<CommandSourceStack>literal("alias_target").executes(x->13)));
+        var foreign=redirect.register(LiteralArgumentBuilder.<CommandSourceStack>literal("igscrates").redirect(branch));
+        ck("foreign redirect and foreign argument node entirely untouched, no workaround namespace",
+            !NeoPreview.register(redirect,x->true,x->true,()->table,(s,r)->0,(s,r)->0)&&foreign.getRedirect()==branch&&foreign.getChild("browse")==null
+            &&redirect.execute("igscrates alias_target",user)==13&&redirect.getRoot().getChild("crates")==null);
+        var arg=new CommandDispatcher<CommandSourceStack>();var node=RequiredArgumentBuilder.<CommandSourceStack,String>argument("igscrates",StringArgumentType.word()).executes(x->14).build();
+        arg.getRoot().addChild(node);
+        ck("foreign argument node cannot be merged or replaced",!NeoPreview.register(arg,x->true,x->true,()->table,(s,r)->0,(s,r)->0)
+            &&arg.getRoot().getChild("igscrates")==node&&node.getChild("browse")==null&&arg.execute("foreign",user)==14);
+        var nativeCopy=Path.of(args[0]).resolve("reviewed-copy");
+        Files.createDirectories(nativeCopy.resolve("keys"));Files.createDirectory(nativeCopy.resolve("crates"));
+        Files.writeString(nativeCopy.resolve("config.yml"),CONFIG);Files.writeString(nativeCopy.resolve("keys/harvest.yml"),KEY);
+        var p=nativeCopy.resolve("crates/harvest.yml");Files.writeString(p,BASE+M);
+        ck("real file read takes only validated copied authoring source and leaves exact bytes unchanged",
+            UpstreamCatalogue.read(nativeCopy,nativeRegistry).crate("harvest").orElseThrow().milestones().visible()&&Files.readString(p).equals(BASE+M));
+        Files.delete(p);Files.createSymbolicLink(p,nativeCopy.resolve("config.yml"));
+        boolean blocked=false;try{UpstreamCatalogue.read(nativeCopy,nativeRegistry);}catch(java.io.IOException refused){blocked=true;}
+        ck("symlinked authoring config cannot reach unrelated source files",blocked);
+        NeoAdmissionProof.run(Path.of(args[0]),Path.of(args[1]));
+        DetachedEventsProof.run(nativeRegistry,staffFeedback.source(4));
+    }
+}

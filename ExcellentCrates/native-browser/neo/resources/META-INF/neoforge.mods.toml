@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4.0.44]"
+license="GPL-3.0-only"
+[[mods]]
+modId="igs_crates"
+version="0.1.1-readonly"
+displayName="IGS Crates (Read-only NeoForge Candidate)"
+description="Read-only preview and configured milestone displays. Opening, payouts and protected writers disabled."
+[[dependencies.igs_crates]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.250]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.igs_crates]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.igs_crates]]
+modId="igs_excellentcrates_preview"
+type="incompatible"
+versionRange="[0.0.0-qualification]"
+ordering="NONE"
+side="SERVER"

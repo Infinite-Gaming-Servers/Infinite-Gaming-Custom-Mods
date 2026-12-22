@@ -1,0 +1,1 @@
+PASS P official ForgeAutoRenamingTool on vendor Java17, real Java17 bytecode and deterministic exact SRG module repeated byte-for-byte

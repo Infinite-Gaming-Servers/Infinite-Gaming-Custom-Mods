@@ -1,0 +1,59 @@
+PASS N exact official Forge legacy stock ItemStack and Java17/DataVersion 3465 used, with no detached world or EULA 
+PASS N native official registry resolves exact safe item metadata and independent item instances 
+PASS N same shared rarity model and configured cost/limits visible; no unused rarity chance 
+PASS N same approved native milestone thresholds, explicit repeat flag and no fallback for other crates 
+PASS N unsupported physical key and actual item/currency costs never become zero-cost authoring 
+PASS N unsupported animations and material crate positions are not advertised as available features 
+PASS N unsupported post-open shell-like commands, reward command types and source permission plugins are refused 
+PASS N dangling rarity, zero weight and foreign source version fail closed before display 
+PASS N CP01 explicit custom item selects exact emerald item and count 
+PASS N CP02 actual reward remains separately identified as two gold despite three-emerald icon 
+PASS N CP03 native reward slot uses display item, preserves preview odds 
+PASS N CP04 native milestone threshold uses upstream custom icon without promising it as a reward 
+PASS N CP05 milestone actual content retained independently of UI icon 
+PASS N CP06 unrelated native reward, milestone, price and odds unchanged 
+PASS N CP07 explicit false chooses first content even if valid distinct icon configured 
+PASS N CP08 missing switch defaults to false as in upstream loadAdditional 
+PASS N CP09 missing enabled icon refuses instead of presenting invented item 
+PASS N CP10 wrong data version on explicit icon refuses 
+PASS N CP11 disabled but unrepresentable icon provider not silently discarded 
+PASS N CP12 custom display cannot hide malformed real contents 
+PASS N CP13 quoted nonboolean switch cannot silently select a different icon 
+PASS N CP14 native display stacks are independent from milestone and underlying catalogue 
+PASS N CP15 divergent native UI copy does not alter second view, personal inventory, or real reward plan 
+PASS N detached real ChestMenu and native item components build own read-only configured odds and milestone icons without fabricating a player 
+PASS N absent player can neither make native menu valid nor click, take, or move a reward into personal slots 
+PASS N read-only command kernel mounts on vacant root and has only preview, milestones, list and status 
+PASS N ordinary permitted callback receives published preview and milestones only, not unknown crate or inactive milestone 
+PASS N raw milestone completion excludes crates with no published milestones 
+PASS N ordinary level zero source sees no staff command or data; staff aggregate reveals no private crate identifiers 
+PASS N fresh permission loss invalidates captured level-2 source at execute and hinted status, without leaking viewer scoped counts 
+PASS N revoked current viewer loses existing parse/callback and raw tab completion 
+PASS N empty replacement snapshot is used immediately without stale preview or milestone disclose 
+PASS N duplicate registration, open, grant or claim commands are refused in the exact command kernel 
+PASS N foreign redirect and foreign argument node entirely untouched, no workaround namespace 
+PASS N foreign argument node cannot be merged or replaced 
+PASS N real file read takes only validated copied authoring source and leaves exact bytes unchanged 
+PASS N symlinked authoring config cannot reach unrelated source files 
+PASS N stock Forge 1.20.1 actual native menu type, id and title have a vanilla wire roundtrip with no client patch 
+PASS N actual stock Forge inventory packet keeps exact legacy NBT item/count, bounded display lore, and empty cursor 
+PASS G actual official stock launcher declares Forge 47.4.23, Minecraft 1.20.1, MCP and Forge group 
+PASS G actual VersionInfo type and structural metadata qualify exact dedicated Java17 target 
+PASS G missing runtime evidence and different Java refuse independently of mod metadata 
+PASS G official Maven singleton rejects neighboring Forge and Minecraft prereleases even before canonical guard 
+PASS G noncanonical alias accepted by general Maven resolver never qualifies exact native guard 
+PASS G source cannot transfer to guessed Minecraft, a different Forge group or wrong MCP build 
+PASS G known obsolete preview presence triggers the same sole-owner constructor guard 
+PASS G real worldless Forge process has no current dedicated actor or canonical stock owner 
+PASS G missing config holds by default while explicitly requesting all three modes preserves immutable copied settings 
+PASS G even complete structural shape and all explicit modes hold every missing source/external writer and native dependency 
+PASS G connection-required stock save, non-durable save event and backup without stock reload authority are explicit Forge blockers 
+PASS G canonical metadata check recognizes only same-world stock playerdata directory without reading stock player bytes 
+PASS G wrong stock folder/symlink cannot be mistaken for verified canonical protection 
+PASS G closed diagnostic vocabulary never discloses temporary config path or invented credentials; route remains hard disabled 
+PASS E actual Forge event refuses integrated command selection 
+PASS E actual Forge all-environments command selection is not treated as verified dedicated owner 
+PASS E direct dedicated Forge handler binds a single read-only root with four expected children 
+PASS E exact production callback predicate fails closed without a stock player, even when the detached console has level 4 
+PASS E duplicate direct Forge event handling cannot add new owners, children, command aliases or grant hooks 
+PASS E earlier foreign owner remains unchanged when exact dedicated Forge handler receives the concrete event 

@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+import hashlib,json,sys,tomllib,zipfile
+from pathlib import Path
+def ck(title,flag):
+    if not flag: raise RuntimeError(title)
+    print("PASS A "+title)
+with zipfile.ZipFile(sys.argv[1]) as z:
+    names=z.namelist()
+    m=tomllib.loads(z.read("META-INF/mods.toml").decode())
+    ck("one only stock Forge mod id and exact singleton FML metadata",m["modLoader"]=="javafml" and m["loaderVersion"]=="[43.5.2]" and
+       [x["modId"] for x in m["mods"]]==["igs_crates"])
+    ck("required exact Forge 43.5.2 and Minecraft 1.19.2-only singleton server dependencies",
+       [(x["modId"],x["mandatory"],x["versionRange"],x["side"]) for x in m["dependencies"]["igs_crates"]]==
+       [("forge",True,"[43.5.2]","SERVER"),("minecraft",True,"[1.19.2]","SERVER")])
+    classes=[n for n in names if n.endswith(".class")]
+    data=b"\n".join(z.read(n) for n in classes)
+    owner="dev/igs/crates/CratesServerModule.class"
+    ck("server annotation and sole Forge command/lifecycle listener owner",
+        [n for n in classes if b'net/minecraftforge/event/RegisterCommandsEvent' in z.read(n)]==[owner]
+        and [n for n in classes if b'net/minecraftforge/event/server/ServerStartedEvent' in z.read(n)]==[owner]
+        and b'DEDICATED_SERVER' in z.read(owner))
+    ck("unmodified single nested YAML Engine exact archive; no flattened third party classes",
+        [n for n in names if n.endswith(".jar")]==["META-INF/jarjar/snakeyaml-engine-2.10.jar"]
+        and hashlib.sha256(z.read("META-INF/jarjar/snakeyaml-engine-2.10.jar")).hexdigest()=="c99d9fd66c7c251d881a9cd95089b7c8044c29a1b02983d7036981bd4354ec37"
+        and not any(n.startswith("org/") for n in names))
+    meta=json.loads(z.read("META-INF/jarjar/metadata.json"))["jars"]
+    ck("exact Jar-in-Jar coordinate and GPL notice",len(meta)==1 and meta[0]["identifier"]=={"group":"org.snakeyaml","artifact":"snakeyaml-engine"}
+       and meta[0]["version"]=={"range":"[2.10]","artifactVersion":"2.10"} and "COPYING" in names)
+    ck("no Fabric loader descriptor, fixtures, native test classes, gameplay mixins, or operational data",
+       all(not any(bit in n.lower() for bit in ("fabric.mod","fixture","test","mixin","world","eula",".sql",".weights","dev/igs/recovery")) for n in names))
+    ck("no JDBC, credential mentions, active native writer, player authentication override, or evidence provider registration compiled",
+       all(bit not in data for bit in (b'jdbc:',b'java/sql',b'javax/sql',b'password',b'PlayerDataStorage',b'PlayerLoggedInEvent',
+           b'PlayerInteractEvent',b'firePlayerSavingEvent',b'getDeclaredField',b'Unsafe',b'Runtime.halt')))
+    ck("server package contains no authority/site implementation: only protected shape contract and pure declared odds/timers",
+       'dev/igs/crates/policy/ProtectedSaveVerification.class' in names and
+       'dev/igs/crates/policy/ConfiguredWeights.class' in names and
+       'dev/igs/crates/policy/OpeningTiming.class' in names)
+for src,terms in [
+ ('CratesServerModule.java',('CommandSelection.DEDICATED','EventPriority.LOWEST','LaunchGuard.require','FMLEnvironment.dist!=Dist.DEDICATED_SERVER','getModFileById("igs_excellentcrates_preview")')),
+ ('admission/ForgeStartup.java',('ProtectedSaveVerification.unavailable()', 'Protected save verification:')),
+ ('admission/StartGate.java',('FORGE_STOCK_SAVE_REQUIRES_CONNECTION','FORGE_SAVING_EVENT_NOT_DURABLE','FORGE_BACKUP_NOT_STOCK_RELOAD_AUTHORITY','SOURCE_PROOF_UNVERIFIED','EXTERNAL_WRITER_LIMITS_UNVERIFIED')),
+ ('preview/ForgePreview.java',('if(root!=null)return false','currentStaff','retained(catalogue(),row)'))
+]:
+    ck("source verifies explicit safe boundary "+src,all(x in (Path('src/dev/igs/crates')/src).read_text() for x in terms))

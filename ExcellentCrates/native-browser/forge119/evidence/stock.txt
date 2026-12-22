@@ -1,0 +1,2 @@
+PASS S01 official Forge 43.5.2 Java17 stock discovery identifies one exact SRG read-only mod and unchanged nested YAML Engine
+PASS S02 stock eula=false remains intact and blocks world/gameplay; no authentication, player save or activation run

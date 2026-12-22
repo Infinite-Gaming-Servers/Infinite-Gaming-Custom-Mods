@@ -1,0 +1,1 @@
+d6c71153e355b5c9b257b287cae8d0fbfa1b0a0c32150a9ed8f5a4304439a805  build/candidate-a.jar

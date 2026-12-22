@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47.4.23]"
+license="GPL-3.0-only"
+[[mods]]
+modId="igs_crates"
+version="0.1.1-readonly"
+displayName="IGS Crates (Read-only Forge Candidate)"
+displayTest="IGNORE_ALL_VERSION"
+description="Read-only crate preview and configured milestones. No opening, grant or database provider."
+[[dependencies.igs_crates]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.23]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.igs_crates]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="SERVER"

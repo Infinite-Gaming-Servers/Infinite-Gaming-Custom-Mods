@@ -1,0 +1,97 @@
+package dev.igs.crates.preview;
+
+import java.util.*;
+import java.util.function.Predicate;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
+
+import static dev.igs.crates.preview.UpstreamCatalogue.*;
+
+/** One immutable, owner-bound public catalogue view using the vanilla 9x6 screen. No content can be taken. */
+final class PreviewMenu extends ChestMenu {
+    static final int PAGE=45, PREV=45, INFO=49, VIEW=50, NEXT=53;
+    enum View {REWARDS,MILESTONES}
+    private final SimpleContainer surface;
+    private final Player owner;
+    private final Predicate<Player> current;
+    private final Crate crate;
+    private final HolderLookup.Provider registries;
+    private int page;
+    private View view;
+    PreviewMenu(int syncId,Inventory inventory,Player owner,Predicate<Player> current,Crate crate,HolderLookup.Provider r){
+        this(syncId,inventory,owner,current,crate,r,View.REWARDS);
+    }
+    PreviewMenu(int syncId,Inventory inventory,Player owner,Predicate<Player> current,Crate crate,HolderLookup.Provider r,View view){
+        this(syncId,inventory,new SimpleContainer(54),owner,current,crate,r,view);
+    }
+    private PreviewMenu(int id,Inventory inventory,SimpleContainer contents,Player owner,Predicate<Player> current,Crate crate,HolderLookup.Provider r,View initial){
+        super(MenuType.GENERIC_9x6,id,inventory,contents,6);
+        surface=contents;this.owner=owner;this.current=current;this.crate=crate;registries=r;
+        view=initial==View.MILESTONES&&crate.milestones().visible()?View.MILESTONES:View.REWARDS;redraw();
+    }
+    static ItemStack describe(ItemStack item,String title,List<String> lore){
+        if(title!=null)item.set(DataComponents.CUSTOM_NAME,Component.literal(title));
+        item.set(DataComponents.LORE,new ItemLore(lore.stream().<Component>map(Component::literal).toList()));return item;
+    }
+    private int size(){return view==View.REWARDS?crate.odds().size():crate.milestones().endpoints().size();}
+    private void redraw(){
+        surface.clearContent();
+        int start=page*PAGE;
+        for(int slot=0;slot<PAGE&&start+slot<size();slot++){
+            if(view==View.MILESTONES){
+                var row=crate.milestones().endpoints().get(start+slot);
+                var lore=List.of("Configured threshold: "+row.threshold()+" openings",
+                    "Configured display icon, not a grant.",
+                    "No personal progress, cost or claim.");
+                surface.setItem(slot,describe(row.preview().nativeStack(registries),null,lore));
+            }else{
+                var row=crate.odds().get(start+slot);
+                var lore=List.of("Configured tier: "+row.reward().tier(),
+                    "Configured odds: "+String.format(Locale.ROOT,"%.6f%%",100*row.chance()),
+                    "Preview only. No reward or key is transferred.");
+                surface.setItem(slot,describe(row.reward().preview().nativeStack(registries),null,lore));
+            }
+        }
+        var lore=new ArrayList<String>();
+        if(view==View.MILESTONES){
+            lore.add("Thresholds are exact configured opening counts.");
+            lore.add(crate.milestones().repeats()?
+                "Configured cycle repeats at "+crate.milestones().finalThreshold()+" openings.":"Configured cycle does not repeat.");
+            lore.add("No personal progress or claim is shown.");
+        }else{
+            lore.add(crate.gate().map(g->"Configured cost: "+g.amount()+" virtual key(s) of "+g.key().name()).orElse("Configured cost: none"));
+            if(crate.cooldownSeconds()>0)lore.add("Configured cooldown: "+crate.cooldownSeconds()+"s");
+            if(crate.openingLimit()>0)lore.add("Configured opening limit: "+crate.openingLimit());
+            lore.add("No player balance, availability, or opening.");
+        }
+        lore.add("Page "+(page+1)+" / "+((size()+PAGE-1)/PAGE));
+        surface.setItem(INFO,describe(new ItemStack(Items.PAPER),
+            view==View.MILESTONES?"Configured crate milestones":"Configured crate preview",lore));
+        if(crate.milestones().visible())surface.setItem(VIEW,describe(new ItemStack(Items.PAPER),
+            view==View.MILESTONES?"Show configured reward odds":"Show configured milestones",List.of()));
+        if(page>0)surface.setItem(PREV,describe(new ItemStack(Items.ARROW),"Previous page",List.of()));
+        if(start+PAGE<size())surface.setItem(NEXT,describe(new ItemStack(Items.ARROW),"Next page",List.of()));
+    }
+    @Override public boolean stillValid(Player p){return p!=null&&p==owner&&current.test(p);}
+    @Override public ItemStack quickMoveStack(Player p,int i){return ItemStack.EMPTY;}
+    @Override public void clicked(int slot,int button,ClickType how,Player p){
+        // Never call the mutating vanilla handler, including for the player's bottom inventory or cursor.
+        if(!stillValid(p)||button!=0||how!=ClickType.PICKUP)return;
+        if(slot==VIEW&&crate.milestones().visible()){
+            view=view==View.REWARDS?View.MILESTONES:View.REWARDS;page=0;redraw();broadcastChanges();
+        }else if(slot==NEXT&&(page+1)*PAGE<size()){page++;redraw();broadcastChanges();}
+        else if(slot==PREV&&page>0){page--;redraw();broadcastChanges();}
+    }
+    int previewPage(){return page;}
+    View currentView(){return view;}
+}
