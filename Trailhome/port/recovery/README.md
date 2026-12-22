@@ -36,6 +36,6 @@ python3 /path/to/Trailhome/port/recovery/apply.py
 
 The helper checks the source revision, working tree and patch hashes before making changes. All paths stay in the upstream checkout. Do not apply the separate warp-directory increment on top: it is already included here. Original upstream code not changed by these patches stays in the upstream repository; native additions are under `trailhome/`.
 
-The common and native sources were compiled against the four target loader APIs: Forge 43.5.2 and 47.4.23 with Java 17 output; NeoForge 21.1.250 and Fabric 1.21.1 with Java 21. This is source recovery, not a standalone distribution build. It does not ship vendor inputs or replace upstream's packaging with a finished four-loader release pipeline. Compile checks are not a substitute for gameplay testing.
+The four native targets have offline, hash-locked developer packaging instructions in [Packaging](PACKAGING.md). No earlier Trailhome JAR is needed. A development build is not a production release, and a packaged or compiled adapter is not proof of authenticated gameplay.
 
 See [NOTICE](NOTICE) and [LICENSE](LICENSE).

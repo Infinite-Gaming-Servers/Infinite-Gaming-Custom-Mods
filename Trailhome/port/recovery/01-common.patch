@@ -1113,7 +1113,7 @@
  /*
   * This file is part of HuskHomes, licensed under the Apache License 2.0.
   *
-@@ -47,7 +48,8 @@
+@@ -47,7 +48,8 @@ public class MySqlDatabase extends Database {
  
      private final String flavor;
      private final String driverClass;
@@ -1123,7 +1123,7 @@
  
      public MySqlDatabase(@NotNull HuskHomes plugin) {
          super(plugin);
-@@ -57,8 +59,16 @@
+@@ -57,8 +59,16 @@ public class MySqlDatabase extends Database {
                  ? "org.mariadb.jdbc.Driver" : "com.mysql.cj.jdbc.Driver";
      }
  
@@ -1141,7 +1141,18 @@
      }
  
      private void setConnection() {
-@@ -121,34 +131,57 @@
+@@ -66,6 +76,10 @@ public class MySqlDatabase extends Database {
+         final DatabaseSettings databaseSettings = plugin.getSettings().getDatabase();
+         final DatabaseSettings.DatabaseCredentials credentials = databaseSettings.getCredentials();
+ 
++        if (credentials.getUsername() == null || credentials.getUsername().isBlank()
++                || credentials.getPassword() == null || credentials.getPassword().isEmpty()) {
++            throw new IllegalStateException("Configure a MariaDB service account and password before starting Trailhome");
++        }
+         dataSource = new HikariDataSource();
+         dataSource.setDriverClassName(driverClass);
+         dataSource.setJdbcUrl(String.format("jdbc:%s://%s:%s/%s%s",
+@@ -121,34 +135,57 @@ public class MySqlDatabase extends Database {
      }
  
      @Override
@@ -1158,10 +1169,6 @@
 -                plugin.log(Level.SEVERE, "Failed to create MySQL database tables", e);
 -                setLoaded(false);
 -                return;
--            }
--            setSchemaVersion(Migration.getLatestVersion());
--            plugin.log(Level.INFO, "MySQL database tables created!");
--            setLoaded(true);
 +    public synchronized void initialize() throws RuntimeException {
 +        if (closed || dataSource != null) throw new IllegalStateException("Use a new Trailhome DAO for startup");
 +        try {
@@ -1190,13 +1197,18 @@
 +                    if (!rows.next() || rows.getInt(1)!=Migration.getLatestVersion() || rows.wasNull() || rows.next())
 +                        throw new SQLException("Unsupported or ambiguous MariaDB schema version; migrate a verified copy");
 +                }
-+            }
+             }
+-            setSchemaVersion(Migration.getLatestVersion());
+-            plugin.log(Level.INFO, "MySQL database tables created!");
+-            setLoaded(true);
 +        } catch (SQLException | RuntimeException refused) {
 +            try{close();}catch(RuntimeException closing){refused.addSuppressed(closing);}
 +            plugin.log(Level.SEVERE,"Trailhome MariaDB initialization refused; no fallback or automatic migration",refused);
              return;
          }
--
++        setLoaded(true);
++    }
+ 
 -        // Perform migrations
 -        try {
 -            performMigrations(getConnection(), plugin.getSettings().getDatabase().getType());
@@ -1204,10 +1216,6 @@
 -        } catch (SQLException e) {
 -            plugin.log(Level.SEVERE, "Failed to perform MySQL database migrations", e);
 -            setLoaded(false);
--        }
-+        setLoaded(true);
-+    }
-+
 +    private Set<String> directMariaTables(Connection c,Set<String> expected)throws SQLException {
 +        var qs=String.join(",",Collections.nCopies(expected.size(),"?"));
 +        var found=new HashSet<String>();
@@ -1220,17 +1228,15 @@
 +                        throw new SQLException("Unexpected or non-InnoDB table occupies a configured MariaDB name");
 +                }
 +            }
-+        }
+         }
 +        return found;
      }
  
      @Override
-@@ -544,6 +577,412 @@
-             plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
-         }
+@@ -546,6 +583,412 @@ public class MySqlDatabase extends Database {
          return userHomes;
-+    }
-+
+     }
+ 
 +    /** Resolve exactly one home for the acting owner on this direct server, by literal name or UUID. */
 +    public Optional<Home> getDirectOwnHomeForEdit(User actor,String identifier) throws SQLException {
 +        if (!directEditStore()) throw new SQLException("Local home storage is unavailable");
@@ -1635,13 +1641,16 @@
 +            }
 +        }
 +        return warps;
++    }
++
+     @Override
+     public List<Warp> getWarps() {
+         final List<Warp> warps = new ArrayList<>();
+@@ -893,8 +1336,29 @@ public class MySqlDatabase extends Database {
+         }
      }
  
-     @Override
-@@ -894,7 +1333,28 @@
-     }
- 
-     @Override
++    @Override
 +    public boolean recordOutgoingTeleport(@NotNull User user, @NotNull Teleport teleport) {
 +        return flavor.equals("mariadb")
 +                ? writeMariaTransfer(user, teleport) : super.recordOutgoingTeleport(user, teleport);
@@ -1658,7 +1667,7 @@
 +        }
 +    }
 +
-+    @Override
+     @Override
      public void setCurrentTeleport(@NotNull User user, @Nullable Teleport teleport) {
 +        if (flavor.equals("mariadb")) {
 +            writeMariaTransfer(user, teleport);
@@ -1667,7 +1676,7 @@
          try (Connection connection = getConnection()) {
              // Clear the user's current teleport
              try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
-@@ -1119,6 +1579,92 @@
+@@ -1119,6 +1583,92 @@ public class MySqlDatabase extends Database {
          }
      }
  
@@ -1760,7 +1769,7 @@
      @Override
      public void saveHome(@NotNull Home home) {
          getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
-@@ -1297,6 +1843,16 @@
+@@ -1297,6 +1847,16 @@ public class MySqlDatabase extends Database {
          }
      }
  
@@ -1777,7 +1786,7 @@
      @Override
      public int deleteAllWarps() {
          try (Connection connection = getConnection()) {
-@@ -1346,12 +1902,12 @@
+@@ -1346,12 +1906,12 @@ public class MySqlDatabase extends Database {
      }
  
      @Override
@@ -2412,3 +2421,46 @@
      }
  
  }
+--- a/common/src/main/java/net/william278/huskhomes/config/Settings.java
++++ b/common/src/main/java/net/william278/huskhomes/config/Settings.java
+@@ -17,6 +17,7 @@
+  *  limitations under the License.
+  */
+ 
++// Modified for the MariaDB-only Trailhome direct server profile.
+ package net.william278.huskhomes.config;
+ 
+ import com.google.common.collect.Lists;
+@@ -70,10 +71,10 @@ public final class Settings {
+     @NoArgsConstructor(access = AccessLevel.PRIVATE)
+     public static class DatabaseSettings {
+ 
+-        @Comment("Type of database to use (SQLITE, H2, MYSQL, MARIADB, or POSTGRESQL)")
+-        private Database.Type type = Database.Type.SQLITE;
++        @Comment("Database engine for Trailhome (MARIADB only)")
++        private Database.Type type = Database.Type.MARIADB;
+ 
+-        @Comment("Specify credentials here if you are using MYSQL, MARIADB, or POSTGRESQL")
++        @Comment("Configure your MariaDB service account and password before first startup")
+         private DatabaseCredentials credentials = new DatabaseCredentials();
+ 
+         @Getter
+@@ -83,14 +84,12 @@ public final class Settings {
+             private String host = "localhost";
+             private int port = 3306;
+             private String database = "huskhomes";
+-            private String username = "root";
+-            private String password = "pa55w0rd";
+-            private String parameters = String.join("&",
+-                    "?autoReconnect=true", "useSSL=false",
+-                    "useUnicode=true", "characterEncoding=UTF-8");
++            private String username = "trailhome";
++            private String password = "";
++            private String parameters = "?sslMode=verify-full";
+         }
+ 
+-        @Comment({"MYSQL / MARIADB / POSTGRESQL database Hikari connection pool properties",
++        @Comment({"MariaDB connection pool properties",
+                 "Don't modify this unless you know what you're doing!"})
+         private PoolOptions poolOptions = new PoolOptions();
+ 
