@@ -25,17 +25,28 @@ final class PreviewMenu extends ChestMenu {
     private final Predicate<Player> current;
     private final Crate crate;
     private int page;
+    private int detail=-1;
+    record Screen(View view,int page,int detail) {
+        static Screen start(View view){return new Screen(view,0,-1);}
+    }
     private View view;
     PreviewMenu(int syncId,Inventory inventory,Player owner,Predicate<Player> current,Crate crate){
         this(syncId,inventory,owner,current,crate,View.REWARDS);
     }
     PreviewMenu(int syncId,Inventory inventory,Player owner,Predicate<Player> current,Crate crate,View view){
-        this(syncId,inventory,new SimpleContainer(54),owner,current,crate,view);
+        this(syncId,inventory,owner,current,crate,Screen.start(view));
     }
-    private PreviewMenu(int id,Inventory inventory,SimpleContainer contents,Player owner,Predicate<Player> current,Crate crate,View initial){
+    PreviewMenu(int syncId,Inventory inventory,Player owner,Predicate<Player> current,Crate crate,Screen origin){
+        this(syncId,inventory,new SimpleContainer(54),owner,current,crate,origin);
+    }
+    private PreviewMenu(int id,Inventory inventory,SimpleContainer contents,Player owner,Predicate<Player> current,Crate crate,Screen origin){
         super(MenuType.GENERIC_9x6,id,inventory,contents,6);
         surface=contents;this.owner=owner;this.current=current;this.crate=crate;
-        view=initial==View.PRICES&&!crate.prices().isEmpty()?View.PRICES:initial==View.MILESTONES&&crate.milestones().visible()?View.MILESTONES:View.REWARDS;redraw();
+        View initial=origin.view();
+        view=initial==View.PRICES&&!crate.prices().isEmpty()?View.PRICES:initial==View.MILESTONES&&crate.milestones().visible()?View.MILESTONES:View.REWARDS;
+        page=origin.page();detail=origin.detail();
+        if(page<0||page>=(size()+PAGE-1)/PAGE||detail< -1||detail>=0&&(detail/PAGE!=page||detail>=size()||view==View.PRICES||!at(crate,view,detail).details()))throw new IllegalArgumentException("Invalid read-only page");
+        redraw();
     }
     static ItemStack describe(ItemStack item,String title,List<String> lore){
         if(title!=null)item.setHoverName(Component.literal(title));
@@ -47,12 +58,21 @@ final class PreviewMenu extends ChestMenu {
         if(contents.size()==1)return lore;
         var result=new ArrayList<>(lore);
         result.add("Configured bundle: "+contents.size()+" stacks");
-        for(var stack:contents)result.add(stack.count()+" x "+stack.item());
+        if(contents.size()<=3)for(var stack:contents)result.add(stack.count()+" x "+stack.item());
         return result;
     }
     private int size(){return view==View.PRICES?crate.prices().size():view==View.REWARDS?crate.odds().size():crate.milestones().endpoints().size();}
     private void redraw(){
         surface.clearContent();
+        if(detail>=0){
+            var row=at(crate,view,detail);int i=0;
+            for(var part:row.contents()){
+                surface.setItem(i,describe(part.nativeStack(),null,List.of("Item "+(i+1)+" of "+row.contents().size(),"Configured quantity: "+part.count(),"Preview only.")));i++;
+            }
+            surface.setItem(INFO,describe(new ItemStack(Items.PAPER),"Reward contents: "+row.id(),List.of("No key is spent and no item is granted.")));
+            surface.setItem(PREV,describe(new ItemStack(Items.ARROW),"Back to "+(view==View.MILESTONES?"milestones":"rewards"),List.of()));
+            return;
+        }
         int start=page*PAGE;
         for(int slot=0;slot<PAGE&&start+slot<size();slot++){
             if(view==View.PRICES){
@@ -65,15 +85,18 @@ final class PreviewMenu extends ChestMenu {
                 surface.setItem(slot,describe(icon,option.name(),details));
             }else if(view==View.MILESTONES){
                 var row=crate.milestones().endpoints().get(start+slot);
-                var lore=List.of("Configured threshold: "+row.threshold()+" openings",
+                var lore=new ArrayList<>(List.of("Configured threshold: "+row.threshold()+" openings",
                     "Configured display icon, not a grant.",
-                    "No personal progress, cost or claim.");
+                    "No personal progress, cost or claim."));
+                if(row.reward().details())lore.add("Click to inspect "+row.contents().size()+" configured stack(s).");
                 surface.setItem(slot,describe(row.preview().nativeStack(),null,withContents(lore,row.contents())));
             }else{
                 var row=crate.odds().get(start+slot);
-                var lore=List.of("Configured tier: "+row.reward().tier(),
+                var lore=new ArrayList<>(List.of("Configured tier: "+row.reward().tier(),
                     "Configured odds: "+String.format(Locale.ROOT,"%.6f%%",100*row.chance()),
-                    "Preview only. No reward or key is transferred.");
+                    "Preview only. No reward or key is transferred."));
+                lore.add("Reward ID: "+row.reward().id());
+                if(row.reward().details())lore.add("Click to inspect "+row.reward().contents().size()+" configured stack(s).");
                 surface.setItem(slot,describe(row.reward().preview().nativeStack(),null,withContents(lore,row.reward().contents())));
             }
         }
@@ -117,11 +140,22 @@ final class PreviewMenu extends ChestMenu {
     @Override public void clicked(int slot,int button,ClickType how,Player p){
         // Never call the mutating vanilla handler, including for the player's bottom inventory or cursor.
         if(!stillValid(p)||button!=0||how!=ClickType.PICKUP)return;
-        var destination=navigationTarget(crate,view,slot);
-        if(destination!=view){
-            view=destination;page=0;redraw();broadcastChanges();
-        }else if(slot==NEXT&&(page+1)*PAGE<size()){page++;redraw();broadcastChanges();}
-        else if(slot==PREV&&page>0){page--;redraw();broadcastChanges();}
+        var before=new Screen(view,page,detail);var next=after(crate,before,slot);
+        if(!next.equals(before)){view=next.view();page=next.page();detail=next.detail();redraw();broadcastChanges();}
+    }
+    private static Reward at(Crate c,View v,int i){return v==View.MILESTONES?c.milestones().endpoints().get(i).reward():c.odds().get(i).reward();}
+    /** Pure navigation, never an inventory operation. Live clicks reach this only through the owner and click checks above. */
+    static Screen after(Crate c,Screen old,int slot){
+        View v=old.view();int page=old.page();
+        if(old.detail()>=0)return slot==PREV?new Screen(v,page,-1):old;
+        int n=v==View.PRICES?c.prices().size():v==View.MILESTONES?c.milestones().endpoints().size():c.odds().size();
+        if(v!=View.PRICES&&slot>=0&&slot<PAGE&&page*PAGE+slot<n){
+            int i=page*PAGE+slot;if(at(c,v,i).details())return new Screen(v,page,i);
+        }
+        var dest=navigationTarget(c,v,slot);if(dest!=v)return Screen.start(dest);
+        if(slot==NEXT&&(page+1)*PAGE<n)return new Screen(v,page+1,-1);
+        if(slot==PREV&&page>0)return new Screen(v,page-1,-1);
+        return old;
     }
     int previewPage(){return page;}
     View currentView(){return view;}

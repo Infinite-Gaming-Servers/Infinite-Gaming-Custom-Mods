@@ -30,9 +30,27 @@ PASS N BP06 reordered input uses upstream observed encounter order instead of so
 PASS N BP07 corrupt later stack cannot be masked by valid custom icon
 PASS N BP08 sparse noncanonical position keys refused rather than guessed
 PASS N BP09 repeated descriptor retained as a distinct content row without coalescing
-PASS N BP10 nine bounded stacks all retained
-PASS N BP11 tenth stack refuses complete source instead of partial listing
+PASS N BP10 twenty-seven bounded stacks all retained
+PASS N BP11 twenty-eighth stack refuses complete source instead of partial listing
 PASS N BP12 retained bundle is immutable and no menu grants items to inventory
+PASS N GD01 reward 46 remains a single weighted row with separately configured crystal icon
+PASS N GD02 reward path retains the page containing its source row
+PASS N GD03 non-numeric encounter order survives into native slots, including a numbered registry id
+PASS N GD04 all 27 slots contain independent configured counts with no padding contents
+PASS N GD05 detail lore names the position and configured amount, not the icon
+PASS N GD06 back returns to the exact second reward page
+PASS N GD07 same bundle under a milestone returns to that milestone, not the reward list
+PASS N GD08 prices, next, alternate view, detail items and bottom slots cannot navigate from detail
+PASS N GD09 priced row still shows its own configured price and cannot launch a reward detail
+PASS N GD10 all real click types with invalid owner and direct quick move leave native inventory and cursor untouched
+PASS N GD11 altering a detached display stack does not mutate source or another native screen
+PASS N GD12 28th item refused without truncation
+PASS N GD13 target-native 16-stack limit is enforced on actual contents
+PASS N GD14 unknown registry entry never displays air
+PASS N GD15 explicit custom single stack, even identical to prize, has detail and is not payable
+PASS N GD16 disabled differing custom icon shows actual first item only and does not widen quote eligibility
+PASS N GD17 original plain single reward remains a one-key offer, not a contents screen
+PASS N GD18 bundle and nonstandard display-only single item cannot be projected as single-stack payments
 PASS N PO01 two independent alternatives retain distinct IDs instead of merging prices
 PASS N PO02 conjunctive entries retain separate quantities and linked key IDs
 PASS N PO03 native option slots show configured names and icon or neutral paper

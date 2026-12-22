@@ -22,3 +22,6 @@ with tempfile.TemporaryDirectory() as out:
  subprocess.run([j/'javac','-proc:none','--release','21','-cp',s,'-d',out,Path(__file__).with_name('BundleOrderProbe.java')],check=True)
  subprocess.run([j/'java','-cp',out+os.pathsep+str(s),'BundleOrderProbe'],check=True)
 print('PASS pinned ExcellentCrates 6.6.1 and NightCore 2.10.0 traverse each immediate section key and append the resolved item.')
+limits=subprocess.check_output([j/'javap','-p','-constants','-cp',u,'su.nightexpress.excellentcrates.util.CrateUtils'],text=True)
+if 'int REWARD_ITEMS_LIMIT = 27;' not in limits: raise RuntimeError('Unexpected upstream item-reward limit')
+print('PASS pinned ExcellentCrates item-reward contents limit is 27.')

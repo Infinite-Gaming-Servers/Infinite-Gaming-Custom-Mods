@@ -3,7 +3,7 @@
 0a98e43cc3165fc4d00ca4e61f65671cf036386fac0c259f5949295f2d2bc5c6  sql/item-cost.sql
 45afe84a74e58c1af83e96667a6329b8927056747fe0bccd6a9686167038bc6d  src/dev/igs/crates/preview/CurrencyCatalogue.java
 cceffe491baaa4eb2ee979b70121d11ebb336da72302a2a61dbf2858fe190c5e  src/dev/igs/crates/preview/ItemCurrencyPlan.java
-25c2182ffbc789d0dbbd83970f92f071ac2bf97b0068d2346e81650c67545775  src/dev/igs/crates/preview/ItemOffer.java
+801581d81f18ebc76726cff77d5a07e1eadd141616cce0c9628d52a847ca4032  src/dev/igs/crates/preview/ItemOffer.java
 704b7b6fe3b2a7645aa212b50e73c73de89a07c875e2ce3c151f4d93a45d163b  tests/common/dev/igs/crates/preview/CurrencyCases.java
 17246dc5c5bfa52bee6eb2086c2a03bfc885e5b3ea0837e75d7a3ce4f33a5669  tests/common/dev/igs/recovery/CurrencySql.java
 b65dc76644979e05dea9ef81255fb01b0fdaf72674c96ce824f51347aff07d5f  tests/legacy/dev/igs/crates/preview/CurrencyRun.java

@@ -5,7 +5,7 @@ umask 077
 cd "$(dirname "$0")"
 j=$(realpath "${PLANNER_JDK:?Java 21 compiler used with --release 17}")/bin
 api=$(realpath "${PLANNER_API_JAR:?compiled Forge 1.19.2 native-browser API from this checkpoint}")
-printf '%s  %s\n' 37126def1d3bed2e32c6defde95d3a1705e36b2e361cc95cb1478179acbb247a "$api" | sha256sum -c --status -
+printf '%s  %s\n' 8a0fca8fde976da73618293effd2fbbeb8bb3dbb379206f2834277a34205944f "$api" | sha256sum -c --status -
 sha256sum -c --status SOURCE-INPUTS.sha256
 tmp=$(mktemp -d);trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p build

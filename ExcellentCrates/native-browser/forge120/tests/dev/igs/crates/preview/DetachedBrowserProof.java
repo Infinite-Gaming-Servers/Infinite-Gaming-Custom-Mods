@@ -119,7 +119,7 @@ public final class DetachedBrowserProof {
         ck("CP09 missing enabled icon refuses instead of presenting invented item",refuses(()->one(nativeRegistry,custom("true",""),KEY),"CUSTOM_PREVIEW_MISSING"));
         ck("CP10 wrong data version on explicit icon refuses",refuses(()->one(nativeRegistry,custom("true",icon.replace("4556","3955")),KEY),"ITEM_DATA_VERSION"));
         ck("CP11 disabled but unrepresentable icon provider not silently discarded",refuses(()->one(nativeRegistry,custom("false",icon.replace("vanilla","missing")),KEY),"ITEM_PROVIDER"));
-        ck("CP12 custom display cannot hide malformed real contents",refuses(()->one(nativeRegistry,src.replace("minecraft:gold_ingot","minecraft:unlisted"),KEY),"ITEM_REGISTRY"));
+        ck("CP12 custom display cannot hide malformed real contents",refuses(()->one(nativeRegistry,src.replace("minecraft:gold_ingot","minecraft:unlisted"),KEY),"NATIVE_ITEM"));
         ck("CP13 quoted nonboolean switch cannot silently select a different icon",refuses(()->one(nativeRegistry,custom("'true'",icon),KEY),"BOOLEAN"));
         ck("CP14 native display stacks are independent from milestone and underlying catalogue",ui.getSlot(0).getItem()!=milestone.getSlot(0).getItem()&&reward.preview().nativeStack()!=ui.getSlot(0).getItem());
         ui.getSlot(0).getItem().shrink(1);
@@ -184,12 +184,12 @@ public final class DetachedBrowserProof {
         var rev=BASE.replace(first,first.substring(0,split)+three+first.substring(split)+two);
         var alternate=one(nativeRegistry,rev,KEY).crate("harvest").orElseThrow().odds().get(0).reward();
         ck("BP06 reordered input uses upstream observed encounter order instead of sorting by numeric key",alternate.preview().item().equals("minecraft:diamond")&&alternate.contents().get(1).item().equals("minecraft:gold_ingot"));
-        ck("BP07 corrupt later stack cannot be masked by valid custom icon",refuses(()->one(nativeRegistry,customBundle.replace("minecraft:iron_ingot","minecraft:unlisted"),KEY),"ITEM_REGISTRY"));
+        ck("BP07 corrupt later stack cannot be masked by valid custom icon",refuses(()->one(nativeRegistry,customBundle.replace("minecraft:iron_ingot","minecraft:unlisted"),KEY),"NATIVE_ITEM"));
         ck("BP08 sparse noncanonical position keys refused rather than guessed",refuses(()->one(nativeRegistry,bundle.replace("        '1':","        '3':"),KEY),"ITEM_BUNDLE_INDEX"));
         ck("BP09 repeated descriptor retained as a distinct content row without coalescing",one(nativeRegistry,BASE.replace(first,first+additional("1","gold_ingot",2)),KEY).crate("harvest").orElseThrow().odds().get(0).reward().contents().equals(List.of(content.get(0),content.get(0))));
-        var many=new StringBuilder(first);for(int i=1;i<9;i++)many.append(additional(""+i,"iron_ingot",i));
-        ck("BP10 nine bounded stacks all retained",one(nativeRegistry,BASE.replace(first,many),KEY).crate("harvest").orElseThrow().odds().get(0).reward().contents().size()==9);
-        ck("BP11 tenth stack refuses complete source instead of partial listing",refuses(()->one(nativeRegistry,BASE.replace(first,many.toString()+additional("9","diamond",1)),KEY),"ITEM_BUNDLE_BOUNDS"));
+        var many=new StringBuilder(first);for(int i=1;i<27;i++)many.append(additional(""+i,"iron_ingot",i));
+        ck("BP10 twenty-seven bounded stacks all retained",one(nativeRegistry,BASE.replace(first,many),KEY).crate("harvest").orElseThrow().odds().get(0).reward().contents().size()==27);
+        ck("BP11 twenty-eighth stack refuses complete source instead of partial listing",refuses(()->one(nativeRegistry,BASE.replace(first,many.toString()+additional("27","diamond",1)),KEY),"ITEM_BUNDLE_BOUNDS"));
         boolean immutable=false;try{content.add(content.get(0));}catch(UnsupportedOperationException good){immutable=true;}
         ck("BP12 retained bundle is immutable and no menu grants items to inventory",immutable&&inv.isEmpty()&&rewards.quickMoveStack(null,0).isEmpty()&&rewards.getCarried().isEmpty());
     }
@@ -229,6 +229,8 @@ public final class DetachedBrowserProof {
             &&refuses(()->one(nativeRegistry,BASE.replace("DataVersion: 4556","DataVersion: 3955"),KEY),"ITEM_DATA_VERSION"));
         customChecks(nativeRegistry);
         bundleChecks(nativeRegistry);
+        ContentsGridCases.run(HEAD.replace("Amount: 2}","Amount: 1}"),s->one(nativeRegistry,s,KEY).crate("harvest").orElseThrow(),
+            (inv,crate,origin)->new PreviewMenu(19,inv,null,p->false,crate,origin),DetachedBrowserProof::lore);
         priceChecks(nativeRegistry);
         CatalogueOddsContract.run((settings,source)->{
             var row=UpstreamCatalogue.parse(settings,Map.of(),Map.of("sample",source)).crate("sample").orElseThrow();

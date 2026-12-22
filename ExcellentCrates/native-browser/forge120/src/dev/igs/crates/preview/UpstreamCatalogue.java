@@ -21,7 +21,7 @@ final class UpstreamCatalogue {
     private static final Pattern TEXT=Pattern.compile("[A-Za-z0-9][A-Za-z0-9 .,'()+_!-]{0,63}");
     private static final Set<String> MATERIALS=Set.of("minecraft:gold_ingot","minecraft:iron_ingot","minecraft:diamond","minecraft:emerald",
         "minecraft:paper","minecraft:tripwire_hook","minecraft:barrel","minecraft:chest");
-    private static final Pattern STOCK=Pattern.compile("\\{ *(?:id *: *\"(minecraft:[a-z_]+)\"(?: *, *count *: *([1-9][0-9]?))?|count *: *([1-9][0-9]?) *, *id *: *\"(minecraft:[a-z_]+)\") *}");
+    private static final Pattern STOCK=Pattern.compile("\\{ *(?:id *: *\"(minecraft:[a-z][a-z0-9_]*)\"(?: *, *count *: *([1-9][0-9]?))?|count *: *([1-9][0-9]?) *, *id *: *\"(minecraft:[a-z][a-z0-9_]*)\") *}");
     record Picture(String item,int count) {
         @SuppressWarnings("deprecation") // Pinned vanilla registry key for stock Java17 legacy decode.
         ItemStack nativeStack() {
@@ -36,12 +36,14 @@ final class UpstreamCatalogue {
     record Price(String id,String name,Optional<Picture> icon,List<Gate> entries){
         Price{Objects.requireNonNull(icon);entries=List.copyOf(entries);}
     }
-    record Reward(String id,String tier,double weight,List<Picture> contents,Picture preview){
+    record Reward(String id,String tier,double weight,List<Picture> contents,Picture preview,boolean custom,boolean originalQuoteShape){
+        boolean details(){return custom||contents.size()>1;}
         Reward{contents=List.copyOf(contents);}
     }
     record Odds(Reward reward,double chance){}
-    record Milestone(int threshold,List<Picture> contents,Picture preview){
-        Milestone{contents=List.copyOf(contents);}
+    record Milestone(int threshold,Reward reward){
+        List<Picture> contents(){return reward.contents();}
+        Picture preview(){return reward.preview();}
     }
     record ConfiguredMilestones(boolean repeats,List<Milestone> endpoints){
         ConfiguredMilestones{endpoints=List.copyOf(endpoints);}
@@ -173,7 +175,7 @@ final class UpstreamCatalogue {
             int threshold=num(row.get("Openings"),1,1_000_000,"MILESTONE_THRESHOLD");
             var reward=fromReward.get(id(row.get("Reward_Id")));
             require(reward!=null,"MILESTONE_UNRESOLVED_REWARD");
-            require(thresholds.putIfAbsent(threshold,new Milestone(threshold,reward.contents(),reward.preview()))==null,"MILESTONE_DUPLICATE_THRESHOLD");
+            require(thresholds.putIfAbsent(threshold,new Milestone(threshold,reward))==null,"MILESTONE_DUPLICATE_THRESHOLD");
         }
         return new ConfiguredMilestones(repeat,new ArrayList<>(thresholds.values()));
     }
@@ -219,25 +221,27 @@ final class UpstreamCatalogue {
         String tier=id(tokens.get("Rarity"));
         require(tiers.containsKey(tier),"UNRESOLVED_RARITY");
         var data=body(tokens.get("ItemsData"));
-        require(!data.isEmpty()&&data.size()<=9,"ITEM_BUNDLE_BOUNDS");
+        require(!data.isEmpty()&&data.size()<=27,"ITEM_BUNDLE_BOUNDS");
         // NightCore reads the section by encounter order, not sorted numeric key order.
         // Accept only entire bounded, contiguous-index exports. Never merge or drop stacks.
         for(int i=0;i<data.size();i++)require(data.containsKey(Integer.toString(i)),"ITEM_BUNDLE_INDEX");
         var contents=new ArrayList<Picture>(data.size());
-        for(var valueRow:data.values())contents.add(picture(valueRow));
+        for(var valueRow:data.values())contents.add(picture(valueRow,true));
         var item=contents.get(0);
         // Upstream ItemReward.getPreview selects configured PreviewData only when custom preview is on.
         // Always validate any explicit preview descriptor, even if display selection does not use it.
         require(!useIcon||tokens.containsKey("PreviewData"),"CUSTOM_PREVIEW_MISSING");
-        var supplied=tokens.containsKey("PreviewData")?picture(tokens.get("PreviewData")):item;
-        return new Reward(key,tier,weight(tokens.get("Weight")),contents,useIcon?supplied:item);
+        var supplied=tokens.containsKey("PreviewData")?picture(tokens.get("PreviewData"),true):item;
+        boolean original=contents.size()==1&&!useIcon&&supplied.equals(item)&&MATERIALS.contains(item.item());
+        return new Reward(key,tier,weight(tokens.get("Weight")),contents,useIcon?supplied:item,useIcon,original);
     }
     private static void disabled(Object o,String reason,String... allowed){
         var a=new ArrayList<>(Arrays.asList(allowed));a.add("Enabled");
         var x=body(o,a.toArray(String[]::new));
         require(!bool(x.get("Enabled")),reason);
     }
-    private static Picture picture(Object o){
+    private static Picture picture(Object o){return picture(o,false);}
+    private static Picture picture(Object o,boolean rewardPreview){
         var envelope=body(o,"Provider","Data");
         require("vanilla".equalsIgnoreCase(string(envelope.get("Provider"))),"ITEM_PROVIDER");
         var data=body(envelope.get("Data"),"Value","DataVersion");
@@ -247,7 +251,7 @@ final class UpstreamCatalogue {
         var match=STOCK.matcher(snbt);
         require(match.matches(),"ITEM_META");
         String key=match.group(1)==null?match.group(4):match.group(1), count=match.group(2)==null?match.group(3):match.group(2);
-        require(MATERIALS.contains(key),"ITEM_REGISTRY");
+        if(!rewardPreview)require(MATERIALS.contains(key),"ITEM_REGISTRY");
         int amount=count==null?1:Integer.parseInt(count);
         require(amount>=1&&amount<=64,"ITEM_COUNT");
         var item=new Picture(key,amount);item.nativeStack();

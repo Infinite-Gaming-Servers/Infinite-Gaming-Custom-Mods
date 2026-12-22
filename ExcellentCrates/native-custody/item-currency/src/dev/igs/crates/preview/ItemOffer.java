@@ -47,7 +47,7 @@ public final class ItemOffer {
         if(fee==null||!c.prices().isEmpty()||c.cooldownSeconds()<1||c.cooldownSeconds()>2_592_000||c.openingLimit()<1||c.openingLimit()>99_999||c.milestones().visible()||c.odds().size()>128)return Optional.empty();
         var options=new ArrayList<Option>();
         for(var row:c.odds()){
-            var r=row.reward(); if(r.contents().size()!=1||!r.contents().get(0).equals(r.preview()))return Optional.empty();var v=r.contents().get(0);
+            var r=row.reward(); if(!r.originalQuoteShape()||r.contents().size()!=1||!r.contents().get(0).equals(r.preview()))return Optional.empty();var v=r.contents().get(0);
             if(!Set.of("minecraft:gold_ingot","minecraft:emerald","minecraft:diamond").contains(v.item())) return Optional.empty();
             options.add(new Option(r.id(),r.tier(),c.rarityWeights().get(r.tier()),r.weight(),v.item(),v.count(),row.chance()));
         }

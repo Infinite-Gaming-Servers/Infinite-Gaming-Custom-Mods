@@ -31,7 +31,7 @@ public final class ConfiguredOffer {
         for(var row:c.odds()){
             var r=row.reward();
             // Do not lower a legitimate multi-item/alternate-display GUI projection into a different payable quote.
-            if(r.contents().size()!=1||!r.contents().get(0).equals(r.preview()))return Optional.empty();
+            if(!r.originalQuoteShape()||r.contents().size()!=1||!r.contents().get(0).equals(r.preview()))return Optional.empty();
             var stack=r.contents().get(0);
             if(!ITEMS.contains(stack.item()))return Optional.empty();
             options.add(new Option(r.id(),r.tier(),c.rarityWeights().get(r.tier()),r.weight(),stack.item(),stack.count(),row.chance()));

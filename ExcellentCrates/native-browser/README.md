@@ -1,8 +1,8 @@
 # ExcellentCrates native browser
 
-This source checkpoint adds configurable display icons to the native read-only reward and milestone menus. It is a development module, not a production release, a crate-opening engine, or a server installation package.
+This source checkpoint adds an inspectable contents grid to the native read-only reward and milestone menus. It is a development module, not a production release, a crate-opening engine, or a server installation package.
 
-ExcellentCrates 6.6.1 selects the first reward item by default. With `Custom_Preview: true`, the reward and milestone views use `PreviewData` instead. The actual reward content, count, configured odds and opening thresholds remain unchanged. The browse menu also supports plain vanilla item bundles of one to nine stacks. It validates every item in a contiguous-index export, keeps the actual input order (including repeated items), and lists each stack and quantity on both reward and milestone icons. The displayed icon remains the first configured stack unless a validated custom icon is selected. Unsupported data and invalid or oversized bundles are refused rather than silently truncated. No opening, credit, or claim is enabled here, and the read-only browse code does not contact a database.
+ExcellentCrates 6.6.1 selects the first reward item by default. With `Custom_Preview: true`, the reward and milestone views use `PreviewData` instead. The actual reward content, count, configured odds and opening thresholds remain unchanged. The browse menu also supports plain vanilla item bundles of one to 27 stacks. It validates every item in a contiguous-index export, keeps the actual input order (including repeated items), and shows each stack, in order, in a read-only contents screen. Click a bundle or explicitly enabled custom icon to see the actual reward, not its advertising icon. Back returns to the same reward page or milestone page. Small bundles retain their short contents tooltip. The displayed icon remains the first configured stack unless a validated custom icon is selected. Unsupported data and invalid or oversized bundles are refused rather than silently truncated. No opening, credit, or claim is enabled here, and the read-only browse code does not contact a database.
 
 ### Read-only offer API
 
@@ -25,6 +25,10 @@ The supported subset is at most nine options with one to four distinct virtual k
 | neo | NeoForge 21.1.250, Minecraft 1.21.1 | Java 21 |
 
 ## Checks
+
+Against the [Fabric menu contract](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/commit/04c567bc36f702b0fd0c0ec41ddb9547bf7528f3), GD01–GD18 pass on all three target SDKs: 18 distinct cases, repeated three times. Tests render the real vanilla 9×6 container using an ownerless detached inventory. They exercise the same pure navigation reducer that authorized clicks use; every click type from an invalid actor remains blocked. Checks cover returning to reward page two or the triggering milestone, all 27 quantities in an out-of-order contiguous export, registry IDs with digits, native stack limits and non-takeable items. They do not substitute for a signed-in click or real client rendering. Forge ran against the exact reobfuscated SRG modules on Java 17, NeoForge against its official-name Java 21 module. No live server/EULA probe was rerun for these new hashes.
+
+Display expansion does not add payable contents: the old single-stack, noncustom shape and original material/metadata restrictions remain required for virtual-key and item-currency planning. A bundle or active custom icon may be inspected, not spent. Price menus and key definitions retain their previous registry allowlist.
 
 Eighteen new price-option cases (PO01–PO18) ran on each exact loader package, covering native navigation items and tooltips, single versus compound/alternative pricing, independent quantities and display icons, disabled and genuinely free inputs, refusal cases, unchanged player inventory, and transitions between price, milestone and reward screens. Run `python3 verify-prices.py` with the same `JDK21` and `EXCELLENTCRATES_661` pins described below to check upstream availability, entry requirements, quantity and menu call paths.
 
