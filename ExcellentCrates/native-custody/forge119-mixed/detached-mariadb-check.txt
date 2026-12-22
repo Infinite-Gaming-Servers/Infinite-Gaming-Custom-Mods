@@ -1,0 +1,51 @@
+Forge 43.5.2, Minecraft 1.19.2 / Java 17; MariaDB 11.8.9, Connector/J 3.5.11 with verified TLS.
+Detached stock and synthetic SQL fixture only; not a real player or a playable server.
+Candidate SHA-256: 8ad013c64be8b3a7c49dcd3f89107acc50f2141322f1b4accf4f385f65c566e2
+Tests SHA-256: 42252444f7f96a5ecbcd5b89d445986bfb3b04250ab78d6ab2dea8c91105c8d5
+46 labelled assertions, including checks repeated across distinct generations:
+PASS X02 current verified distinct weighted plan wire and stock legacy save digests bind generation 1
+PASS X04 native pair cannot authorize without separate exact reviewed admission
+PASS X06 protected SQL reservation remains HOLD without exact separate observed raw pair
+PASS X08 observed exact pair through SELECT-only TLS is explicitly not a terminal
+PASS X10 separate known fixture contains exact FREE predecessor paired once and records scoped Spring DAILY deadline
+PASS X01 current exact protected MariaDB DAILY eligibility withholds prior gold before next weighted draw
+PASS X03 current verified distinct weighted plan wire and stock legacy save digests bind generation 2
+PASS M01 Java17 detached authentic 1.19.2 SRG ItemStack and DataVersion 3120
+PASS M02 actual legacy native byte Count shrinks exact eight iron to five and keeps prior gold and other slots
+PASS M03 weighted prize actual native stock emerald amount and exact legacy tag binding
+PASS M04 wrong debit, no debit and too-large debit each fail
+PASS M05 a valid different registered item and a modern integer count cannot masquerade as legacy quoted iron
+PASS M06 exact native tag, no capability aliases and no unexpected component shapes
+PASS M07 additional legacy tag metadata, altered pinned daily zone and incorrect predecessor fail independently
+PASS M08 unaffected native counts or well-formed unrelated world state cannot change
+PASS M09 independent wrong DataVersion, missing shell, and unrelated format extension all fail
+PASS M10 total three-iron spend deletes the native slot and refuses zero-count ghost residue
+PASS M11 malformed single-member gzip, reverse evidence and same prior file twice cannot pass
+PASS M12 plain unrelated inventory ordering changes cannot masquerade as stock inventory encoding
+PASS X05 native pair cannot authorize without separate exact reviewed admission
+PASS X07 protected SQL reservation remains HOLD without exact separate observed raw pair
+PASS X09 observed exact pair through SELECT-only TLS is explicitly not a terminal
+PASS X11 exact obsolete FREE snapshot pair is stale after approved current ITEM_COST reservation
+PASS X12 equivalent native fallible recompression refuses nonexact separate protected bytes
+PASS X13 inactive protected realm epoch vetoes actual valid current item witness
+PASS X14 actual TLS numeric-host and wrong-CA negatives withhold legacy observation
+PASS X15 before actual crash two immutable attempts but just first terminal, unchanged synthetic virtual balance
+PASS P01 fresh Java17 after real MariaDB SIGKILL retains exact pending ITEM_COST raw observation and only FREE terminals
+PASS P02 native pair exact but one-sided terminal remains HOLD without repair
+PASS P03 native pair exact but both lanes with conflicting timed history remain HOLD
+PASS P04 corrupt DAILY predecessor invalidates current native observation even without item change
+PASS P05 altered reviewed scope digest invalidates exact official-SRG source-bound save proof
+PASS P06 fixture observer real TLS identity cannot perform even a no-op UPDATE
+PASS P07 separate fixture alone can commit exact paired history without writing native saves
+PASS P08 repeat current weighted quote and archived completion are immutable and no more credits/receipts appear
+PASS P09 second true MariaDB daemon crash/restart preserves exact paired ITEM_COST save, digest and receipt clock
+PASS P10 exact independently authorized modern issued quote in synthetic SQL does not confer any Forge 1.19.2 native proof
+PASS M13 authentic Minecraft 1.19.2 item registry has no trial_key, independent of SQL presence
+PASS M14 missing carrier cannot be decoded as air or restored by matching provenance text
+PASS M15 real registered tripwire-hook lookalike does not authorize issued receipt, even with plausible full tags
+PASS M16 legacy Bukkit-looking key and alternate registered blaze-rod are not inferred as issuance
+PASS M17 inert read-only path rejects the unsupported issued mode before loading apparently valid save files
+PASS P11 observer never mutates retained actual legacy evidence and deliberately unsupported issued quote has no terminal or effects
+PASS Y01 isolated bounded mixed MariaDB SIGKILL 137 after the free terminal and before the item-cost terminal; same persistent storage restarted
+PASS Y02 second isolated bounded mixed MariaDB SIGKILL 137 after second exact terminal; same persistent storage restarted
+PASS Y03 exact primary/old and fixture generations unchanged, two same receipts and no votes after both restarts
