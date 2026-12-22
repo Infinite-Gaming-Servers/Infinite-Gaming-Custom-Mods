@@ -336,6 +336,111 @@
          warp.update(user.getPosition());
          plugin.fireEvent(plugin.getWarpEditEvent(warp, original, executor), (event) -> {
              try {
+--- a/common/src/main/java/net/william278/huskhomes/command/HomeListCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/HomeListCommand.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -47,6 +48,24 @@
+ 
+     @Override
+     public void execute(@NotNull CommandUser executor, @NotNull String[] args) {
++        if (usesDirectDirectory()) {
++            if (!(executor instanceof OnlineUser actor)) {
++                plugin.getLocales().getLocale("error_in_game_only").ifPresent(executor::sendMessage);
++                return;
++            }
++            // Accept upstream self-name syntax and the /homes [page] shortcut, but
++            // never resolve an arbitrary player, even for staff or console callers.
++            final boolean self=args.length>0 && actor.getName().equalsIgnoreCase(args[0]);
++            final int index=self?1:0;
++            if (args.length>index+1 || (args.length>index && !args[index].matches("-?[0-9]+"))) {
++                executor.sendMessage(net.kyori.adventure.text.Component.text("Use /homes [page] to view your own homes on this server."));return;
++            }
++            final int page;
++            try { page=args.length>index ? Integer.parseInt(args[index]) : 1; }
++            catch(NumberFormatException invalid) {executor.sendMessage(net.kyori.adventure.text.Component.text("Invalid home list page."));return;}
++            showDirectOwnDirectory(actor,page);
++            return;
++        }
+         final Optional<String> homeOwner = args.length > 0 ? parseStringArg(args, 0)
+                 : executor instanceof OnlineUser user ? Optional.of(user.getName()) : Optional.empty();
+         final int pageNumber = parseIntArg(args, args.length > 1 ? 1 : 0).orElse(1);
+@@ -60,6 +79,11 @@
+     }
+ 
+     protected void showHomeList(@NotNull CommandUser executor, @NotNull String homeOwner, int pageNumber) {
++        if (usesDirectDirectory()) {
++            if (executor instanceof OnlineUser actor && actor.getName().equalsIgnoreCase(homeOwner))showDirectOwnDirectory(actor,pageNumber);
++            else executor.sendMessage(net.kyori.adventure.text.Component.text("Only your own local homes can be listed."));
++            return;
++        }
+         final Optional<User> targetUser = plugin.getDatabase().getUser(homeOwner).map(SavedUser::getUser);
+         final User user;
+         final int page;
+@@ -97,8 +121,36 @@
+                 }));
+     }
+ 
++    private boolean usesDirectDirectory() {
++        return !plugin.getSettings().getCrossServer().isEnabled() && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase;
++    }
++
++    private void showDirectOwnDirectory(OnlineUser actor,int page) {
++        final List<Home> snapshot;
++        try {snapshot=((net.william278.huskhomes.database.MySqlDatabase)plugin.getDatabase()).getDirectOwnHomeDirectory(actor);}
++        catch(java.sql.SQLException|IllegalArgumentException failure) {
++            plugin.log(java.util.logging.Level.WARNING,"Could not read your local home directory",failure);
++            actor.sendMessage(net.kyori.adventure.text.Component.text("Your local home directory is unavailable. Try again later."));return;
++        }
++        // Event listeners may veto or filter the list, but cannot insert a new
++        // identity or replace the authoritative directory labels/details. The
++        // snapshot and its stable ordering are rebuilt on every page request.
++        List<Home> offered=snapshot.stream().map(Home::copy).collect(Collectors.toCollection(java.util.ArrayList::new));
++        plugin.fireEvent(plugin.getViewHomeListEvent(offered,actor,false),event->{
++            if(event.isCancelled())return;
++            final java.util.Set<java.util.UUID> allowed=new java.util.HashSet<>();
++            for(Home entry:event.getHomes())if(entry!=null)allowed.add(entry.getUuid());
++            final List<Home> visible=snapshot.stream().filter(home->allowed.contains(home.getUuid())).toList();
++            generateList(actor,actor,visible,true).ifPresent(list->actor.sendMessage(list.getNearestValidPage(page)));
++        });
++    }
++
+     private Optional<PaginatedList> generateList(@NotNull CommandUser executor, @NotNull User user,
+                                                  @NotNull List<Home> homes) {
++        return generateList(executor,user,homes,false);
++    }
++
++    private Optional<PaginatedList> generateList(CommandUser executor,User user,List<Home> homes,boolean direct) {
+         if (homes.isEmpty()) {
+             if (!executor.equals(user)) {
+                 plugin.getLocales().getLocale("error_no_homes_set_other", user.getName())
+@@ -110,11 +162,11 @@
+         }
+ 
+         final String homeListArguments = !executor.equals(user) ? " " + user.getName() : "";
+-        final PaginatedList homeList = PaginatedList.of(homes.stream().map(home ->
++        final var entries = homes.stream().map(home ->
+                         plugin.getLocales()
+                                 .getRawLocale("home_list_item",
+                                         Locales.escapeText(home.getName()),
+-                                        home.getSafeIdentifier(),
++                                        direct?home.getUuid().toString():home.getSafeIdentifier(),
+                                         home.isPublic()
+                                                 ? plugin.getLocales().getRawLocale("home_is_public")
+                                                 .orElse("Public")
+@@ -124,7 +176,8 @@
+                                                 ? plugin.getLocales().getNone()
+                                                 : Locales.escapeText(home.getMeta().getDescription())
+                                 )
+-                                .orElse(home.getName())).sorted().collect(Collectors.toList()),
++                                .orElse(home.getName()));
++        final PaginatedList homeList=PaginatedList.of((direct?entries:entries.sorted()).collect(Collectors.toList()),
+                 plugin.getLocales()
+                         .getBaseList(plugin.getSettings().getGeneral().getListItemsPerPage())
+                         .setHeaderFormat(plugin.getLocales().getRawLocale("home_list_page_title",
 --- a/common/src/main/java/net/william278/huskhomes/command/SetHomeCommand.java
 +++ b/common/src/main/java/net/william278/huskhomes/command/SetHomeCommand.java
 @@ -1,3 +1,4 @@
@@ -1017,7 +1122,7 @@
      }
  
      @Override
-@@ -544,6 +577,324 @@
+@@ -544,6 +577,345 @@
              plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
          }
          return userHomes;
@@ -1037,13 +1142,34 @@
 +            st.setString(3,identifier);st.setString(4,identifier);
 +            try(var rs=st.executeQuery()) {
 +                if(!rs.next())return Optional.empty();
-+                Home result=Home.from(rs.getDouble("x"),rs.getDouble("y"),rs.getDouble("z"),rs.getFloat("yaw"),rs.getFloat("pitch"),
-+                        World.from(rs.getString("world_name"),UUID.fromString(rs.getString("world_uuid"))),rs.getString("server_name"),
-+                        PositionMeta.from(rs.getString("name"),rs.getString("description"),rs.getTimestamp("timestamp").toInstant(),rs.getString("tags")),
-+                        UUID.fromString(rs.getString("uuid")),actor,rs.getBoolean("public"));
++                Home result=readDirectOwnerHome(rs,actor);
 +                return rs.next()?Optional.empty():Optional.of(result);
 +            }
 +        }
++    }
++
++    private Home readDirectOwnerHome(ResultSet rs,User actor) throws SQLException {
++        return Home.from(rs.getDouble("x"),rs.getDouble("y"),rs.getDouble("z"),rs.getFloat("yaw"),rs.getFloat("pitch"),
++                        World.from(rs.getString("world_name"),UUID.fromString(rs.getString("world_uuid"))),rs.getString("server_name"),
++                        PositionMeta.from(rs.getString("name"),rs.getString("description"),rs.getTimestamp("timestamp").toInstant(),rs.getString("tags")),
++                        UUID.fromString(rs.getString("uuid")),actor,rs.getBoolean("public"));
++    }
++
++    /** The caller's own direct-server directory; no username or other-owner lookup. */
++    public List<Home> getDirectOwnHomeDirectory(OnlineUser actor) throws SQLException {
++        if (!directEditStore()) throw new SQLException("Local home storage is unavailable");
++        final List<Home> homes=new ArrayList<>();
++        final User owner=User.of(actor.getUuid(),actor.getName());
++        try (Connection c=getConnection();var st=c.prepareStatement(format(
++                "SELECT h.uuid,s.name,s.description,s.tags,s.timestamp,p.x,p.y,p.z,p.yaw,p.pitch,"
++              + "p.world_name,p.world_uuid,p.server_name,h.public FROM `%home_data%` h "
++              + "JOIN `%saved_position_data%` s ON s.id=h.saved_position_id JOIN `%position_data%` p ON p.id=s.position_id "
++              + "WHERE h.owner_uuid=? AND BINARY p.server_name=BINARY ? "
++              + "ORDER BY BINARY LOWER(s.name),BINARY s.name,h.uuid"))) {
++            st.setString(1,actor.getUuid().toString());st.setString(2,plugin.getServerName());
++            try(var rs=st.executeQuery()){while(rs.next())homes.add(readDirectOwnerHome(rs,owner));}
++        }
++        return homes;
 +    }
 +
 +    /** Rename an owned, local home without moving it or exposing another owner's namespace. */
@@ -1342,7 +1468,7 @@
      }
  
      @Override
-@@ -894,7 +1245,28 @@
+@@ -894,7 +1266,28 @@
      }
  
      @Override
@@ -1371,7 +1497,7 @@
          try (Connection connection = getConnection()) {
              // Clear the user's current teleport
              try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
-@@ -1119,6 +1491,92 @@
+@@ -1119,6 +1512,92 @@
          }
      }
  
@@ -1464,7 +1590,7 @@
      @Override
      public void saveHome(@NotNull Home home) {
          getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
-@@ -1297,6 +1755,16 @@
+@@ -1297,6 +1776,16 @@
          }
      }
  
@@ -1481,7 +1607,7 @@
      @Override
      public int deleteAllWarps() {
          try (Connection connection = getConnection()) {
-@@ -1346,12 +1814,12 @@
+@@ -1346,12 +1835,12 @@
      }
  
      @Override
