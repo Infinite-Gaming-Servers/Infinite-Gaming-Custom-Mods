@@ -4,7 +4,7 @@ This is the recovery source for Trailhome's MariaDB-backed server mod. The patch
 
 | Patch | Source |
 | --- | --- |
-| 01-common | MariaDB database provider and DDL, home/warp creation, caller-only home directory, self-owned home renaming, descriptions and relocation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming, description editing and relocation, confirmed bulk deletion |
+| 01-common | MariaDB database provider and DDL, home/warp creation, caller-only home directory and scoped deletion, self-owned home renaming, descriptions and relocation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming, description editing and relocation, confirmed bulk deletion |
 | 02-forge119 | Forge 1.19.2 native commands, events, players, tasks and mod descriptor |
 | 03-forge120 | Forge 1.20.1 native commands, events, players, tasks and mod descriptor |
 | 04-neoforge121 | NeoForge 1.21.1 adapters, including custom-dimension spawn isolation |
@@ -23,6 +23,8 @@ To move a home without deleting and recreating it, stand at the new spot and use
 Use `/edithome <name-or-uuid> description <text>` to describe your own home on this server. Multiword descriptions are supported. The database holds up to 255 characters; the server's existing description rules still apply. A note cannot overwrite a different description saved during the edit, or change another record that shares its metadata. Explicitly cancelled home edits leave the old note, name, and location in place.
 
 Use `/homes [page]` or `/homelist [page]` to browse your own homes on the current server. An optional self-name before the page is accepted. Labels are sorted by name, with a stable tie-breaker; use the page links to browse. Each request rereads the local directory so a rename appears on the next page you open. A working empty list and a database outage have different messages. This direct directory deliberately does not look up other players, even for staff or the console.
+
+Use `/delhome <name-or-uuid>` to remove one of your homes on this server. To remove all your local homes, type `/delhome all confirm` exactly; `/delhome all` only shows the warning. A self-qualified name or a UUID can select a home literally named `all` without selecting the whole directory. A cancelled event, changed target set, or failed database write will not produce a success count. Shared warp metadata and coordinates still used for travel history are retained. The direct operation requires the expected MariaDB schema, enforced foreign keys, durable InnoDB and TLS. A bulk request above 4,096 local homes is refused; use individual deletions instead.
 
 ## Reconstruct the source
 

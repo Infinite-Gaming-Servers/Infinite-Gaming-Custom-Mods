@@ -1,3 +1,91 @@
+--- a/common/src/main/java/net/william278/huskhomes/command/DelHomeCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/DelHomeCommand.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -20,6 +21,8 @@
+ package net.william278.huskhomes.command;
+ 
+ import net.william278.huskhomes.HuskHomes;
++import net.william278.huskhomes.database.MySqlDatabase;
++import net.kyori.adventure.text.Component;
+ import net.william278.huskhomes.position.Home;
+ import net.william278.huskhomes.user.CommandUser;
+ import net.william278.huskhomes.user.OnlineUser;
+@@ -41,14 +44,71 @@
+ 
+     @Override
+     public void execute(@NotNull CommandUser executor, @NotNull String[] args) {
++        if(directStore()!=null){deleteDirect(executor,args);return;}
+         if (executor instanceof OnlineUser user && handleDeleteAll(user, args)) {
+             return;
+         }
+         super.execute(executor, args);
+     }
+ 
++    private MySqlDatabase directStore(){
++        return !plugin.getSettings().getCrossServer().isEnabled() && plugin.getDatabase() instanceof MySqlDatabase db ? db : null;
++    }
++
++    private void deleteDirect(CommandUser executor,String[] args){
++        if(!(executor instanceof OnlineUser actor)){
++            plugin.getLocales().getLocale("error_in_game_only").ifPresent(executor::sendMessage);return;
++        }
++        boolean all=args.length>0 && args[0].equalsIgnoreCase("all");
++        if(all && (args.length!=2 || !args[1].equalsIgnoreCase("confirm"))){
++            plugin.getLocales().getLocale("delete_all_homes_confirm").ifPresent(actor::sendMessage);return;
++        }
++        if(!all && args.length!=1){
++            plugin.getLocales().getLocale("error_invalid_syntax",getUsage()).ifPresent(actor::sendMessage);return;
++        }
++        String name=all?null:args[0];
++        if(!all){
++            String delimiter=Home.getDelimiter();int i=name.indexOf(delimiter);
++            if(i>=0){
++                if(!actor.getName().equalsIgnoreCase(name.substring(0,i))){actor.sendMessage(Component.text("No matching home of yours on this server."));return;}
++                name=name.substring(i+delimiter.length());
++            }
++            if(name.isBlank() || name.length()>64){actor.sendMessage(Component.text("No matching home of yours on this server."));return;}
++        }
++        final MySqlDatabase store=directStore();
++        final List<MySqlDatabase.OwnHomeDeleteTarget> expected;
++        try{expected=store.planDirectOwnHomeDelete(actor,name);}
++        catch(java.sql.SQLException|IllegalArgumentException e){
++            plugin.log(java.util.logging.Level.WARNING,"Could not prepare your local home deletion",e);
++            actor.sendMessage(Component.text("Your local home storage is unavailable. No deletion was started."));return;
++        }
++        if(all && expected.isEmpty()){plugin.getLocales().getLocale("error_no_homes_set").ifPresent(actor::sendMessage);return;}
++        if(!all && expected.size()!=1){actor.sendMessage(Component.text("No matching home of yours on this server."));return;}
++        final Runnable commit=()->{
++            try{
++                if(!store.deleteDirectOwnHomes(actor,expected,all)){
++                    actor.sendMessage(Component.text("Your local homes changed. Reopen the directory before deleting."));return;
++                }
++            } catch(java.sql.SQLException|IllegalArgumentException e){
++                plugin.log(java.util.logging.Level.WARNING,"Could not confirm your local home deletion",e);
++                actor.sendMessage(Component.text("Could not confirm your home deletion. Check your directory."));return;
++            }
++            expected.forEach(t->plugin.getManager().homes().unCacheHome(t.home().getUuid(),false));
++            if(all)plugin.getLocales().getLocale("delete_all_homes_success",Integer.toString(expected.size())).ifPresent(actor::sendMessage);
++            else plugin.getLocales().getLocale("home_deleted",expected.get(0).home().getName()).ifPresent(actor::sendMessage);
++        };
++        if(all)plugin.fireEvent(plugin.getDeleteAllHomesEvent(actor,actor),e->{if(!e.isCancelled())commit.run();});
++        else plugin.fireEvent(plugin.getHomeDeleteEvent(expected.get(0).home().copy(),actor),e->{if(!e.isCancelled())commit.run();});
++    }
++
+     @Override
+     public void execute(@NotNull CommandUser executor, @NotNull Home home, @NotNull String[] args) {
++        if(directStore()!=null){
++            if(!(executor instanceof OnlineUser actor)||!actor.getUuid().equals(home.getOwner().getUuid())||!plugin.getServerName().equals(home.getServer())){
++                executor.sendMessage(Component.text("No matching home of yours on this server."));return;
++            }
++            deleteDirect(executor,new String[]{home.getUuid().toString()});return;
++        }
+         if (executor instanceof OnlineUser user && !home.getOwner().equals(user)
+             && !user.hasPermission(getOtherPermission())) {
+             plugin.getLocales().getLocale("error_no_permission")
 --- a/common/src/main/java/net/william278/huskhomes/command/DelWarpCommand.java
 +++ b/common/src/main/java/net/william278/huskhomes/command/DelWarpCommand.java
 @@ -1,3 +1,4 @@
@@ -643,7 +731,8 @@
      @NotNull
 --- /dev/null
 +++ b/common/src/main/java/net/william278/huskhomes/database/DirectWarpBulk.java
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,163 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
 +// SPDX-License-Identifier: Apache-2.0
 +package net.william278.huskhomes.database;
 +
@@ -667,13 +756,7 @@
 +        boolean active=false,commitAttempted=false;
 +        try{
 +            if(server==null||server.isBlank())throw new SQLException("Missing direct server identity");
-+            var names=new LinkedHashMap<String,String>();
-+            for(var key:TABLES){
-+                String table=format.apply("%"+key+"%");
-+                if(!table.matches("[A-Za-z0-9_]{1,64}")||names.containsValue(table))
-+                    throw new SQLException("Invalid direct bulk table identity");
-+                names.put(key,table);
-+            }
++            var names=directTableNames(format);
 +            c=connector.open();
 +            if(!c.getAutoCommit()||!c.getMetaData().getDatabaseProductName().contains("MariaDB"))
 +                throw new SQLException("Direct bulk requires a fresh MariaDB session");
@@ -685,7 +768,7 @@
 +                if(!rows.next()||rows.getInt(1)!=version||rows.wasNull()||rows.next())
 +                    throw new SQLException("Unexpected direct bulk schema version");
 +            }
-+            verifySchema(c,names);
++            verifySchema(c,names,"warp_data");
 +            List<Entry> targets=new ArrayList<>();
 +            int scanned=0;
 +            try(var st=c.createStatement();var rows=st.executeQuery(format.apply("""
@@ -712,6 +795,37 @@
 +                    saved.add(w.saved());positions.add(w.position());
 +                }
 +            }
++            cleanupUnreferenced(c,format,saved,positions);
++            var kept=targets.stream().map(Entry::warp).toList();
++            commitAttempted=true;c.commit();
++            return kept;
++        }catch(SQLException|RuntimeException e){
++            var type=commitAttempted?ValidationException.Type.STORAGE_UNCONFIRMED:ValidationException.Type.STORAGE_REJECTED;
++            if(active&&c!=null)try{c.rollback();}catch(SQLException b){e.addSuppressed(b);type=ValidationException.Type.STORAGE_UNCONFIRMED;}
++            warn.accept(e);
++            throw new ValidationException(type);
++        }finally{
++            if(c!=null)try{c.close();}catch(SQLException e){warn.accept(e);}
++        }
++    }
++
++    private static Map<String,String> directTableNames(UnaryOperator<String> format) throws SQLException {
++            var names=new LinkedHashMap<String,String>();
++            for(var key:TABLES){
++                String table=format.apply("%"+key+"%");
++                if(!table.matches("[A-Za-z0-9_]{1,64}")||names.containsValue(table))
++                    throw new SQLException("Invalid direct bulk table identity");
++                names.put(key,table);
++            }
++            return names;
++    }
++
++    static void validateHomeRemoval(Connection c,UnaryOperator<String> format) throws SQLException {
++        verifySession(c);
++        verifySchema(c,directTableNames(format),"home_data");
++    }
++
++    static void cleanupUnreferenced(Connection c,UnaryOperator<String> format,Set<Integer> saved,Set<Integer> positions) throws SQLException {
 +            // Referenced parents are not deleted or rewritten. Stock FK record locks also prevent
 +            // new InnoDB references from racing a locked parent deletion.
 +            try(var del=c.prepareStatement(format.apply("""
@@ -737,17 +851,6 @@
 +                    if(del.executeUpdate()>1)throw new SQLException("Unexpected coordinate cleanup count");
 +                }
 +            }
-+            var kept=targets.stream().map(Entry::warp).toList();
-+            commitAttempted=true;c.commit();
-+            return kept;
-+        }catch(SQLException|RuntimeException e){
-+            var type=commitAttempted?ValidationException.Type.STORAGE_UNCONFIRMED:ValidationException.Type.STORAGE_REJECTED;
-+            if(active&&c!=null)try{c.rollback();}catch(SQLException b){e.addSuppressed(b);type=ValidationException.Type.STORAGE_UNCONFIRMED;}
-+            warn.accept(e);
-+            throw new ValidationException(type);
-+        }finally{
-+            if(c!=null)try{c.close();}catch(SQLException e){warn.accept(e);}
-+        }
 +    }
 +
 +    private static void verifySession(Connection c)throws SQLException {
@@ -759,7 +862,7 @@
 +        }
 +    }
 +
-+    private static void verifySchema(Connection c,Map<String,String> n)throws SQLException {
++    private static void verifySchema(Connection c,Map<String,String> n,String target)throws SQLException {
 +        String bind=String.join(",",Collections.nCopies(n.size(),"?"));
 +        var present=new HashSet<String>();
 +        try(var q=c.prepareStatement("SELECT TABLE_NAME,TABLE_TYPE,ENGINE FROM information_schema.TABLES "
@@ -783,7 +886,7 @@
 +                FROM information_schema.KEY_COLUMN_USAGE
 +                WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IN (?,?,?)
 +                """)){
-+            q.setString(1,n.get("position_data"));q.setString(2,n.get("saved_position_data"));q.setString(3,n.get("warp_data"));
++            q.setString(1,n.get("position_data"));q.setString(2,n.get("saved_position_data"));q.setString(3,n.get(target));
 +            try(var r=q.executeQuery()){while(r.next()){
 +                if(!r.getBoolean(1)||!expected.remove(r.getString(2)+":"+r.getString(3)+":"+r.getString(4)+":"+r.getString(5)))
 +                    throw new SQLException("Unexpected incoming foreign key; bulk cleanup withheld");
@@ -1122,7 +1225,7 @@
      }
  
      @Override
-@@ -544,6 +577,345 @@
+@@ -544,6 +577,412 @@
              plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
          }
          return userHomes;
@@ -1170,6 +1273,73 @@
 +            try(var rs=st.executeQuery()){while(rs.next())homes.add(readDirectOwnerHome(rs,owner));}
 +        }
 +        return homes;
++    }
++
++    /** A private command snapshot. The event receives a copy, never the expected row identities. */
++    public record OwnHomeDeleteTarget(Home home,int saved,int position) {}
++
++    public List<OwnHomeDeleteTarget> planDirectOwnHomeDelete(OnlineUser actor,String identifier) throws SQLException {
++        if (!directEditStore()) throw new SQLException("Local home storage is unavailable");
++        try(Connection c=getConnection()){return ownDeleteTargets(c,actor,identifier,false);}
++    }
++
++    private List<OwnHomeDeleteTarget> ownDeleteTargets(Connection c,OnlineUser actor,String selector,boolean lock) throws SQLException {
++        final boolean all=selector==null;
++        final List<OwnHomeDeleteTarget> result=new ArrayList<>();
++        try(var st=c.prepareStatement(format(
++                "SELECT h.uuid,s.id AS sid,p.id AS pid,s.name,s.description,s.tags,s.timestamp,p.x,p.y,p.z,p.yaw,p.pitch,"
++              + "p.world_name,p.world_uuid,p.server_name,h.public FROM `%home_data%` h "
++              + "JOIN `%saved_position_data%` s ON s.id=h.saved_position_id JOIN `%position_data%` p ON p.id=s.position_id "
++              + "WHERE h.owner_uuid=? AND BINARY p.server_name=BINARY ? "
++              + (all?"":"AND (h.uuid=? OR LOWER(s.name)=LOWER(?)) ")
++              + "ORDER BY h.uuid LIMIT "+(all?"4097":"2")+(lock?" FOR UPDATE":"")))) {
++            st.setString(1,actor.getUuid().toString());st.setString(2,plugin.getServerName());
++            if(!all){st.setString(3,selector);st.setString(4,selector);}
++            final User owner=User.of(actor.getUuid(),actor.getName());
++            try(var rs=st.executeQuery()) {while(rs.next()){
++                int sid=rs.getInt("sid"),pid=rs.getInt("pid");
++                if(sid<=0 || pid<=0 || result.size()>=4096)throw new SQLException("Invalid or excessive local deletion scope");
++                result.add(new OwnHomeDeleteTarget(readDirectOwnerHome(rs,owner),sid,pid));
++            }}
++        }
++        return List.copyOf(result);
++    }
++
++    /** Delete only the caller's unchanged, local command snapshot, retaining every referenced parent. */
++    public boolean deleteDirectOwnHomes(OnlineUser actor,List<OwnHomeDeleteTarget> before,boolean all) throws SQLException {
++        if(!directEditStore())throw new SQLException("Local home storage is unavailable");
++        if(before.isEmpty() || !all && before.size()!=1)return false;
++        try(Connection c=getConnection()){
++            if(!c.getAutoCommit() || !c.getMetaData().getDatabaseProductName().contains("MariaDB"))throw new SQLException("Expected fresh MariaDB connection");
++            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);c.setAutoCommit(false);
++            try{
++                try(var st=c.createStatement();var rs=st.executeQuery(format("SELECT schema_version FROM `%meta_data%` FOR UPDATE"))){
++                    if(!rs.next()||rs.getInt(1)!=Migration.getLatestVersion()||rs.wasNull()||rs.next())throw new SQLException("Unexpected direct saved-position schema");
++                }
++                DirectWarpBulk.validateHomeRemoval(c,this::format);
++                List<OwnHomeDeleteTarget> now=ownDeleteTargets(c,actor,all?null:before.get(0).home().getUuid().toString(),true);
++                if(now.size()!=before.size()){c.rollback();return false;}
++                for(int i=0;i<now.size();i++){
++                    var prior=before.get(i);var cur=now.get(i);Home a=prior.home(),b=cur.home();
++                    if(!actor.getUuid().equals(a.getOwner().getUuid()) || prior.saved()!=cur.saved() || prior.position()!=cur.position()
++                            || !a.getUuid().equals(b.getUuid()) || !a.getName().equals(b.getName()) || !matchesDirectWarpLocation(a,b)
++                            || !Objects.equals(a.getMeta().getDescription(),b.getMeta().getDescription()) || a.isPublic()!=b.isPublic()
++                            || !Objects.equals(a.getMeta().getTags(),b.getMeta().getTags())
++                            || !Objects.equals(a.getMeta().getCreationTime(),b.getMeta().getCreationTime())){c.rollback();return false;}
++                }
++                Set<Integer> saved=new TreeSet<>(),positions=new TreeSet<>();
++                try(var del=c.prepareStatement(format("DELETE FROM `%home_data%` WHERE uuid=? AND owner_uuid=? AND saved_position_id=?"))){
++                    for(var target:now){
++                        del.setString(1,target.home().getUuid().toString());del.setString(2,actor.getUuid().toString());del.setInt(3,target.saved());
++                        if(del.executeUpdate()!=1)throw new SQLException("Home changed before deletion");
++                        saved.add(target.saved());positions.add(target.position());
++                    }
++                }
++                DirectWarpBulk.cleanupUnreferenced(c,this::format,saved,positions);c.commit();return true;
++            }catch(SQLException|RuntimeException failure){
++                try{c.rollback();}catch(SQLException rollback){failure.addSuppressed(rollback);}throw failure;
++            }
++        }
 +    }
 +
 +    /** Rename an owned, local home without moving it or exposing another owner's namespace. */
@@ -1468,7 +1638,7 @@
      }
  
      @Override
-@@ -894,7 +1266,28 @@
+@@ -894,7 +1333,28 @@
      }
  
      @Override
@@ -1497,7 +1667,7 @@
          try (Connection connection = getConnection()) {
              // Clear the user's current teleport
              try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
-@@ -1119,6 +1512,92 @@
+@@ -1119,6 +1579,92 @@
          }
      }
  
@@ -1590,7 +1760,7 @@
      @Override
      public void saveHome(@NotNull Home home) {
          getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
-@@ -1297,6 +1776,16 @@
+@@ -1297,6 +1843,16 @@
          }
      }
  
@@ -1607,7 +1777,7 @@
      @Override
      public int deleteAllWarps() {
          try (Connection connection = getConnection()) {
-@@ -1346,12 +1835,12 @@
+@@ -1346,12 +1902,12 @@
      }
  
      @Override
