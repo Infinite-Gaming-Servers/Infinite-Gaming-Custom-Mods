@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.infinitegamingservers.prism.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "server": [
+    "SnowFadeSelectionMixin",
+    "SnowFadeResultMixin",
+    "IceFormSelectionMixin",
+    "IceFormResultMixin",
+    "CropSchedulerMixin",
+    "CropCommitMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
