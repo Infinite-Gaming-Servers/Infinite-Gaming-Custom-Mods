@@ -1,0 +1,126 @@
+package dev.igs.crates.preview;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.*;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import java.util.concurrent.CompletableFuture;
+import java.io.IOException;
+import java.util.function.*;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraftforge.fml.loading.FMLPaths;
+import dev.igs.crates.admission.ForgeStartup;
+import net.minecraft.server.MinecraftServer;
+
+public final class ForgePreview {
+    private record ViewState(MinecraftServer server,UpstreamCatalogue table){}
+    private ViewState current;
+    public void start(MinecraftServer s){
+        UpstreamCatalogue view=UpstreamCatalogue.empty();
+        try {
+            view=UpstreamCatalogue.read(FMLPaths.CONFIGDIR.get().resolve("igs-excellentcrates-preview-copy"));
+        } catch(IOException|RuntimeException refused){/* Whole isolated copy refused; do not read any alternative path. */}
+        current=new ViewState(s,view);
+    }
+    public void stop(MinecraftServer s){if(current!=null&&current.server()==s)current=null;}
+    private UpstreamCatalogue catalogue(){return current==null?UpstreamCatalogue.empty():current.table();}
+    public void registerCurrent(CommandDispatcher<CommandSourceStack> d){
+        register(d,this::permit,this::currentStaff,this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
+            (source,row)->present(source,row,PreviewMenu.View.MILESTONES));
+    }
+    private boolean permitted(ServerPlayer p){
+        return current!=null&&ForgeStartup.currentDisplayViewer(current.server(),p);
+    }
+    private boolean permit(CommandSourceStack s){return current!=null&&s.getServer()==current.server()&&permitted(s.getPlayer());}
+    private boolean currentStaff(CommandSourceStack s){
+        var p=s.getPlayer();return p!=null&&permit(s)&&p.hasPermissions(2);
+    }
+    static boolean sameSession(ServerPlayer owner,Player viewer,ServerGamePacketListenerImpl connection,boolean trustedCurrent){
+        return trustedCurrent&&owner!=null&&owner==viewer&&connection!=null&&owner.connection==connection
+            &&connection.player==owner;
+    }
+    static boolean retained(UpstreamCatalogue snapshot,UpstreamCatalogue.Crate row){
+        return snapshot!=null&&row!=null&&snapshot.crate(row.id()).orElse(null)==row;
+    }
+    private int present(CommandSourceStack source,UpstreamCatalogue.Crate row,PreviewMenu.View view){
+        var p=source.getPlayer();
+        if(!permit(source)||p==null||!retained(catalogue(),row)||view==PreviewMenu.View.MILESTONES&&!row.milestones().visible())return 0;
+        var connection=p.connection;
+        Predicate<Player> guard=viewer->sameSession(p,viewer,connection,permitted(p))&&retained(catalogue(),row);
+        return p.openMenu(new SimpleMenuProvider((id,inv,who)->guard.test(who)?
+            new PreviewMenu(id,inv,p,guard,row,view):null,
+            Component.literal(row.name()+" - configured view"))).isPresent()?1:0;
+    }
+    static LiteralArgumentBuilder<CommandSourceStack> literal(String name){
+        return new LiteralArgumentBuilder<CommandSourceStack>(name){
+            @Override public LiteralCommandNode<CommandSourceStack> build(){
+                var n=super.build();
+                // Brigadier raw completion can invoke child.listSuggestions directly without the parse predicate.
+                var guarded=new LiteralCommandNode<CommandSourceStack>(n.getLiteral(),n.getCommand(),n.getRequirement(),n.getRedirect(),n.getRedirectModifier(),n.isFork()){
+                    @Override public CompletableFuture<Suggestions> listSuggestions(CommandContext<CommandSourceStack> x,SuggestionsBuilder b) {
+                        return canUse(x.getSource())?super.listSuggestions(x,b):Suggestions.empty();
+                    }
+                };
+                n.getChildren().forEach(guarded::addChild);return guarded;
+            }
+        };
+    }
+    private static boolean published(UpstreamCatalogue c,String id,PreviewMenu.View view){
+        return c.crate(id).filter(row->view==PreviewMenu.View.REWARDS||row.milestones().visible()).isPresent();
+    }
+    private static LiteralArgumentBuilder<CommandSourceStack> category(String name,Predicate<CommandSourceStack> access,
+                Supplier<UpstreamCatalogue> current,ToIntBiFunction<CommandSourceStack,UpstreamCatalogue.Crate> show,PreviewMenu.View view){
+        return literal(name).requires(access)
+            .then(com.mojang.brigadier.builder.RequiredArgumentBuilder.<CommandSourceStack,String>argument("crate",StringArgumentType.word())
+                .requires(access).suggests((ctx,builder)->{
+                    if(access.test(ctx.getSource())){
+                        var snapshot=current.get();
+                        for(String id:snapshot.ids())if(id.startsWith(builder.getRemaining())&&published(snapshot,id,view))builder.suggest(id);
+                    }
+                    return builder.buildFuture();
+                }).executes(x->{
+                    if(!access.test(x.getSource()))return 0;
+                    String id=StringArgumentType.getString(x,"crate");
+                    var c=current.get();if(!published(c,id,view))return 0;
+                    return show.applyAsInt(x.getSource(),c.crate(id).orElseThrow());
+                }));
+    }
+    static String status(UpstreamCatalogue catalogue){
+        long milestones=catalogue.ids().stream().filter(id->published(catalogue,id,PreviewMenu.View.MILESTONES)).count();
+        return "Approved crate previews: "+catalogue.ids().size()+". Configured milestone views: "+milestones+". Openings disabled.";
+    }
+    static boolean register(CommandDispatcher<CommandSourceStack> dispatcher,Predicate<CommandSourceStack> access,Predicate<CommandSourceStack> currentStaff,
+                          Supplier<UpstreamCatalogue> current,ToIntBiFunction<CommandSourceStack,UpstreamCatalogue.Crate> show,
+                          ToIntBiFunction<CommandSourceStack,UpstreamCatalogue.Crate> milestones){
+        var root=dispatcher.getRoot().getChild("igscrates");
+        if(root!=null)return false; // Never extend or replace a root owned by another registration.
+        Predicate<CommandSourceStack> scope=access;
+        // Native command role snapshot alone is insufficient; demand fresh player permission as well.
+        Predicate<CommandSourceStack> staff=source->scope.test(source)&&source.hasPermission(2)&&currentStaff.test(source);
+        var b=literal("browse").requires(scope).executes(x->{
+            if(!scope.test(x.getSource()))return 0;
+            x.getSource().sendSuccess(()->Component.literal("/igscrates browse list, preview <crate>, or milestones <crate>"),false);return 1;
+        }).then(literal("list").requires(scope).executes(x->{
+            if(!scope.test(x.getSource()))return 0;
+            var keys=current.get().ids();
+            x.getSource().sendSuccess(()->Component.literal(keys.isEmpty()?"No approved crate previews.":String.join(", ",keys)),false);
+            return 1;
+        })).then(category("preview",scope,current,show,PreviewMenu.View.REWARDS))
+         .then(category("milestones",scope,current,milestones,PreviewMenu.View.MILESTONES))
+         .then(literal("status").requires(staff).executes(x->{
+            if(!staff.test(x.getSource()))return 0;
+            String text=status(current.get());
+            x.getSource().sendSuccess(()->Component.literal(text),false);return 1;
+        }));
+        dispatcher.register(literal("igscrates").requires(scope).then(b));
+        return true;
+    }
+}

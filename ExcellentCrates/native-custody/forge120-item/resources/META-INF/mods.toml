@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[47.4.23]"
+license="GPL-3.0-only"
+[[mods]]
+modId="igs_crates_f120_item_custody_qa"
+version="0.0.3-qa"
+displayName="IGS Crates Forge 1.20.1 ITEM_COST Custody Reader QA"
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.igs_crates_f120_item_custody_qa]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.23]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.igs_crates_f120_item_custody_qa]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="SERVER"

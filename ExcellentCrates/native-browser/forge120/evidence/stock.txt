@@ -1,0 +1,3 @@
+Historical pre-EULA check, module SHA-256 995edf5f758e1ed1e1e6ee8d7d9a4479470f7574ea7b39209109ed2ad210ab10. Not rerun for the current contents-grid package.
+PASS S01 official Forge 47.4.23 Java17 stock discovery identifies one exact SRG read-only mod and unchanged nested YAML Engine
+PASS S02 stock eula=false remains intact and blocks world/gameplay; no authentication, player save or activation run

@@ -1,0 +1,34 @@
+Forge 1.19.2: detached native catalogue and disposable TLS MariaDB 11.8.9 / Connector-J 3.5.11
+Native module SHA-256: 37126def1d3bed2e32c6defde95d3a1705e36b2e361cc95cb1478179acbb247a
+Standalone Java 17 backend library SHA-256: f373a1332bbda1aad921a4f0cb971701eb441b6a50efe5374860a82c402bdcb1
+Economic identity independently matched the pinned Fabric reference: e497c3de5b82e29d128f5f93676954a83ba2165033a1f25d6ad6cd2acfcc2a01
+No live player, world, spend, grant, receipt, or EULA acceptance.
+
+PASS OA01 real native parser projects canonical crate, one key, cap and period
+PASS OA02 sorted projection preserves actual stack identities and both equal-weight stages
+PASS OA03 reordered YAML and cosmetic crate name retain exact economic identity
+PASS OA04 one changed real stack quantity changes identity without mutating prior options
+PASS OA05 two-unit fee remains displayable but is refused for one-key planning
+PASS OA06 alternative cost is refused, not flattened into the first price
+PASS OA07 compound key is refused, not silently reduced to one component
+PASS OA08 multi-stack reward cannot be silently reduced to a single paid outcome
+PASS OA09 custom emerald display cannot become a payable diamond offer
+PASS OA10 another valid native key and another crate ID cannot enter this backend lane or inspect prior plans
+PASS QP01 missing independent catalogue review denies before a draw or plan
+PASS QP02 unfunded virtual lane cannot produce a plan
+PASS QP03 funded owner without independent eligibility record cannot plan
+PASS QP04 inactive protected epoch refuses even funded enrolled owner
+PASS QP05 two exact boundary draws pin first sorted tier and reward using equal eligible weights
+PASS QP06 repeating the same draft returns the same held terms without drawing
+PASS QP07 same attempt cannot be rebound to another lease
+PASS QP08 a second attempt for one owner/generation is refused without drawing
+PASS QP09 request with different economics exposes no old reward as though current
+PASS QP10 a fresh request for the new unreviewed quantity cannot plan
+PASS QP11 a newly approved revision affects only the next owner's plan
+PASS QP12 concurrent independent connections return one pinned generation and consume only one pair of draws
+PASS QP13 plan writer lacks permission to change balances, approve a revision, or insert an opening intent
+PASS QP14 wrong TLS trust anchor fails on a new connection, no silent fallback or ledger mutation
+PASS QP15 new JVM after hard MariaDB restart returns exact earlier four-diamond plan without drawing
+PASS QP16 stored held offer cannot be misrepresented as the nine-diamond revision after restart
+PASS QP17 independent durable audit: three plans only, three untouched key balances, zero intents, spends or receipts
+PASS QP18 independent post-restart read confirms the newer reviewed identity and unchanged copied YAML

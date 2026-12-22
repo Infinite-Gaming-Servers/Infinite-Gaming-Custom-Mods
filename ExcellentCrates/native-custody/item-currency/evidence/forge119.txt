@@ -1,0 +1,38 @@
+Forge 1.19.2 / 43.5.2: typed ITEM_COST / held native forecast
+Sealed native item-currency companion SHA-256: fc7e885a30d4646f3fc8b868e2d017d944c20173110aba07fad830efc7ce462f
+Sealed native inventory dependency SHA-256: c3f738ef70281bfa31612269458f90db544faee7e1eb55cd8f384e9c2ecd6bee
+Loopback TLS MariaDB 11.8.9, Connector/J 3.5.11. No live player, actual debit, reward grant, EULA acceptance or deployment.
+
+14 detached native/configuration checks:
+PASS CN01 two copied sources resolve the genuine 3-unit named currency to one native plain iron unit
+PASS CN02 changing only the real cost, provider unit or prize quantity independently changes item-domain identity
+PASS CN03 virtual-key cost declaration cannot supply an item price
+PASS CN04 missing mapping or independent competing external currency declaration is refused
+PASS CN05 fractional fee cannot be rounded into a payable cost
+PASS CN06 multi-unit definition, old data version and unproved provider metadata are refused
+PASS CN07 alternative or compound costs cannot become one priced item
+PASS CN08 matching native item with insufficient count fails regardless of other inventory items
+PASS CN09 sufficient wrong material or ordinary hook cannot substitute for actual iron
+PASS CN10 actual native custom name on otherwise matching iron refuses projection
+PASS CN11 occupied destination prevents overwrite and split source prevents arbitrary debit selection
+PASS CN12 removing independent companion inventory invalidates original byte lineage
+PASS CN13 an unrelated stock UUID cannot supply the original owner's image
+PASS CN14 actual pinned detached Fabric reference and current native sources have identical economic digest despite different YAML order and labels
+
+16 real DB plus detached stock checks, including a hard DB restart and fresh JVM:
+PASS CS01 a preexisting virtual key and native stock cannot create an item plan without positive review and enrollment
+PASS CS02 source review without owner enrollment refuses before selection
+PASS CS03 inactive protected realm epoch refuses despite actual iron, recorded eligibility and current review
+PASS CS04 typed child insert failure atomically rolls back its already-inserted weighted parent
+PASS CS05 held result matches independent stock serialization of 8 to 5 iron plus 4 diamonds, without modifying original
+PASS CS06 changed quantity or changed price cannot reinterpret frozen item economics
+PASS CS07 same owner with wrong attempt and different owner cannot recover the held history
+PASS CS08 reader cannot insert plans and writer cannot issue keys, admit opens, or read votes
+PASS CS09 two racing physical-stock requests with no virtual credit converge on one held plan; exact-price forecast removes only depleted input
+PASS CS10 new review withdraws current approval while immutable typed fee, award and inventory forecast remain intact
+PASS CS15 server chooses between two eligible rewards and pins the selected native stack forecast; retry returns that exact binding
+PASS CS11 new JVM after hard database restart recovers the historical 3-iron/4-diamond outcome and 8 starting iron, not a receipt
+PASS CS12 approved replacement source and unreviewed original both refuse replay of the old held binding
+PASS CS13 reapproving exact original economics returns identical retained plan without reroll or right to spend
+PASS CS14 independent postrestart SQL and native file verify three paired plans, no opening activity, existing virtual key unchanged and real inventory image unmodified
+PASS CS16 two-outcome reward and binding survive database restart exactly as earlier witnessed; fresh matching review does not reroll

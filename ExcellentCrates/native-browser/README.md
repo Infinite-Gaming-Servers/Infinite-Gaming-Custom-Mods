@@ -1,0 +1,48 @@
+# ExcellentCrates native browser
+
+This source checkpoint adds an inspectable contents grid to the native read-only reward and milestone menus. It is a development module, not a production release, a crate-opening engine, or a server installation package.
+
+ExcellentCrates 6.6.1 selects the first reward item by default. With `Custom_Preview: true`, the reward and milestone views use `PreviewData` instead. The actual reward content, count, configured odds and opening thresholds remain unchanged. The browse menu also supports plain vanilla item bundles of one to 27 stacks. It validates every item in a contiguous-index export, keeps the actual input order (including repeated items), and shows each stack, in order, in a read-only contents screen. Click a bundle or explicitly enabled custom icon to see the actual reward, not its advertising icon. Back returns to the same reward page or milestone page. Small bundles retain their short contents tooltip. The displayed icon remains the first configured stack unless a validated custom icon is selected. Unsupported data and invalid or oversized bundles are refused rather than silently truncated. No opening, credit, or claim is enabled here, and the read-only browse code does not contact a database.
+
+### Read-only offer API
+
+The three modules expose a typed native reader for the one-virtual-key fixed-window subset. The [separate held planning library](../native-custody/offer-planner/README.md) uses those terms with the existing protected MariaDB weighted-plan schema. Browsing does not connect to it, and a plan cannot authorize a payment or a reward. The rest of the valid preview catalogue stays read-only.
+
+### Matching reward odds across loaders
+
+The native reward menu now uses the [same configured-odds contract](shared/ODDS-CONTRACT.md) as the pinned Fabric catalogue. The three loader builds compile one shared implementation. This fixes different six-decimal percentages for the same YAML in rare rounding cases and removes dependence on input ordering when summing many small weights.
+
+### Viewing opening prices
+
+In `/igscrates browse preview <crate>`, choose **View configured payment options**. Each slot in the price view represents **one alternative**; its tooltip lists **all the keys** that option requires. It shows the configured name and representable icon (or a neutral paper icon when omitted). The screen never checks player balances, takes a key, or opens the crate. Use **Back to reward previews** to return.
+
+The supported subset is at most nine options with one to four distinct virtual keys per option; a key may be reused in a different alternative. Disabled options are validated but not displayed. A completely disabled catalogue entry, ambiguous duplicate key within one option, currency or physical keys, or unsupported/invalid entries refuse the crate preview rather than changing the price. An empty, unpriced crate remains viewable and has no price button. This is not the upstream purchasing/affordability screen.
+
+| Module | Target | Runtime |
+| --- | --- | --- |
+| forge119 | Forge 43.5.2, Minecraft 1.19.2 | Java 17 |
+| forge120 | Forge 47.4.23, Minecraft 1.20.1 | Java 17 |
+| neo | NeoForge 21.1.250, Minecraft 1.21.1 | Java 21 |
+
+## Checks
+
+Against the [Fabric menu contract](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/commit/04c567bc36f702b0fd0c0ec41ddb9547bf7528f3), GD01–GD18 pass on all three target SDKs: 18 distinct cases, repeated three times. Tests render the real vanilla 9×6 container using an ownerless detached inventory. They exercise the same pure navigation reducer that authorized clicks use; every click type from an invalid actor remains blocked. Checks cover returning to reward page two or the triggering milestone, all 27 quantities in an out-of-order contiguous export, registry IDs with digits, native stack limits and non-takeable items. They do not substitute for a signed-in click or real client rendering. Forge ran against the exact reobfuscated SRG modules on Java 17, NeoForge against its official-name Java 21 module. No live server/EULA probe was rerun for these new hashes.
+
+Display expansion does not add payable contents: the old single-stack, noncustom shape and original material/metadata restrictions remain required for virtual-key and item-currency planning. A bundle or active custom icon may be inspected, not spent. Price menus and key definitions retain their previous registry allowlist.
+
+Eighteen new price-option cases (PO01–PO18) ran on each exact loader package, covering native navigation items and tooltips, single versus compound/alternative pricing, independent quantities and display icons, disabled and genuinely free inputs, refusal cases, unchanged player inventory, and transitions between price, milestone and reward screens. Run `python3 verify-prices.py` with the same `JDK21` and `EXCELLENTCRATES_661` pins described below to check upstream availability, entry requirements, quantity and menu call paths.
+
+Fifteen custom-icon cases (CP01 to CP15) and twelve additional bundle cases (BP01 to BP12) ran on all three exact loader packages. The latter cover ordered contents, stacking quantities, source encounter order versus numeric key sorting, independent custom icons, milestone content, unsupported entries, bounds and immutable lists. They cover separate reward/display identity and quantity, both inventory menus, milestone contents, unchanged economics, disabled and omitted switches, unsupported descriptors, and independent native stacks. The target-specific evidence directories record native detached checks and normalized package identities. The detached harness uses the official vanilla item registry and container classes. It does not claim authenticated gameplay, a live world, client rendering, MariaDB transaction behavior, or readiness for a production deployment. The official dedicated loaders discovered the exact candidates and stopped with the EULA unchanged.
+
+## Contributor reproduction
+
+Keep the sibling `shared/` directory in the checkout. From each loader folder, run `bash build.sh` with the SDK identified below. The source inputs are the exact loader-specific Java/resource snapshots; build.sh checks their hashes, compiles them, packages the YAML dependency and checks candidate reproducibility. Test sources are included; no vendor or test binaries are published. Java 21 is used for compilation; legacy loader runtime and remapping use Java 17. Build products are local and must not be installed as production releases.
+
+- **Forge:** set `F119_VENDOR` / `F120_VENDOR` to the appropriate prepared Forge SDK root (official dedicated libraries under `server/libraries`, named compile artifacts and the official-to-SRG mapping under `build/` as listed in `vendor-cp.sh`). Set the matching `F119_J17`, `F119_J21`, `F119_YAML` or `F120_J17`, `F120_J21`, `F120_YAML`. Each build validates exact vendor, mapping and YAML input hashes; these inputs are not redistributed here.
+- **NeoForge:** set `IGS_PREVIEW_NEO` to the official server SDK root, `IGS_PREVIEW_JDK` to JDK 21, and `IGS_PREVIEW_YAML_NEO` to SnakeYAML Engine 2.10. Exact resolved inputs are checked by the scripts.
+- **Tests:** use disposable Linux fixtures only. With `OUTSIDE_NET_NS` set to the original network namespace link, run the loader's `bash run-detached.sh` and `bash run-stock.sh` under a separate loopback-only user/network namespace. The NeoForge double-registration check also requires the hash-pinned earlier preview artifact in `LEGACY_PREVIEW`. It is not bundled.
+- **Parity reference:** set `JDK21` to the JDK directory and `EXCELLENTCRATES_661` to the official upstream 6.6.1 JAR, then run `python3 verify-upstream.py`. It checks the pinned JAR and item selection calls in both upstream menus. To verify the upstream bundle ordering, additionally set `NIGHTCORE_2100` to the NightCore 2.10.0 JAR and `SPIGOT_API_12110` to the official shaded Spigot API snapshot 1.21.10-R0.1-20251209.161938-19. Run `python3 verify-bundle.py`: this checks all three vendor hashes and uses the actual Bukkit configuration API on synthetic YAML documents without booting a server.
+
+## License and attribution
+
+The native adapter source is provided under GPL-3.0-only; the complete license text is included in each loader directory. This is an independent Infinite Gaming Servers native implementation for compatibility with **ExcellentCrates** by **NightExpress** ([upstream](https://github.com/nulli0n/ExcellentCrates-spigot)). ExcellentCrates and NightCore are not bundled. Minecraft, Mojang mappings, Forge, NeoForge, Java runtimes and vendor binaries remain under their respective licenses and are not redistributed here. The build references the unmodified SnakeYAML Engine 2.10 library (Apache-2.0); this checkpoint includes no library binaries.

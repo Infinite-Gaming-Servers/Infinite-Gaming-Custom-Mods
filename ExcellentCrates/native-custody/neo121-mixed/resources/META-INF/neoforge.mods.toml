@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4.0.44,4.0.45)"
+license="GPL-3.0-only"
+[[mods]]
+modId="igs_crates_neo_witness_qa"
+version="0.0.0-qualification"
+displayName="ExcellentCrates NeoForge Free Witness Qualification"
+[[dependencies.igs_crates_neo_witness_qa]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.250,21.1.251)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.igs_crates_neo_witness_qa]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="SERVER"

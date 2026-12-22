@@ -1,0 +1,6 @@
+73cd25d7416f91d4fd20f5f8ddfc52cff5ed50430e27892c01e33206fec7f07f  src/dev/igs/recovery/ItemCostProof.java
+04b928fa2408bc60883ff518f1711b163b1a1bf3119afe4903a64d33997749c3  src/dev/igs/recovery/Maria.java
+b35fc208725dd8ef6b39a2dc07a20b406967ddab2ccb1f4627013fb19714a395  sql/baseline-install-keys.sql
+2a281a024ed365041ba6926d28a95fc729faf5546dfc8f8d514991d4e2df5d19  sql/baseline-virtual-open-lab.sql
+2b8a7a0b0fc67855f90ead1d227c74c1e3d0527f45b0c4f14a08635dc82e8c0d  sql/item-custody.sql
+78229412a00333db60f4d5e33c9ef145dfd7842de4a118194224f668e19035c7  sql/slot-proof.sql

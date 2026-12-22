@@ -1,0 +1,1 @@
+PASS L reproducible exact NeoForge production-candidate class and resource bytes (two clean compiles), without packaged tests

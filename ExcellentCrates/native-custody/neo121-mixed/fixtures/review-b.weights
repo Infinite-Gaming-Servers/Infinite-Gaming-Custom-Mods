@@ -1,0 +1,5 @@
+v2|PERMANENT|3|-90
+rarity|ordinary|4
+rarity|rare|6
+reward|ordinary|gold|PLAIN_ITEM|minecraft:gold_ingot|2|7|-|-|DAILY|America/New_York
+reward|rare|emerald|PLAIN_ITEM|minecraft:emerald|4|5|member|-|NONE|-

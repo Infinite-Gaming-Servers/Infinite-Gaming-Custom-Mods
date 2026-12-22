@@ -1,0 +1,1 @@
+{"jars":[{"identifier":{"group":"org.snakeyaml","artifact":"snakeyaml-engine"},"version":{"range":"[2.10]","artifactVersion":"2.10"},"path":"META-INF/jarjar/snakeyaml-engine-2.10.jar","isObfuscated":false}]}

@@ -1,0 +1,116 @@
+PASS N exact patched NeoForge ItemStack and Java21/DataVersion 3955 used, with no detached world or EULA
+PASS N native official registry resolves exact safe item metadata and independent item instances
+PASS N same shared rarity model and configured cost/limits visible; no unused rarity chance
+PASS N same approved native milestone thresholds, explicit repeat flag and no fallback for other crates
+PASS N unsupported physical key and actual item/currency costs never become zero-cost authoring
+PASS N unsupported animations and material crate positions are not advertised as available features
+PASS N unsupported post-open shell-like commands, reward command types and source permission plugins are refused
+PASS N dangling rarity, zero weight and foreign source version fail closed before display
+PASS N CP01 explicit custom item selects exact emerald item and count
+PASS N CP02 actual reward remains separately identified as two gold despite three-emerald icon
+PASS N CP03 native reward slot uses display item, preserves preview odds
+PASS N CP04 native milestone threshold uses upstream custom icon without promising it as a reward
+PASS N CP05 milestone actual content retained independently of UI icon
+PASS N CP06 unrelated native reward, milestone, price and odds unchanged
+PASS N CP07 explicit false chooses first content even if valid distinct icon configured
+PASS N CP08 missing switch defaults to false as in upstream loadAdditional
+PASS N CP09 missing enabled icon refuses instead of presenting invented item
+PASS N CP10 wrong data version on explicit icon refuses
+PASS N CP11 disabled but unrepresentable icon provider not silently discarded
+PASS N CP12 custom display cannot hide malformed real contents
+PASS N CP13 quoted nonboolean switch cannot silently select a different icon
+PASS N CP14 native display stacks are independent from milestone and underlying catalogue
+PASS N CP15 divergent native UI copy does not alter second view, personal inventory, or real reward plan
+PASS N BP01 sequential bundle keeps distinct ordered identifiers and amounts
+PASS N BP02 ordinary bundle preview remains first content and retains one reward weight
+PASS N BP03 actual reward slot preserves bundled contents as ordered literal lore
+PASS N BP04 actual milestone slot preserves same ordered bundle without treating contents as multiple milestones
+PASS N BP05 custom icon overrides first stack only for display; bundle unchanged
+PASS N BP06 reordered input uses upstream observed encounter order instead of sorting by numeric key
+PASS N BP07 corrupt later stack cannot be masked by valid custom icon
+PASS N BP08 sparse noncanonical position keys refused rather than guessed
+PASS N BP09 repeated descriptor retained as a distinct content row without coalescing
+PASS N BP10 twenty-seven bounded stacks all retained
+PASS N BP11 twenty-eighth stack refuses complete source instead of partial listing
+PASS N BP12 retained bundle is immutable and no menu grants items to inventory
+PASS N GD01 reward 46 remains a single weighted row with separately configured crystal icon
+PASS N GD02 reward path retains the page containing its source row
+PASS N GD03 non-numeric encounter order survives into native slots, including a numbered registry id
+PASS N GD04 all 27 slots contain independent configured counts with no padding contents
+PASS N GD05 detail lore names the position and configured amount, not the icon
+PASS N GD06 back returns to the exact second reward page
+PASS N GD07 same bundle under a milestone returns to that milestone, not the reward list
+PASS N GD08 prices, next, alternate view, detail items and bottom slots cannot navigate from detail
+PASS N GD09 priced row still shows its own configured price and cannot launch a reward detail
+PASS N GD10 all real click types with invalid owner and direct quick move leave native inventory and cursor untouched
+PASS N GD11 altering a detached display stack does not mutate source or another native screen
+PASS N GD12 28th item refused without truncation
+PASS N GD13 target-native 16-stack limit is enforced on actual contents
+PASS N GD14 unknown registry entry never displays air
+PASS N GD15 explicit custom single stack, even identical to prize, has detail and is not payable
+PASS N GD16 disabled differing custom icon shows actual first item only and does not widen quote eligibility
+PASS N GD17 original plain single reward remains a one-key offer, not a contents screen
+PASS N GD18 bundle and nonstandard display-only single item cannot be projected as single-stack payments
+PASS N PO01 two independent alternatives retain distinct IDs instead of merging prices
+PASS N PO02 conjunctive entries retain separate quantities and linked key IDs
+PASS N PO03 native option slots show configured names and icon or neutral paper
+PASS N PO04 native detail distinguishes AND within option from OR across slots
+PASS N PO05 existing reward preview shows price navigation and never calls multiple options free
+PASS N PO06 fully validated disabled alternative absent from visible prices
+PASS N PO07 all disabled options cannot be mislabelled as free
+PASS N PO08 unresolvable key anywhere in alternative refuses entire preview
+PASS N PO09 duplicate key in one option is refused, not counted twice or merged
+PASS N PO10 currency alternative is never dropped or presented as a virtual key
+PASS N PO11 invalid unused icon refuses closed rather than representing partial pricing
+PASS N PO12 oversize alternative list fails as a whole without truncation
+PASS N PO13 real empty option set has no price menu and retains clear free label
+PASS N PO14 detached cost view cannot take price icon or alter player inventory
+PASS N PO15 empty entry list cannot turn a named option into an apparently free price
+PASS N PO16 milestone action shown inside prices targets milestones, not rewards
+PASS N PO17 price button opens prices from milestones and returns to rewards from price view
+PASS N PO18 reward slots are not navigational and absent cost button cannot expose prices
+PASS N OC01 first boundary uses the same binary probability and native six-place label as Fabric
+PASS N OC02 opposite binary rounding direction stays aligned with the published Fabric label
+PASS N OC03 equal tier weights are not tripled by row count
+PASS N OC04 distinct equal-weight siblings keep separate identical quarter shares
+PASS N OC05 changing YAML row and tier order preserves keyed bits but keeps the presented row order
+PASS N OC06 unused high-weight rarity contributes no display denominator
+PASS N OC07 one minimally weighted reward in one used rarity displays 100 percent
+PASS N OC08 scaling rarity and within-tier weights independently leaves the view unchanged
+PASS N OC09 two-stage unequal conditional odds survive real catalogue parsing
+PASS N OC10 forty small siblings cannot change accumulated weights by preceding or following a large sibling
+PASS N OC11 a lower-than-display-precision nonzero share is not removed or rounded in the catalogue
+PASS N OC12 non-contiguous rarity rows retain native slot order and a single rarity share
+PASS N detached real ChestMenu and native item components build own read-only configured odds and milestone icons without fabricating a player
+PASS N absent player can neither make native menu valid nor click, take, or move a reward into personal slots
+PASS N read-only command kernel mounts on vacant root and has only preview, milestones, list and status
+PASS N ordinary permitted callback receives published preview and milestones only, not unknown crate or inactive milestone
+PASS N raw milestone completion excludes crates with no published milestones
+PASS N ordinary level zero source sees no staff command or data; staff aggregate reveals no private crate identifiers
+PASS N fresh permission loss invalidates captured level-2 source at execute and hinted status, without leaking viewer scoped counts
+PASS N revoked current viewer loses existing parse/callback and raw tab completion
+PASS N empty replacement snapshot is used immediately without stale preview or milestone disclose
+PASS N duplicate registration, open, grant or claim commands are refused in the exact command kernel
+PASS N foreign redirect and foreign argument node entirely untouched, no workaround namespace
+PASS N foreign argument node cannot be merged or replaced
+PASS N real file read takes only validated copied authoring source and leaves exact bytes unchanged
+PASS N symlinked authoring config cannot reach unrelated source files
+PASS G actual official NeoForge stock launcher declares exact NeoForge 21.1.250, FML 4.0.44, 1.21.1 and NeoForm
+PASS G actual VersionInfo type and exact canonical target independently qualify Java21-only structural metadata
+PASS G missing version data and older Java fail independently of declared metadata
+PASS G official Maven singleton rejects neighboring Forge releases even before canonical guard
+PASS G noncanonical alias accepted by general Maven resolver never qualifies exact runtime guard
+PASS G version pin cannot transfer to guessed Minecraft, another FML or next NeoForm revision
+PASS G real worldless NeoForge process has no current dedicated actor or canonical stock owner
+PASS G missing config holds by default while explicitly requesting all three modes preserves immutable copied settings
+PASS G even complete structural shape and all explicit modes hold every missing source/external writer and native dependency
+PASS G connection-required stock NeoForge save and non-durable save event are explicit independent blockers
+PASS G canonical metadata check recognizes only same-world stock playerdata directory without reading stock player bytes
+PASS G wrong stock folder/symlink cannot be mistaken for verified canonical protection
+PASS G closed diagnostic vocabulary never discloses temporary config path or invented credentials; route remains hard disabled
+PASS E actual NeoForge event refuses integrated command selection
+PASS E actual NeoForge all-environments command selection is not treated as verified dedicated owner
+PASS E actual dedicated command registration binds a single read-only root with four expected children
+PASS E actual installed callback predicate fails closed without a stock player, even when the detached console has level 4
+PASS E duplicate actual NeoForge event cannot add new owners, children, command aliases or grant hooks
+PASS E earlier actual NeoForge event owner remains exactly in control despite module listener registered first

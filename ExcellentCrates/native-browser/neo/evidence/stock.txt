@@ -1,0 +1,4 @@
+Historical pre-EULA check, module SHA-256 1fcb56330c7254fbd35dd78ada3f9961a0288e977572a2adff4ad3bce21bab6e. Not rerun for the current contents-grid package.
+PASS S01 official exact NeoForge discovered one genuine read-only mod and pinned unchanged nested YAML Engine
+PASS S02 eula=false remained untouched and official stock launcher halted before constructor or world/gameplay
+PASS S03 actual official loader withheld old split preview alongside new single owner, eula=false and no world
