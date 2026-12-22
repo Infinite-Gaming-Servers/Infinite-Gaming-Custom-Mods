@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package igs.skillwork;
+
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.*;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+
+/** Observes one unmodified, successful survival harvest; never causes a break, extra drop or replacement tool. */
+public final class TimberHarvest {
+    private TimberHarvest() {}
+    private static final Set<Item> AXES=Set.of(Items.WOODEN_AXE,Items.STONE_AXE,Items.IRON_AXE,Items.GOLDEN_AXE,Items.DIAMOND_AXE,Items.NETHERITE_AXE);
+    private static final ThreadLocal<Frame> ACTIVE=new ThreadLocal<>();
+    private static volatile boolean listening="1".equals(System.getenv("SKILLWORK_GATHERING_PREVIEW"));
+    static void start(){listening=true;}
+    static void stop(){listening=false;}
+    public static boolean listening(){return listening;}
+    public static boolean tracks(BlockState s){return s.is(Blocks.OAK_LOG)||s.is(Blocks.BIRCH_LOG);}
+    static void load(net.neoforged.neoforge.event.level.ChunkEvent.Load e) {
+        if(listening && e.isNewChunk() && e.getChunk() instanceof LevelChunk c && e.getLevel() instanceof ServerLevel w
+                && w.getChunkSource().getGenerator().getClass()==NoiseBasedChunkGenerator.class)
+            ((TimberChunk)c).skillwork$markNewNoise();
+    }
+    static void unload(net.neoforged.neoforge.event.level.ChunkEvent.Unload e) {
+        if(e.getChunk() instanceof LevelChunk c)((TimberChunk)c).skillwork$close();
+    }
+    private static final class Frame {
+        final ServerLevel w; final ServerPlayer p; final LevelChunk c; final BlockPos x; final BlockState state;
+        final ItemStack axe; final Object connection; final int wear, slot;
+        int writes, additions; boolean drop,air,bad; ItemEntity offered,accepted;
+        Frame(ServerLevel w,ServerPlayer p,LevelChunk c,BlockPos x,BlockState s,ItemStack a){
+            this.w=w;this.p=p;this.c=c;this.x=x.immutable();state=s;axe=a;
+            connection=p.connection;wear=a.getDamageValue();slot=p.getInventory().selected;
+        }
+    }
+    private static boolean plain(ItemStack a) {
+        if(a.isEmpty()||a.getCount()!=1||!AXES.contains(a.getItem()))return false;
+        var base=new ItemStack(a.getItem());
+        int damage=a.getDamageValue();
+        if(damage<0||damage>=base.getMaxDamage()-1)return false;
+        base.setDamageValue(damage);
+        return ItemStack.isSameItemSameComponents(base,a);
+    }
+    private static boolean player(ServerLevel w,ServerPlayer p) {
+        return p.getClass()==ServerPlayer.class && p.isAlive() && p.serverLevel()==w && w.getServer().isSameThread()
+                && p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL && p.connection!=null
+                && w.getServer().getPlayerList().getPlayer(p.getUUID())==p;
+    }
+    private static Frame capture(ServerLevel w,ServerPlayer p,BlockPos x){
+        if(!player(w,p)||!SkillworkNeo.loaded().readyFor(w.getServer())||!w.mayInteract(p,x)||!p.canInteractWithBlock(x,1))return null;
+        var c=w.getChunkSource().getChunkNow(x.getX()>>4,x.getZ()>>4);
+        if(c==null||!((TimberChunk)c).skillwork$clean(x.asLong()))return null;
+        var s=c.getBlockState(x);var a=p.getMainHandItem();
+        if(!tracks(s)||!s.is(BlockTags.MINEABLE_WITH_AXE)||!plain(a))return null;
+        return new Frame(w,p,c,x,s,a);
+    }
+    public static boolean observe(ServerLevel w,ServerPlayer p,BlockPos x,BooleanSupplier vanilla) {
+        if(!listening||SkillworkNeo.loaded()==null)return vanilla.getAsBoolean();
+        var previous=ACTIVE.get();
+        if(previous!=null)previous.bad=true;
+        var f=previous==null?capture(w,p,x):null; ACTIVE.set(f);
+        try {
+            boolean ok=vanilla.getAsBoolean();
+            if(ok&&f!=null&&!f.bad&&f.writes==1&&f.air&&f.additions==1&&f.accepted!=null
+               &&indexed(w,f.accepted)
+               &&f.offered==f.accepted&&exactDrop(f,f.accepted)&&player(w,p)&&f.connection==p.connection&&p.getInventory().selected==f.slot
+               &&p.getMainHandItem()==f.axe&&matchesWear(f)
+               &&w.getChunkSource().getChunkNow(x.getX()>>4,x.getZ()>>4)==f.c
+               &&((TimberChunk)f.c).skillwork$clean(x.asLong())&&w.getBlockState(x).isAir())
+                SkillworkNeo.loaded().timber(w,p,x,f.state);
+            return ok;
+        }finally{if(previous==null)ACTIVE.remove();else ACTIVE.set(previous);}
+    }
+    private static boolean matchesWear(Frame f){
+        var expected=new ItemStack(f.axe.getItem());expected.setDamageValue(f.wear+1);
+        return f.axe.getCount()==1&&ItemStack.isSameItemSameComponents(expected,f.axe);
+    }
+    public static void offered(ServerLevel w,BlockPos pos,BlockState state,BlockEntity be,java.util.List<ItemEntity> drops,Entity breaker,ItemStack tool){
+        var f=ACTIVE.get();if(f==null||!f.drop)return;
+        if(f.offered!=null||f.w!=w||f.p!=breaker||f.state!=state||!f.x.equals(pos)||be!=null
+          ||tool.getItem()!=f.axe.getItem()||!plain(tool)||tool.getDamageValue()!=f.wear||drops.size()!=1
+          ||!exactDrop(f,drops.getFirst())){f.bad=true;return;}
+        f.offered=drops.getFirst();
+    }
+    public static void write(LevelChunk c,BlockPos x,BlockState next) {
+        var f=ACTIVE.get(); if(f!=null&&f.c==c&&f.x.equals(x)){
+            if(f.writes<2)f.writes++;
+            f.air=next.isAir();
+        }
+    }
+    public static void playerDrop(Block b,Level w,Player p,BlockPos x,BlockState s,BlockEntity entity,ItemStack tool,Runnable vanilla){
+        var f=ACTIVE.get();
+        if(f==null){vanilla.run();return;}
+        if(f.drop||w!=f.w||p!=f.p||!x.equals(f.x)||s!=f.state||b!=s.getBlock()||entity!=null
+                ||!plain(tool)||tool.getItem()!=f.axe.getItem()||tool.getDamageValue()!=f.wear){
+            f.bad=true;vanilla.run();return;
+        }
+        f.drop=true;
+        try{vanilla.run();}finally{f.drop=false;}
+    }
+    private static boolean indexed(ServerLevel w,ItemEntity i) {
+        if(i.getClass()!=ItemEntity.class||i.level()!=w||i.isRemoved()||!i.isAddedToLevel())return false;
+        var visible=w.getEntity(i.getUUID()); if(visible!=null)return visible==i;
+        // Freshly generated sections can already accept entities before they become visible to tracking.
+        var manager=((igs.skillwork.mixin.TimberEntityAccess)w).skillwork$manager();
+        if(!manager.isLoaded(i.getUUID()))return false;
+        var section=((igs.skillwork.mixin.TimberSectionAccess)manager).skillwork$sections()
+                        .getSection(net.minecraft.core.SectionPos.asLong(i.blockPosition()));
+        return section!=null&&section.getEntities().limit(512).anyMatch(e->e==i);
+    }
+    private static boolean exactDrop(Frame f,ItemEntity e){
+        var stack=e.getItem();
+        return f.x.equals(e.blockPosition())&&stack.getCount()==1&&ItemStack.isSameItemSameComponents(stack,new ItemStack(f.state.getBlock()));
+    }
+    public static void added(ServerLevel w,Entity entity,boolean accepted){
+        var f=ACTIVE.get(); if(f==null||!f.drop||f.w!=w)return;
+        if(f.additions<2)f.additions++;
+        if(!accepted||f.offered!=entity||!(entity instanceof ItemEntity i)||!exactDrop(f,i)||!indexed(w,i)){f.bad=true;return;}
+        f.accepted=i;
+    }
+}

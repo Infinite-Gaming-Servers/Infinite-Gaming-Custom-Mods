@@ -1,0 +1,23 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.147'
+}
+group = 'igs.skillwork'
+version = '0.1.0-dev'
+base.archivesName = 'skillwork-neoforge-1.21.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories { mavenCentral() }
+neoForge {
+    version = '21.1.250'
+    mods { skillwork { sourceSet sourceSets.main } }
+}
+dependencies {
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
+    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client:3.5.11'
+    additionalRuntimeClasspath 'org.mariadb.jdbc:mariadb-java-client:3.5.11'
+    jarJar(implementation('org.mariadb.jdbc:mariadb-java-client:3.5.11')) {
+        version { strictly '[3.5.11]'; prefer '3.5.11' }
+    }
+}
+tasks.named('jar') { from('LICENSE', 'THIRD_PARTY_NOTICES.md'); from('licenses') { into 'licenses' }; preserveFileTimestamps = false; reproducibleFileOrder = true }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
