@@ -30,3 +30,7 @@ The same server module contains the held-offer selector and MariaDB journal. Its
 A held one-virtual-key decision records the intended inventory slot and the exact pre-opening save alongside its price and reward. The read-only stock check uses the native item codec to calculate how that one empty slot would change. It returns a description, never an item or a write permit. If the source is stale, the slot is occupied, other inventory differs, or the item carries unexpected metadata, the check refuses the projection.
 
 This never treats a virtual key as three iron or as a serialized physical key. Seeing the correct four-diamond result in a projection **does not** mean a player has been charged or awarded anything.
+
+### Item-currency planning
+
+ExcellentCrates can charge a named NightCore currency backed by an item stack. The isolated Fabric planner now resolves the crate’s explicit currency ID against a **separate copy of NightCore’s `currencies.yml`**. It does not treat keys, an icon that looks like iron, or a Vault balance as the material price. For one reviewed, namespaced plain-item currency, one sufficiently funded source slot and one empty destination, the planner stores the selected reward and the predicted inventory change. It never spends the item or issues the prize. This is not an in-game opening command. See the [verified boundaries and test entry point](qa/opening-custody/SOURCE-INDEX.md#item-backed-nightcore-currency).

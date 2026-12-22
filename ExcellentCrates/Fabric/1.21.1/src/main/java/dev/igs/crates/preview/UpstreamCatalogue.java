@@ -31,6 +31,7 @@ final class UpstreamCatalogue {
     }
     record Key(String id,String name){}
     record Gate(Key key,int amount){}
+    record ItemFee(String currency,Picture unit,int amount){}
     record Reward(String id,String tier,double weight,Picture stack){}
     record Odds(Reward reward,double chance){}
     record Milestone(int threshold,Picture contents){}
@@ -41,7 +42,7 @@ final class UpstreamCatalogue {
         int finalThreshold(){return visible()?endpoints.getLast().threshold():0;}
     }
     record Crate(String id,String name,Optional<Gate> gate,int cooldownSeconds,int openingLimit,List<Odds> odds,
-                 ConfiguredMilestones milestones, Map<String,Double> rarityWeights){
+                 ConfiguredMilestones milestones, Map<String,Double> rarityWeights, Optional<ItemFee> itemFee){
         Crate{odds=List.copyOf(odds);Objects.requireNonNull(milestones);rarityWeights=Map.copyOf(rarityWeights);}
     }
     private final SortedMap<String,Crate> crates;
@@ -58,6 +59,27 @@ final class UpstreamCatalogue {
         if(!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS)||!dir.toRealPath().equals(dir))throw new IOException("No isolated ExcellentCrates copy");
         Map<String,String> keys=files(dir.resolve("keys")),crates=files(dir.resolve("crates"));
         return parse(readText(dir.resolve("config.yml")),keys,crates,r);
+    }
+    /** Explicit two-source route. Missing currency definitions never become virtual keys or free prices. */
+    static Crate readItemCurrency(Path path,String crateId,class_7225.class_7874 r)throws IOException{
+        Path dir=path.toAbsolutePath().normalize();
+        if(!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS)||!dir.toRealPath().equals(dir))throw new IOException("No isolated copy");
+        var id=id(crateId);Consumer<Picture> verify=x->x.nativeStack(r);
+        var raw=fields(doc(readText(dir.resolve("currencies.yml"))),"Items","Currencies");
+        var items=body(raw.get("Items"));var registry=new HashMap<String,Picture>();
+        var external=body(raw.getOrDefault("Currencies",Map.of()));
+        for(var e:items.entrySet()){
+            var name=id(e.getKey());require(!external.keySet().stream().anyMatch(x->x.equalsIgnoreCase(name)),"CURRENCY_COLLISION");
+            var v=body(e.getValue(),"Tag","Settings");
+            // Settings affect presentation only. Reject unknown presentation fields.
+            if(v.containsKey("Settings"))body(v.get("Settings"),"Name","Format","Icon");
+            var item=picture(Map.of("Provider","vanilla","Data",v.get("Tag")),verify);
+            require(item.count()==1,"CURRENCY_UNIT");registry.put(name,item);
+        }
+        var copies=files(dir.resolve("crates"));require(copies.containsKey(id),"UNKNOWN_CRATE");
+        var single=parse(readText(dir.resolve("config.yml")),Map.of(),Map.of(id,copies.get(id)),verify,registry).crate(id).orElseThrow();
+        require(single.itemFee().isPresent(),"NO_ITEM_CURRENCY");
+        return single;
     }
     private static String readText(Path p)throws IOException {
         if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||!p.toRealPath().equals(p))throw new IOException("Unsupported ExcellentCrates copy path");
@@ -89,6 +111,9 @@ final class UpstreamCatalogue {
             .filter(key->key.amount()==1).orElseThrow(()->deny("EXACT_ONE_VIRTUAL_KEY")).id();
     }
     static UpstreamCatalogue parse(String configuration,Map<String,String> sourceKeys,Map<String,String> sourceCrates,Consumer<Picture> verify){
+        return parse(configuration,sourceKeys,sourceCrates,verify,null);
+    }
+    private static UpstreamCatalogue parse(String configuration,Map<String,String> sourceKeys,Map<String,String> sourceCrates,Consumer<Picture> verify,Map<String,Picture> currencies){
         require(sourceKeys.size()<=64&&sourceCrates.size()<=64,"CATALOGUE_BOUNDS");
         var settings=fields(doc(configuration),"Rewards","Milestones");
         // Authoring copies must opt into threshold visibility explicitly; no guessed plugin default.
@@ -112,10 +137,10 @@ final class UpstreamCatalogue {
             keys.put(id(k),new Key(k,literal(m.get("Name"))));
         });
         var catalogue=new TreeMap<String,Crate>();
-        sourceCrates.forEach((k,y)->catalogue.put(id(k),crate(k,doc(y),tier,keys,verify,milestoneSetting)));
+        sourceCrates.forEach((k,y)->catalogue.put(id(k),crate(k,doc(y),tier,keys,verify,milestoneSetting,currencies)));
         return new UpstreamCatalogue(catalogue);
     }
-    private static Crate crate(String id,Map<String,Object> y,Map<String,Double> tier,Map<String,Key> all,Consumer<Picture> verify,Optional<Boolean> milestoneSetting){
+    private static Crate crate(String id,Map<String,Object> y,Map<String,Double> tier,Map<String,Key> all,Consumer<Picture> verify,Optional<Boolean> milestoneSetting,Map<String,Picture> currencies){
         var m=fields(y,"Name","Description","ItemProvider","ItemStackable","Permission_Required","Preview","Animation",
             "OpeningCooldown","OpeningLimits","CostOptions","Block","Post-Open","Rewards","Milestones");
         if(m.containsKey("Description")) list(m.get("Description"),8).forEach(UpstreamCatalogue::literal);
@@ -140,7 +165,9 @@ final class UpstreamCatalogue {
             if(bool(c.get("Enabled"))){require(value>0,"COOLDOWN");cooldown=value;}
         }
         if(m.containsKey("OpeningLimits"))cap=num(body(m.get("OpeningLimits"),"Amount").get("Amount"),0,1_000_000,"OPEN_LIMIT");
-        Optional<Gate> gate=cost(m.getOrDefault("CostOptions",Map.of()),all,verify);
+        Object costData=m.getOrDefault("CostOptions",Map.of());
+        Optional<Gate> gate=currencies==null?cost(costData,all,verify):Optional.empty();
+        Optional<ItemFee> itemFee=currencies==null?Optional.empty():Optional.of(currencyFee(costData,currencies,verify));
         var rows=body(body(m.get("Rewards"),"List").get("List"));
         require(!rows.isEmpty()&&rows.size()<=216,"REWARD_BOUNDS");
         var rs=new ArrayList<Reward>();
@@ -151,7 +178,7 @@ final class UpstreamCatalogue {
         var odds=new ArrayList<Odds>();
         for(int i=0;i<rs.size();i++)odds.add(new Odds(rs.get(i),base.get(i)));
         return new Crate(id,literal(m.get("Name")),gate,cooldown,cap,odds,
-            configured(m.getOrDefault("Milestones",Map.of()),milestoneSetting,rs),tier);
+            configured(m.getOrDefault("Milestones",Map.of()),milestoneSetting,rs),tier,itemFee);
     }
     private static ConfiguredMilestones configured(Object value,Optional<Boolean> setting,List<Reward> all){
         // Pinned upstream does not read per-crate milestones when its global setting is explicitly false.
@@ -184,6 +211,21 @@ final class UpstreamCatalogue {
         });
     }
     private static Optional<PricedKey> costKey(Object o,Consumer<Picture> verify){
+        var row=costRow(o,verify);
+        if(row.isEmpty())return Optional.empty();
+        var tokens=body(row.get(),"Type","Key","Amount");
+        require("key".equals(tokens.get("Type")),"CURRENCY_OR_ITEM_COST");
+        return Optional.of(new PricedKey(id(tokens.get("Key")),num(tokens.get("Amount"),1,64,"KEY_AMOUNT")));
+    }
+    private static ItemFee currencyFee(Object o,Map<String,Picture> currencies,Consumer<Picture> verify){
+        var row=costRow(o,verify).orElseThrow(()->deny("NO_ITEM_CURRENCY"));
+        var x=body(row,"Type","Currency","Amount");require("currency".equals(x.get("Type")),"NOT_CURRENCY");
+        var currency=id(x.get("Currency"));require(currency.startsWith("igs_"),"ITEM_CURRENCY_NAMESPACE");var unit=currencies.get(currency);require(unit!=null,"UNKNOWN_ITEM_CURRENCY");
+        require(x.get("Amount") instanceof Number,"CURRENCY_AMOUNT");double n=((Number)x.get("Amount")).doubleValue();
+        require(n>=1&&n<=64&&n==Math.rint(n),"CURRENCY_AMOUNT");
+        return new ItemFee(currency,unit,(int)n);
+    }
+    private static Optional<Object> costRow(Object o,Consumer<Picture> verify){
         var opts=body(o);
         if(opts.isEmpty())return Optional.empty();
         require(opts.size()==1,"ALTERNATE_COST");
@@ -195,9 +237,7 @@ final class UpstreamCatalogue {
         var entries=body(v.get("Entries"));
         require(entries.size()==1,"COMPOUND_COST");
         var row=entries.entrySet().iterator().next();
-        var tokens=body(row.getValue(),"Type","Key","Amount");
-        require("key".equals(tokens.get("Type")),"CURRENCY_OR_ITEM_COST");
-        return Optional.of(new PricedKey(id(tokens.get("Key")),num(tokens.get("Amount"),1,64,"KEY_AMOUNT")));
+        return Optional.of(row.getValue());
     }
     private static Reward reward(String key,Object value,Map<String,Double> tiers,Consumer<Picture> verify){
         var tokens=body(value,"Type","Rarity","Weight","Broadcast","ItemsData","PreviewData","Custom_Preview","Placeholder_Apply",

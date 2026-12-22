@@ -14,13 +14,16 @@ import net.minecraft.class_7225;
  * planner. An offer is never permission to consume a key, mutate a save or deliver.
  */
 public final class ConfiguredOffer {
+    public record ItemPrice(String currency,String material,int amount){}
     public record Option(String id,String rarity,double rarityWeight,double weight,String item,int quantity,double configuredChance){}
     public static final class QuoteBasis {
         private final Map<String,Option> index;
         private final Map<String,RewardBuckets<Option>> rewards;
         private final RewardBuckets<String> tiers;
+        private final ItemPrice price;
         private final String crate,key,digest; private final int cap,period; private final List<Option> options;
-        private QuoteBasis(String crate,String key,int cap,int period,List<Option> options,String digest){
+        private QuoteBasis(String crate,String key,int cap,int period,List<Option> options,String digest,ItemPrice price){
+            this.price=price;
             this.crate=crate;this.key=key;this.cap=cap;this.period=period;this.options=List.copyOf(options);this.digest=digest;
             var lookup=new HashMap<String,Option>();var groups=new TreeMap<String,List<Option>>();var weights=new HashMap<String,Double>();
             for(var o:options){lookup.put(o.id(),o);weights.put(o.rarity(),o.rarityWeight());groups.computeIfAbsent(o.rarity(),k->new ArrayList<>()).add(o);}
@@ -28,6 +31,7 @@ public final class ConfiguredOffer {
             var tables=new HashMap<String,RewardBuckets<Option>>();groups.forEach((k,v)->tables.put(k,new RewardBuckets<>(v,Option::id,Option::weight)));
             rewards=Map.copyOf(tables);
         }
+        public Optional<ItemPrice> itemPrice(){return Optional.ofNullable(price);}
         public String crate(){return crate;} public String key(){return key;} public int cap(){return cap;}
         /** Looking at a slot cannot roll or persist an outcome. */
         public Optional<Option> describe(String id){return Optional.ofNullable(index.get(id));}
@@ -50,8 +54,14 @@ public final class ConfiguredOffer {
         return cat.crate(crateId).flatMap(ConfiguredOffer::from);
     }
     static Optional<QuoteBasis> from(UpstreamCatalogue.Crate c){
-        var gate=c.gate().orElse(null);
-        if(gate==null||gate.amount()!=1||c.cooldownSeconds()<1||c.cooldownSeconds()>2_592_000
+        if(c.itemFee().isPresent())return Optional.empty();return basis(c,false);
+    }
+    public static Optional<QuoteBasis> readItemCurrency(Path copy,String crateId,class_7225.class_7874 registry)throws IOException{
+        return basis(UpstreamCatalogue.readItemCurrency(copy,crateId,Objects.requireNonNull(registry)),true);
+    }
+    private static Optional<QuoteBasis> basis(UpstreamCatalogue.Crate c,boolean item){
+        var fee=c.itemFee().orElse(null);var gate=c.gate().orElse(null);
+        if((item?fee==null||gate!=null:gate==null||gate.amount()!=1)||c.cooldownSeconds()<1||c.cooldownSeconds()>2_592_000
                 ||c.openingLimit()<1||c.openingLimit()>99_999||c.milestones().visible()||c.odds().size()>128) return Optional.empty();
         var options=new ArrayList<Option>();
         for(var row:c.odds()){
@@ -66,8 +76,10 @@ public final class ConfiguredOffer {
         try {
             var b=new ByteArrayOutputStream();
             try(var d=new DataOutputStream(b)){
-                d.writeUTF("igs:excellentcrates:one-virtual-key:fixed-offer:v1");
-                d.writeUTF(c.id());d.writeUTF(gate.key().id());d.writeInt(c.openingLimit());d.writeInt(c.cooldownSeconds());
+                d.writeUTF(item?"igs:excellentcrates:nightcore-item-currency:fixed-offer:v1":"igs:excellentcrates:one-virtual-key:fixed-offer:v1");
+                d.writeUTF(c.id());
+                if(item){d.writeUTF(fee.currency());d.writeUTF(fee.unit().item());d.writeInt(fee.amount());}else d.writeUTF(gate.key().id());
+                d.writeInt(c.openingLimit());d.writeInt(c.cooldownSeconds());
                 d.writeInt(options.size());
                 for(var o:options){
                     d.writeUTF(o.id());d.writeUTF(o.rarity());d.writeDouble(o.rarityWeight());d.writeDouble(o.weight());
@@ -75,7 +87,7 @@ public final class ConfiguredOffer {
                 }
             }
             String digest=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b.toByteArray()));
-            return Optional.of(new QuoteBasis(c.id(),gate.key().id(),c.openingLimit(),c.cooldownSeconds(),options,digest));
+            return Optional.of(new QuoteBasis(c.id(),item?"":gate.key().id(),c.openingLimit(),c.cooldownSeconds(),options,digest,item?new ItemPrice(fee.currency(),fee.unit().item(),fee.amount()):null));
         } catch(IOException|NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
     }
 }

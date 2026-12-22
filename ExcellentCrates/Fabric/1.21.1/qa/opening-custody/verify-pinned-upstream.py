@@ -64,3 +64,31 @@ yes("pinned negative opening duration creates permanent -1 sentinel, not a past-
 yes("pinned opening state recognizes negative as permanent and only expires positive deadlines",
     lambda:(ordered(extract(ud," isCooldownPermanent("),"Field cooldownTimestamp:","ifge"),
             ordered(extract(ud," queryStreak("),"Field cooldownTimestamp:","ifle","TimeUtil.isPassed:")))
+
+# The item-price path is currency + an explicitly copied NightCore item definition, not a new crate cost type.
+eco_type=dump(base+"crate.cost.type.impl.EcoCostType",excellent)
+eco_entry=dump(base+"crate.cost.entry.impl.EcoCostEntry",excellent)
+curr="su.nightexpress.nightcore.integration.currency."
+manager_currency=dump(curr+"CurrencyManager",night)
+item_currency=dump(curr+"impl.ItemStackCurrency",night)
+yes("pinned crate currency loader reads currency identifier then double amount and constructs an economy cost",
+    lambda:ordered(extract(eco_type," load("),"String vault","ConfigValue.read:","class java/lang/String","dconst_0","Double.doubleValue:","class su/nightexpress/excellentcrates/crate/cost/entry/impl/EcoCostEntry"))
+yes("pinned fee checks resolved currency balance and withdraws through the same bridge",
+    lambda:(ordered(extract(eco_entry," hasEnough("),"Field currencyId","Field amount","EconomyBridge.hasEnough:"),
+            ordered(extract(eco_entry," take("),"Field currencyId","Field amount","EconomyBridge.withdraw:")))
+yes("pinned currency manager reads the Items section via ItemStackCurrency not generic vault",
+    lambda:(ordered(extract(manager_currency," loadItemCurrencies("),"String Items","FileConfig.getSection:"),
+            ordered(extract(manager_currency," lambda$loadItemCurrencies$12("),"Field config","ItemStackCurrency.read:")))
+yes("pinned item currency obtains its actual stack from the item tag; online enumeration and take use that stack",
+    lambda:(ordered(extract(item_currency," read("),"ItemTag.read:","ItemTag.getItemStack:"),
+            ordered(extract(item_currency," getBalance(org.bukkit.entity.Player)"),"Field itemStack","Players.countItem:"),
+            ordered(extract(item_currency," take(org.bukkit.entity.Player"),"Field itemStack","d2i","Players.takeItem:")))
+def formats(artifact,clazz,*needles):
+    output=subprocess.check_output(["java","-m","jdk.jdeps/com.sun.tools.javap.Main","-v","-p","-classpath",str(artifact),clazz],text=True)
+    for needle in needles:
+        if needle not in output:raise AssertionError(needle)
+yes("pinned serialized keys are Currency/Amount and Items.<id>.Tag.Value/DataVersion, from currencies.yml",
+    lambda:(formats(excellent,base+"crate.cost.type.impl.EcoCostType",r"\u0001.Currency",r"\u0001.Amount"),
+            formats(night,curr+"CurrencyManager","currencies.yml",r"Items.\u0001"),
+            formats(night,curr+"impl.ItemStackCurrency",r"\u0001.Tag"),
+            formats(night,"su.nightexpress.nightcore.util.ItemTag",r"\u0001.Value",r"\u0001.DataVersion")))
