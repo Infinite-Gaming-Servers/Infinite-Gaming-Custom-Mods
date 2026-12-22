@@ -4,7 +4,7 @@ This is the recovery source for Trailhome's MariaDB-backed server mod. The patch
 
 | Patch | Source |
 | --- | --- |
-| 01-common | MariaDB database provider and DDL, home/warp creation, self-owned home renaming, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming, description editing and relocation, confirmed bulk deletion |
+| 01-common | MariaDB database provider and DDL, home/warp creation, self-owned home renaming and relocation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming, description editing and relocation, confirmed bulk deletion |
 | 02-forge119 | Forge 1.19.2 native commands, events, players, tasks and mod descriptor |
 | 03-forge120 | Forge 1.20.1 native commands, events, players, tasks and mod descriptor |
 | 04-neoforge121 | NeoForge 1.21.1 adapters, including custom-dimension spawn isolation |
@@ -17,6 +17,8 @@ Operator `/editwarp <name-or-uuid> rename <new-name>` keeps the same warp ID, di
 Operator `/editwarp <name-or-uuid> relocate` moves a locally hosted warp to the acting player's witnessed position, including dimension and facing. Console callers cannot supply a location. The warp keeps its ID, name and description. If a saved back location or another record still uses the old coordinates, those coordinates stay intact; an unreferenced old coordinate is reclaimed only when the entire update commits. A cancelled event or position changed while an event listener was running cannot complete the move.
 
 A player can rename their own local home with `/edithome <name-or-uuid> rename <new-name>`. A self-qualified name is also accepted. This direct rename works within the acting player's UUID and server: it does not resolve another person's home through a staff permission. It keeps the home's saved location, ID and visibility unchanged, and checks name conflicts only in that owner's home namespace. An unavailable database returns an error rather than a false confirmation.
+
+To move a home without deleting and recreating it, stand at the new spot and use `/edithome <name-or-uuid> relocate`. This changes only your own local home, preserving its ID, label, visibility, and previous travel history. The saved destination includes the dimension and direction you are facing. A cancelled or redirected edit does not move your home. If the coordinates change while the edit event is running, reopen the editor rather than overwriting the newer location.
 
 ## Reconstruct the source
 
