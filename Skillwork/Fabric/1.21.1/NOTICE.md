@@ -1,0 +1,5 @@
+# Source attribution
+
+Infinite Gaming Servers' Skillwork is an independent native noncombat port, not an official mcMMO release. The Java source carries GPL-3.0-only identifiers and the complete accompanying license. mcMMO is credited to the upstream mcMMO authors. Reference revision: [mcMMO 2b99a73](https://github.com/mcMMO-Dev/mcMMO/tree/2b99a73b9e6bb3ebfcd13b56cc3a52df624bc749); ordinary woodcutting uses the [upstream experience configuration](https://github.com/mcMMO-Dev/mcMMO/blob/2b99a73b9e6bb3ebfcd13b56cc3a52df624bc749/src/main/resources/experience.yml). Natural oak logs have a base value of 70; birch logs 90; cherry logs 105.
+
+Fabric Loader, Fabric API, MixinExtras, Minecraft game code, the Java toolchain, and the MariaDB database are not included in this source tree. Do not redistribute Mojang game files. The developer packaging script expects an externally supplied, unmodified [MariaDB Connector/J 3.5.11](https://github.com/mariadb-corporation/mariadb-connector-j/releases/tag/3.5.11) and preserves it as a separate nested archive; its LGPL-2.1 license is included under src/main/resources/licenses/.
