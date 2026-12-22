@@ -1,0 +1,93 @@
+--- a/common/src/main/java/net/william278/huskhomes/command/WarpListCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/WarpListCommand.java
+@@ -48,15 +48,24 @@
+     }
+ 
+     protected void showWarpList(@NotNull CommandUser executor, int pageNumber) {
+-        if (executor instanceof OnlineUser user && cachedLists.containsKey(user.getUuid())) {
++        final boolean direct = !plugin.getSettings().getCrossServer().isEnabled()
++                && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase;
++        if (!direct && executor instanceof OnlineUser user && cachedLists.containsKey(user.getUuid())) {
+             executor.sendMessage(cachedLists.get(user.getUuid()).getNearestValidPage(pageNumber));
+             return;
+         }
+ 
+-        final List<Warp> warps = getItems(executor);
++        final List<Warp> warps;
++        try {
++            warps = getItems(executor, direct);
++        } catch (java.sql.SQLException | IllegalArgumentException e) {
++            plugin.log(java.util.logging.Level.WARNING, "Local warp list could not be read", e);
++            executor.sendMessage(net.kyori.adventure.text.Component.text("The local warp list is unavailable. Try again later."));
++            return;
++        }
+         plugin.fireEvent(plugin.getViewWarpListEvent(warps, executor),
+                 (event) -> this.generateList(executor, event.getWarps()).ifPresent(homeList -> {
+-                    if (executor instanceof OnlineUser onlineUser) {
++                    if (!direct && executor instanceof OnlineUser onlineUser) {
+                         cachedLists.put(onlineUser.getUuid(), homeList);
+                     }
+                     executor.sendMessage(homeList.getNearestValidPage(pageNumber));
+@@ -90,8 +99,10 @@
+     }
+ 
+     @NotNull
+-    private List<Warp> getItems(@NotNull CommandUser executor) {
+-        List<Warp> warps = plugin.getDatabase().getWarps();
++    private List<Warp> getItems(@NotNull CommandUser executor, boolean direct) throws java.sql.SQLException {
++        List<Warp> warps = direct
++                ? ((net.william278.huskhomes.database.MySqlDatabase) plugin.getDatabase()).getDirectWarpList()
++                : plugin.getDatabase().getWarps();
+         if (plugin.getSettings().getGeneral().isPermissionRestrictWarps()) {
+             warps = warps.stream().filter(warp -> warp.hasPermission(executor)).toList();
+         }
+--- a/common/src/main/java/net/william278/huskhomes/database/MySqlDatabase.java
++++ b/common/src/main/java/net/william278/huskhomes/database/MySqlDatabase.java
+@@ -544,6 +544,47 @@
+             plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
+         }
+         return userHomes;
++    }
++
++    /** A read-only list of warps hosted by this direct MariaDB server. */
++    public List<Warp> getDirectWarpList() throws SQLException {
++        final String server = plugin.getServerName();
++        if (!isLoaded() || !"mariadb".equals(flavor) || plugin.getSettings().getCrossServer().isEnabled()
++                || server == null || server.isBlank()) {
++            throw new SQLException("Local warp list is unavailable");
++        }
++        final List<Warp> warps = new ArrayList<>();
++        try (Connection connection = getConnection()) {
++            try (PreparedStatement statement = connection.prepareStatement(format("""
++                    SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `name`, `description`, `tags`, `timestamp`,
++                        `x`, `y`, `z`, `yaw`, `pitch`, `world_name`, `world_uuid`, `server_name`
++                    FROM `%warp_data%`
++                    INNER JOIN `%saved_position_data%`
++                        ON `%warp_data%`.`saved_position_id`=`%saved_position_data%`.`id`
++                    INNER JOIN `%position_data%`
++                        ON `%saved_position_data%`.`position_id`=`%position_data%`.`id`
++                    WHERE BINARY `server_name` = BINARY ? ORDER BY `name`, `warp_uuid`;"""))) {
++
++                statement.setString(1, server);
++                final ResultSet resultSet = statement.executeQuery();
++                while (resultSet.next()) {
++                    warps.add(Warp.from(resultSet.getDouble("x"),
++                            resultSet.getDouble("y"),
++                            resultSet.getDouble("z"),
++                            resultSet.getFloat("yaw"),
++                            resultSet.getFloat("pitch"),
++                            World.from(resultSet.getString("world_name"),
++                                    UUID.fromString(resultSet.getString("world_uuid"))),
++                            resultSet.getString("server_name"),
++                            PositionMeta.from(resultSet.getString("name"),
++                                    resultSet.getString("description"),
++                                    resultSet.getTimestamp("timestamp").toInstant(),
++                                    resultSet.getString("tags")),
++                            UUID.fromString(resultSet.getString("warp_uuid"))));
++                }
++            }
++        }
++        return warps;
+     }
+ 
+     @Override

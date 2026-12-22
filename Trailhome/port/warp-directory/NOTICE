@@ -1,0 +1,7 @@
+Trailhome – direct MariaDB warp directory
+
+Based on HuskHomes 4.11.2, Copyright William278 and contributors.
+Upstream: https://github.com/WiIIiam278/HuskHomes
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Modified by Infinite Gaming Servers: local MariaDB directory selection and refreshed paginated warp lists. This is not an official upstream release.
