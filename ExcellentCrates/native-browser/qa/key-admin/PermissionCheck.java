@@ -55,6 +55,12 @@ public class PermissionCheck {
         nodes.put("igs.crates.admin.keys.balance",Tristate.TRUE);
         assert CratePermission.KEY_BALANCE.allows(player,false,true);
         assert !CratePermission.KEY_TAKE.allows(player,true,true);
+        nodes.put("igs.crates.admin",Tristate.TRUE);
+        assert !CratePermission.PLAY.allows(player,false,true);
+        nodes.put("igs.crates.play",Tristate.TRUE);
+        assert CratePermission.PLAY.allows(player,false,true);
+        nodes.put("igs.crates.play",Tristate.FALSE);
+        assert !CratePermission.PLAY.allows(player,true,true);
         System.out.println("PASS");
     }
 }
