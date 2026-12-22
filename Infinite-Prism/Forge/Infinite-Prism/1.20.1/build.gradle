@@ -1,1 +1,1 @@
-// Configured by gradle/forge.gradle.
+apply from: rootProject.file('gradle/forge.gradle')

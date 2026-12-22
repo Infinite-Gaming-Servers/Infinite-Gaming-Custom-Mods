@@ -19,6 +19,4 @@ subprojects {
     }
 }
 
-configure([project(':forge119'), project(':forge120')]) {
-    apply from: rootProject.file('gradle/forge.gradle')
-}
+// Each Forge module applies its own native-loader build.

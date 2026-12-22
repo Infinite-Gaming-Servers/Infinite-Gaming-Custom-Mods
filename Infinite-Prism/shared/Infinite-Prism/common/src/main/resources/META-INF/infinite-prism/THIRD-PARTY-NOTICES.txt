@@ -1,0 +1,17 @@
+Infinite Prism: third-party component notices
+
+MariaDB Connector/J 3.5.11, Copyright MariaDB and its contributors.
+The database component is packaged as a separate, unmodified JAR in
+META-INF/prism-catalog/. It is licensed under LGPL-2.1-or-later.
+License text: licenses/LGPL-2.1.txt
+Corresponding published source artifact:
+https://repo.maven.apache.org/maven2/org/mariadb/jdbc/mariadb-java-client/3.5.11/mariadb-java-client-3.5.11-sources.jar
+Upstream project: https://github.com/mariadb-corporation/mariadb-connector-j
+
+MixinExtras, Copyright (c) 2022-present LlamaLad7, MIT.
+The Forge builds include MixinExtras Forge 0.5.3 as a separate nested JAR.
+On other supported loaders this build uses the loader-provided runtime.
+License text: licenses/MixinExtras-MIT.txt
+Upstream project: https://github.com/LlamaLad7/MixinExtras
+
+These component notices do not change the license of unrelated IGS code.

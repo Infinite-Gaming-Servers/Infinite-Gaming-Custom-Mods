@@ -9,9 +9,21 @@ pluginManagement {
 }
 
 rootProject.name = 'Infinite-Prism'
-include 'forge119', 'forge120', 'neoforge', 'fabric'
 
-project(':forge119').projectDir = file('Forge/Infinite-Prism/1.19.2')
-project(':forge120').projectDir = file('Forge/Infinite-Prism/1.20.1')
-project(':fabric').projectDir = file('Fabric/Infinite-Prism/1.21.1')
-project(':neoforge').projectDir = file('NeoForge/Infinite-Prism/1.21.1')
+def loaderPaths = [
+    forge119:  'Forge/Infinite-Prism/1.19.2',
+    forge120:  'Forge/Infinite-Prism/1.20.1',
+    neoforge:  'NeoForge/Infinite-Prism/1.21.1',
+    fabric:    'Fabric/Infinite-Prism/1.21.1'
+]
+// By default retain the complete matrix. An explicit subset never applies an unrelated loader.
+def requested = providers.gradleProperty('prismTargets').orNull
+def selected = requested == null ? loaderPaths.keySet().toList() :
+        requested.split(',', -1).collect { it.trim() }
+if (selected.any { !loaderPaths.containsKey(it) } || selected.toSet().size() != selected.size()) {
+    throw new GradleException("prismTargets must contain distinct entries from: " + loaderPaths.keySet().join(', '))
+}
+selected.each { id ->
+    include(id)
+    project(':' + id).projectDir = file(loaderPaths[id])
+}
