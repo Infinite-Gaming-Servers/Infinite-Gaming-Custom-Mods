@@ -28,11 +28,13 @@ public final class DeliveryWorker {
         if (acquired.isEmpty()) return Result.EMPTY;
         var lease = acquired.orElseThrow();
         var grant = world.grantVirtualKeyOnce(lease.deliveryId().toString(),player,lease.keyId(),lease.amount());
-        boolean durable = switch (grant) {
-            case GRANTED, REPLAY -> true;
-            case DELIVERY_CONFLICT, UNSUPPORTED_KEY -> false;
+        var reason = switch (grant) {
+            case GRANTED, REPLAY -> (VoteLedger.HoldReason)null;
+            case UNSUPPORTED_KEY -> VoteLedger.HoldReason.UNSUPPORTED_ID;
+            case MISSING_CATALOGUE_KEY -> VoteLedger.HoldReason.MISSING_CATALOGUE_KEY;
+            case DELIVERY_CONFLICT -> VoteLedger.HoldReason.RECEIPT_CONFLICT;
         };
-        if (!durable) return Result.CONFLICT;
+        if (reason!=null) return ledger.hold(lease.deliveryId(),lease.token(),destination,reason) ? Result.CONFLICT : Result.RETRY;
         var ack = ledger.acknowledge(lease.deliveryId(),lease.token(),destination);
         return ack == VoteLedger.Ack.REFUSED ? Result.RETRY : Result.DELIVERED;
     }

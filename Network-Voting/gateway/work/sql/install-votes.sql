@@ -8,3 +8,10 @@ CREATE TABLE vote_delivery (
  UNIQUE KEY original_vote(service,account,voted_at_ms),
  KEY next_for_player(player,destination,delivered_at,lease_until,voted_at_ms,id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE vote_key_hold (
+ delivery_id BINARY(16) PRIMARY KEY,
+ reason ENUM('UNSUPPORTED_ID','MISSING_CATALOGUE_KEY','RECEIPT_CONFLICT') NOT NULL,
+ held_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ CONSTRAINT vote_key_hold_delivery FOREIGN KEY(delivery_id) REFERENCES vote_delivery(id)
+) ENGINE=InnoDB;

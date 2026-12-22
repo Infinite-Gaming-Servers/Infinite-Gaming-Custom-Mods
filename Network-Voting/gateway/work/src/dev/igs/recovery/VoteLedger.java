@@ -58,12 +58,13 @@ public final class VoteLedger {
     public Optional<Lease> lease(UUID player, String destination, int seconds) throws SQLException {
         CrateStore.requireToken(destination,64);
         if (seconds < 1 || seconds > 120) throw new IllegalArgumentException("Invalid lease duration");
-        return tx(c -> {
+        return tx(true, c -> {
             UUID delivery;
             String key;
             int count;
             try (PreparedStatement p = c.prepareStatement(
                     "SELECT id,key_id,quantity FROM vote_delivery WHERE player=? AND destination=? AND delivered_at IS NULL "
+                    + "AND NOT EXISTS (SELECT 1 FROM vote_key_hold h WHERE h.delivery_id=vote_delivery.id) "
                     + "AND (lease_until IS NULL OR lease_until <= UTC_TIMESTAMP(6)) ORDER BY voted_at_ms,id LIMIT 1")) {
                 p.setBytes(1,CrateStore.uuid(player)); p.setString(2,destination);
                 try (ResultSet r = p.executeQuery()) {
@@ -81,12 +82,32 @@ public final class VoteLedger {
         });
     }
 
+    enum HoldReason { UNSUPPORTED_ID, MISSING_CATALOGUE_KEY, RECEIPT_CONFLICT }
+
+    /** Immutable once written. A stale worker cannot hold a successor grant or stop another realm. */
+    boolean hold(UUID delivery, UUID token, String destination, HoldReason reason) throws SQLException {
+        CrateStore.requireToken(destination,64);
+        Objects.requireNonNull(reason);
+        return tx(true, c -> {
+            try (var p=c.prepareStatement(
+                    "INSERT INTO vote_key_hold(delivery_id,reason) SELECT id,? FROM vote_delivery "
+                    + "WHERE id=? AND lease_token=? AND destination=? AND delivered_at IS NULL "
+                    + "AND lease_until>UTC_TIMESTAMP(6) "
+                    + "AND NOT EXISTS (SELECT 1 FROM vote_key_hold h WHERE h.delivery_id=vote_delivery.id)")) {
+                p.setString(1,reason.name());p.setBytes(2,CrateStore.uuid(delivery));
+                p.setBytes(3,CrateStore.uuid(token));p.setString(4,destination);
+                return p.executeUpdate()==1;
+            }
+        });
+    }
+
     public Ack acknowledge(UUID delivery, UUID token, String destination) throws SQLException {
         CrateStore.requireToken(destination,64);
-        return tx(c -> {
+        return tx(true,c -> {
             try (PreparedStatement p = c.prepareStatement(
                     "UPDATE vote_delivery SET delivered_at=UTC_TIMESTAMP(6) "
-                    + "WHERE id=? AND lease_token=? AND destination=? AND delivered_at IS NULL AND lease_until > UTC_TIMESTAMP(6)")) {
+                    + "WHERE id=? AND lease_token=? AND destination=? AND delivered_at IS NULL AND lease_until > UTC_TIMESTAMP(6) "
+                    + "AND NOT EXISTS (SELECT 1 FROM vote_key_hold h WHERE h.delivery_id=vote_delivery.id)")) {
                 p.setBytes(1,CrateStore.uuid(delivery)); p.setBytes(2,CrateStore.uuid(token)); p.setString(3,destination);
                 if (p.executeUpdate() == 1) return Ack.CONFIRMED;
             }
@@ -100,9 +121,18 @@ public final class VoteLedger {
 
     public void verifyReady() throws SQLException { tx(c -> null); }
 
+    public void verifyClaimReady() throws SQLException {
+        tx(true,c -> { try (var p=c.prepareStatement("SELECT delivery_id,reason FROM vote_key_hold LIMIT 0");
+                           var rows=p.executeQuery()) { rows.getMetaData(); } return null; });
+    }
+
     @FunctionalInterface private interface Work<T> { T apply(Connection c) throws SQLException; }
     private <T> T tx(Work<T> w) throws SQLException {
-        try (Connection c = Maria.open(db, "vote_scope", "vote_delivery")) {
+        return tx(false,w);
+    }
+    private <T> T tx(boolean claiming, Work<T> w) throws SQLException {
+        String[] tables = claiming ? new String[]{"vote_scope","vote_delivery","vote_key_hold"} : new String[]{"vote_scope","vote_delivery"};
+        try (Connection c = Maria.open(db,tables)) {
             c.setAutoCommit(false);
             try {
                 try (PreparedStatement p = c.prepareStatement("SELECT network FROM vote_scope WHERE singleton=1 FOR UPDATE");

@@ -10,3 +10,8 @@ CREATE TABLE vote_key_receipt (
  delivery_id VARBINARY(128) PRIMARY KEY, player BINARY(16) NOT NULL, key_id VARBINARY(64) NOT NULL,
  quantity INT NOT NULL CHECK(quantity > 0), FOREIGN KEY(key_id) REFERENCES virtual_key_catalog(key_id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE vote_missing_key_fence (
+ delivery_id VARBINARY(128) PRIMARY KEY, player BINARY(16) NOT NULL,
+ key_id VARBINARY(64) NOT NULL, quantity INT NOT NULL CHECK(quantity>0)
+) ENGINE=InnoDB;

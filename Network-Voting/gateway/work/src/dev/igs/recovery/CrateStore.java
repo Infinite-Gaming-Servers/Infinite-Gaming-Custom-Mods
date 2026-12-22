@@ -11,7 +11,7 @@ import javax.sql.DataSource;
 
 /** MariaDB-only virtual vote keys. A realm uses a dedicated pre-provisioned schema. */
 public final class CrateStore {
-    public enum KeyGrant { GRANTED, REPLAY, DELIVERY_CONFLICT, UNSUPPORTED_KEY }
+    public enum KeyGrant { GRANTED, REPLAY, DELIVERY_CONFLICT, UNSUPPORTED_KEY, MISSING_CATALOGUE_KEY }
 
     private final DataSource db;
     private final String realm;
@@ -25,10 +25,25 @@ public final class CrateStore {
         requireToken(keyId, 64);
         if (amount < 1) throw new IllegalArgumentException("Expected a positive amount");
         byte[] owner = uuid(player);
-        try (Connection c = Maria.open(db, "crate_realm", "virtual_key_catalog", "virtual_key_balance", "vote_key_receipt")) {
+        try (Connection c = Maria.open(db, "crate_realm", "virtual_key_catalog", "virtual_key_balance", "vote_key_receipt", "vote_missing_key_fence")) {
             c.setAutoCommit(false);
             try {
                 requireRealm(c, true);
+                // Both this refusal and a successful receipt are serialized by the same realm row.
+                // If a lease expires or either process restarts, later workers must see the same outcome.
+                try (var q=c.prepareStatement("SELECT f.player,f.key_id,f.quantity,"
+                        + "EXISTS(SELECT 1 FROM vote_key_receipt r WHERE r.delivery_id=f.delivery_id) "
+                        + "FROM vote_missing_key_fence f WHERE f.delivery_id=?")) {
+                    q.setString(1,deliveryId);
+                    try (var row=q.executeQuery()) {
+                        if (row.next()) {
+                            boolean same=java.util.Arrays.equals(owner,row.getBytes(1)) && keyId.equals(row.getString(2))
+                                && amount==row.getInt(3) && !row.getBoolean(4);
+                            c.rollback();
+                            return same ? KeyGrant.MISSING_CATALOGUE_KEY : KeyGrant.DELIVERY_CONFLICT;
+                        }
+                    }
+                }
                 try (PreparedStatement q = c.prepareStatement(
                         "SELECT player,key_id,quantity FROM vote_key_receipt WHERE delivery_id=?")) {
                     q.setString(1, deliveryId);
@@ -46,6 +61,20 @@ public final class CrateStore {
                 if (!CrateKeyId.accepts(keyId)) {
                     c.rollback();
                     return KeyGrant.UNSUPPORTED_KEY;
+                }
+                // Only an authoritative query in the pinned realm can classify a missing key.
+                // Connection, access and other SQL failures remain transient and never create holds.
+                try (var q=c.prepareStatement("SELECT key_id FROM virtual_key_catalog WHERE key_id=? LOCK IN SHARE MODE")) {
+                    q.setString(1,keyId);
+                    try (var row=q.executeQuery()) {
+                        if (!row.next()) {
+                            try (var fence=c.prepareStatement("INSERT INTO vote_missing_key_fence(delivery_id,player,key_id,quantity) VALUES(?,?,?,?)")) {
+                                fence.setString(1,deliveryId);fence.setBytes(2,owner);fence.setString(3,keyId);fence.setInt(4,amount);
+                                if (fence.executeUpdate()!=1) throw new SQLException("Missing-key fence was not stored");
+                            }
+                            c.commit();return KeyGrant.MISSING_CATALOGUE_KEY;
+                        }
+                    }
                 }
                 try (PreparedStatement q = c.prepareStatement(
                         "INSERT INTO vote_key_receipt(delivery_id,player,key_id,quantity) VALUES(?,?,?,?)")) {
@@ -86,7 +115,7 @@ public final class CrateStore {
     }
 
     public void verifyReady() throws SQLException {
-        try (Connection c = Maria.open(db, "crate_realm", "virtual_key_catalog", "virtual_key_balance", "vote_key_receipt")) {
+        try (Connection c = Maria.open(db, "crate_realm", "virtual_key_catalog", "virtual_key_balance", "vote_key_receipt", "vote_missing_key_fence")) {
             requireRealm(c, false);
         }
     }

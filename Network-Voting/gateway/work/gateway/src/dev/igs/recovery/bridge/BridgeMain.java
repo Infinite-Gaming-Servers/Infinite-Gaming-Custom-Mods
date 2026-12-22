@@ -45,7 +45,7 @@ public final class BridgeMain {
         try(var in=Files.newBufferedReader(config)) { p.load(in); }
         var ledger=new VoteLedger(Maria.verifiedTls(required(p,"votes.endpoint"),required(p,"votes.user"),
             required(p,"votes.password"),required(p,"votes.ca")),required(p,"votes.network"));
-        ledger.verifyReady();
+        ledger.verifyClaimReady();
         var realmWorkers=new HashMap<X509Certificate,DeliveryWorker>();
         var realmNames=new HashSet<String>();
         for(String key : p.stringPropertyNames()) {

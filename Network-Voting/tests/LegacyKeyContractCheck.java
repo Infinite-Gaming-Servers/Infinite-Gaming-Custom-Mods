@@ -64,9 +64,8 @@ public final class LegacyKeyContractCheck {
         var fresh=ledger.enqueue("listing","player",22L,c,"target","promo_v1",3);
         check("literal-supported-key-delivers",worker.deliverOne(c,30)==DeliveryWorker.Result.DELIVERED && done(fresh)==1);
         check("catalogue-not-implicit-from-syntax",query("SELECT COUNT(*) FROM virtual_key_catalog WHERE key_id='not_registered'")==0);
-        boolean unregistered=false;
-        try { store.grantVirtualKeyOnce(UUID.randomUUID().toString(),c,"not_registered",1);}
-        catch(SQLIntegrityConstraintViolationException ex){unregistered=true;}
+        boolean unregistered=store.grantVirtualKeyOnce(UUID.randomUUID().toString(),c,"not_registered",1)
+            ==CrateStore.KeyGrant.MISSING_CATALOGUE_KEY;
         check("unregistered-valid-id-writes-no-receipt",unregistered && query("SELECT COUNT(*) FROM vote_key_receipt WHERE key_id='not_registered'")==0);
         check("valid-replay-uses-original-denomination",ledger.enqueue("listing","PLAYER",22L,c,"target","promo_v1",3).equals(fresh) &&
             worker.deliverOne(c,30)==DeliveryWorker.Result.EMPTY &&

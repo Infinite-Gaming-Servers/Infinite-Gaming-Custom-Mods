@@ -43,14 +43,25 @@ openssl req -newkey rsa:2048 -nodes -x509 -days 1 -subj /CN=fixture-ca -keyout "
 openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout "$root/server.key" -out "$root/server.csr" >/dev/null 2>&1
 echo 'subjectAltName=DNS:localhost' > "$root/server.ext"
 openssl x509 -req -days 1 -in "$root/server.csr" -CA "$root/ca.pem" -CAkey "$root/ca.key" -CAcreateserial -extfile "$root/server.ext" -out "$root/server.pem" >/dev/null 2>&1
-admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl rand -hex 18)
+admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl rand -hex 18); health=$(openssl rand -hex 18)
 {
     printf '%s\n' "CREATE DATABASE keys_fixture;" "CREATE DATABASE votes_fixture;" "USE keys_fixture;"
-    cat gateway/work/sql/install-keys.sql
+    if [[ ${CHECK_KEY_HOLDS:-0} == 1 ]]; then
+        sed '/^CREATE TABLE vote_missing_key_fence (/,$d' gateway/work/sql/install-keys.sql
+        cat gateway/work/sql/upgrade-realm-key-fence.sql
+    else
+        cat gateway/work/sql/install-keys.sql
+    fi
     echo "INSERT INTO crate_realm VALUES(1,'target');"
     echo "INSERT INTO virtual_key_catalog VALUES('normal');"
     echo 'USE votes_fixture;'
-    cat gateway/work/sql/install-votes.sql
+    if [[ ${CHECK_KEY_HOLDS:-0} == 1 ]]; then
+        sed '/^CREATE TABLE vote_key_hold (/,$d' gateway/work/sql/install-votes.sql
+        echo "INSERT INTO vote_delivery(id,service,account,voted_at_ms,player,destination,key_id,quantity) VALUES(UNHEX(REPLACE(UUID(),'-','')),'fixture','pre_upgrade',1,UNHEX(REPLACE(UUID(),'-','')),'target','normal',1);"
+        cat gateway/work/sql/upgrade-key-holds.sql
+    else
+        cat gateway/work/sql/install-votes.sql
+    fi
     echo "INSERT INTO vote_scope VALUES(1,'igs');"
     echo "FLUSH PRIVILEGES;"
     echo "CREATE USER 'fixture_admin'@'127.0.0.1' IDENTIFIED BY '$admin' REQUIRE SSL;"
@@ -59,10 +70,15 @@ admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl ran
     echo "CREATE USER 'fixture_keys'@'127.0.0.1' IDENTIFIED BY '$keys' REQUIRE SSL;"
     echo "GRANT SELECT ON keys_fixture.* TO 'fixture_keys'@'127.0.0.1';"
     echo "GRANT INSERT ON keys_fixture.virtual_key_balance TO 'fixture_keys'@'127.0.0.1';"
+    echo "GRANT INSERT(delivery_id,player,key_id,quantity) ON keys_fixture.vote_missing_key_fence TO 'fixture_keys'@'127.0.0.1';"
     echo "GRANT INSERT ON keys_fixture.vote_key_receipt TO 'fixture_keys'@'127.0.0.1';"
     echo "GRANT UPDATE(quantity) ON keys_fixture.virtual_key_balance TO 'fixture_keys'@'127.0.0.1';"
     echo "CREATE USER 'fixture_votes'@'127.0.0.1' IDENTIFIED BY '$votes' REQUIRE SSL;"
     echo "GRANT SELECT ON votes_fixture.* TO 'fixture_votes'@'127.0.0.1';"
+    echo "GRANT INSERT(delivery_id,reason) ON votes_fixture.vote_key_hold TO 'fixture_votes'@'127.0.0.1';"
+    echo "CREATE USER 'fixture_health'@'127.0.0.1' IDENTIFIED BY '$health' REQUIRE SSL;"
+    echo "GRANT SELECT(singleton,network) ON votes_fixture.vote_scope TO 'fixture_health'@'127.0.0.1';"
+    echo "GRANT SELECT(reason) ON votes_fixture.vote_key_hold TO 'fixture_health'@'127.0.0.1';"
     echo "GRANT INSERT ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
     echo "GRANT UPDATE(lease_token,lease_until,delivered_at) ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
 } | "$DB" --no-defaults "${labuser[@]}" --bootstrap --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" --socket= --skip-networking --innodb-use-native-aio=0 > "$root/bootstrap.log" 2>&1 || { echo 'Disposable database bootstrap failed; no configuration or SQL is logged.' >&2; exit 1; }
@@ -82,5 +98,40 @@ return 1
 start_db
 mkdir "$root/classes"
 jar=gateway/work/gateway/build/gateway.jar
+if [[ ${CHECK_KEY_HOLDS:-0} != 1 ]]; then
 "$JAVA_HOME/bin/javac" --release 17 -Xlint:all -Werror -cp "$jar" -d "$root/classes" tests/LegacyKeyContractCheck.java
 FIX_KEYS="$keys" FIX_VOTES="$votes" FIX_ADMIN="$admin" "$JAVA_HOME/bin/java" -cp "$root/classes:$jar:$MARIADB_CONNECTOR" dev.igs.recovery.LegacyKeyContractCheck "$port" "$root/ca.pem"
+    exit
+fi
+"$JAVA_HOME/bin/javac" --release 17 -Xlint:all -Werror -cp "$jar" -d "$root/classes" tests/HoldChecks.java
+export FIX_KEYS="$keys" FIX_VOTES="$votes" FIX_ADMIN="$admin" FIX_HEALTH="$health"
+export VOTE_HEALTH_ENDPOINT="localhost:$port/votes_fixture" VOTE_HEALTH_USER=fixture_health VOTE_HEALTH_CA="$root/ca.pem"
+status() {
+    local rc=0
+    printf '%s\n' "$health" | "$JAVA_HOME/bin/java" -cp "$jar:$MARIADB_CONNECTOR" dev.igs.recovery.HoldStatusMain "$1" >"$root/status" 2>"$root/diag" || rc=$?
+    [[ $rc == "$2" ]]
+}
+status igs 0
+diff -u <(printf '%s\n' UNSUPPORTED_ID=0 MISSING_CATALOGUE_KEY=0 RECEIPT_CONFLICT=0) "$root/status"
+echo 'PASS command-empty-accurate-exit-0'
+status other 2
+[[ ! -s "$root/status" ]] && grep -q '^UNKNOWN: .*expected network' "$root/diag"
+echo 'PASS wrong-network-command-refuses-output'
+run_phase() {
+    "$JAVA_HOME/bin/java" -cp "$root/classes:$jar:$MARIADB_CONNECTOR" dev.igs.recovery.HoldChecks "$port" "$root/ca.pem" "$1"
+}
+run_phase before
+status igs 3
+diff -u <(printf '%s\n' UNSUPPORTED_ID=1 MISSING_CATALOGUE_KEY=1 RECEIPT_CONFLICT=2) "$root/status"
+echo 'PASS actionable-counts-no-player-key-or-delivery-data'
+[[ "$pid" == "$(cat "$root/db.pid")" && "$(readlink -f "/proc/$pid/exe")" == "$(realpath "$DB")" ]]
+kill -TERM "$pid"; wait "$pid"; pid=""
+status igs 2
+[[ ! -s "$root/status" ]] && grep -q '^UNKNOWN:' "$root/diag"
+echo 'PASS db-outage-command-unknown-not-zero'
+sleep 5.5
+start_db
+run_phase after
+status igs 3
+diff -u <(printf '%s\n' UNSUPPORTED_ID=1 MISSING_CATALOGUE_KEY=2 RECEIPT_CONFLICT=2) "$root/status"
+echo 'PASS operator-sees-newly-reconciled-hold-after-restart'
