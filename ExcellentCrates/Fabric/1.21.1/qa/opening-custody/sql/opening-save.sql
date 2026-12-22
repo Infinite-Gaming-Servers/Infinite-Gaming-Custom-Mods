@@ -31,10 +31,12 @@ CREATE TABLE igs_slot_authority_qa.copied_open_receipt LIKE copied_open_receipt;
 ALTER TABLE igs_slot_authority_qa.copied_open_receipt ADD FOREIGN KEY(attempt,owner,binding,prior_bytes,after_bytes)
  REFERENCES igs_slot_authority_qa.copied_open_observed(attempt,owner,binding,prior_bytes,after_bytes);
 
--- At most one child of a paid first-generation opening. Existing read/insert roles cannot edit these rows.
-CREATE TABLE copied_second_lineage(
+-- At most one child per paid opening. Existing read/insert roles cannot edit these rows.
+CREATE TABLE copied_open_lineage(
  attempt BINARY(16) PRIMARY KEY,owner BINARY(16) NOT NULL,binding BINARY(32) NOT NULL,
  parent_id BINARY(16) NOT NULL UNIQUE,parent_binding BINARY(32) NOT NULL,parent_before BINARY(32) NOT NULL,parent_after BINARY(32) NOT NULL,
+ depth SMALLINT NOT NULL CHECK(depth BETWEEN 2 AND 1024),ancestry MEDIUMBLOB NOT NULL,
+ CHECK(OCTET_LENGTH(ancestry)=65*(depth-1)-1),UNIQUE(owner,depth),
  CHECK(attempt<>parent_id),
  FOREIGN KEY(attempt,owner,binding) REFERENCES weighted_plan(attempt,owner,binding),
  FOREIGN KEY(parent_id,owner,parent_binding,parent_before,parent_after) REFERENCES copied_open_receipt(attempt,owner,binding,prior_bytes,after_bytes),

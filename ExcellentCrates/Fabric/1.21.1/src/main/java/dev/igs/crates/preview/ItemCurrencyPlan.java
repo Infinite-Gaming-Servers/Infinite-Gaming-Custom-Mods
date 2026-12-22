@@ -113,17 +113,17 @@ public final class ItemCurrencyPlan {
     public static Optional<Frozen> hold(DataSource ds,Observation o)throws SQLException{
         return holdInternal(ds,o,null);
     }
-    /** Only one separately paid successor; neither a stale quote nor a native tag supplies settlement. */
+    /** One child per separately paid predecessor; neither a stale quote nor a native tag supplies settlement. */
     public static Optional<Frozen> holdNext(DataSource ds,Observation o,OpeningSaveJournal.Witness w)throws SQLException{
         return w==null?Optional.empty():holdInternal(ds,o,w);
     }
     private static Optional<Frozen> holdInternal(DataSource ds,Observation o,OpeningSaveJournal.Witness w)throws SQLException{
         if(o==null)return Optional.empty();
-        int gen=w==null?1:2;
+        int gen=w==null?1:w.nextGeneration();
         var s=o.scope;var b=o.basis;var price=b.itemPrice().orElseThrow();
         try(var c=ds.getConnection()){c.setAutoCommit(false);
             try{
-                if(!approved(c,s,b.digest())||(w!=null&&!OpeningSaveJournal.canFollow(c,w,s,b.digest(),o.prior,b.period())))return Optional.empty();
+                if(!approved(c,s,b.digest())||(w!=null&&!OpeningSaveJournal.canFollow(c,w,s,b.digest(),o.prior,b.period(),b.cap())))return Optional.empty();
                 var old=read(c,s).orElse(null);
                 if(old!=null)return matches(old,o)?Optional.of(old.frozen()):Optional.empty();
                 // The composite unique attempts/generations also serialize competing first writers at insertion.

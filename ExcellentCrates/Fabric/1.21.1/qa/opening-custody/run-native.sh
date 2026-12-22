@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' b0bc2d8ebd0d4d92ce046b0dc96143ce432ef66f0b02b6e3e67afa3242167b35 "$candidate" | sha256sum -c --status -
+' 8b31dda4651e41a5cd368e64d5448f6aae27b92c5dd844173bcbff708ba3a1e5 "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -98,8 +98,8 @@ stock_secret=$(openssl rand -hex 20); export -n stock_secret # never exported to
    echo "GRANT INSERT ON igs_slot_authority_qa.copied_open_request TO 'slot_authority'@'127.0.0.1';"
    printf "CREATE USER 'stock_witness'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\\n" "$stock_secret"
    echo "GRANT SELECT(attempt,owner,binding,prior_bytes) ON igs_slot_custody_qa.copied_open_hold TO 'stock_witness'@'127.0.0.1'; GRANT INSERT ON igs_slot_authority_qa.copied_open_observed TO 'stock_witness'@'127.0.0.1';"
-   if [[ "$1" == --copied-save-item-chain ]];then
-     echo "GRANT INSERT ON igs_slot_custody_qa.copied_second_lineage TO 'slot_recorder'@'127.0.0.1';"
+   if [[ "$1" == --copied-save-item-chain || "$1" == --copied-save-item-repeat ]];then
+     echo "GRANT INSERT ON igs_slot_custody_qa.copied_open_lineage TO 'slot_recorder'@'127.0.0.1';"
    fi
    if [[ "$1" == --copied-save-virtual* ]];then
      echo "GRANT UPDATE(quantity),DELETE ON igs_slot_custody_qa.virtual_key_balance TO 'slot_recorder'@'127.0.0.1';"
@@ -145,8 +145,8 @@ phase(){
    grep -q 'QA REAL MIXED FABRIC HALT AFTER THREE STOCK SAVES WITH THIRD RECEIPT PENDING' "$dir/$type.log"
  fi
 }
-if [[ "${1:-}" == --copied-save-item-chain ]];then
-   stem=copied-save-item-chain
+if [[ "${1:-}" == --copied-save-item-chain || "${1:-}" == --copied-save-item-repeat ]];then
+   stem="${1#--}"
    witness=("$tools/usr/bin/mariadb" --no-defaults --protocol=tcp -hlocalhost -P"$SLOT_PORT" --ssl-ca="$SLOT_CA" --ssl-verify-server-cert -ustock_witness)
    observe_current(){
       mapfile -t pair < <(find "$s" -type f -path '*/playerdata/*.dat*'|LC_ALL=C sort)
@@ -156,11 +156,27 @@ if [[ "${1:-}" == --copied-save-item-chain ]];then
       test "$(MYSQL_PWD="$stock_secret" "${witness[@]}" -Nse "INSERT INTO igs_slot_authority_qa.copied_open_observed(attempt,owner,binding,prior_bytes,after_bytes) SELECT attempt,owner,binding,prior_bytes,UNHEX('$current') FROM igs_slot_custody_qa.copied_open_hold WHERE prior_bytes=UNHEX('$backup'); SELECT ROW_COUNT()")" = 1
    }
    phase "$stem-begin" 87;observe_current;first="$current";crash
-   phase "$stem-firstcommit" 88;crash;sleep 6
+   phase "$stem-firstcommit" 88;crash; if [[ "$stem" == *-chain ]];then sleep 6;fi
    phase "$stem-second" 87;observe_current;test "$backup" = "$first";sha256sum "${pair[@]}" >"$dir/chain-final.sha";crash
+   if [[ "$stem" == *-repeat ]];then
+      frozen(){ "${cli[@]}" -Nse "SELECT a.generation,HEX(a.attempt),HEX(a.binding),x.reward,x.rarity,x.item,x.quantity FROM igs_slot_custody_qa.weighted_plan a JOIN igs_slot_custody_qa.copied_item_terms x USING(attempt,owner,binding) ORDER BY a.generation"; }
+      frozen >"$dir/first-two";test "$(wc -l <"$dir/first-two")" = 2
+      phase "$stem-thirdcap" 88;crash
+      # Use real elapsed database time. Neither test clock nor session timestamp overrides are used.
+      for _ in {1..160};do old=$("${cli[@]}" -Nse 'SELECT TIMESTAMPDIFF(SECOND,GREATEST(r.recorded_at,m.recorded_at),CURRENT_TIMESTAMP(6)) FROM igs_slot_custody_qa.copied_open_receipt r JOIN igs_slot_authority_qa.copied_open_receipt m USING(attempt) JOIN igs_slot_custody_qa.weighted_plan a USING(attempt) WHERE a.generation=1');[[ "$old" -gt 120 ]]&&break;sleep 1;done
+      test "$old" -gt 120
+      phase "$stem-thirdquote" 0;frozen >"$dir/all-three";test "$(wc -l <"$dir/all-three")" = 3;cmp "$dir/first-two" <(head -2 "$dir/all-three");crash
+      phase "$stem-thirdsave" 87;observe_current;test "$backup" = "$(awk 'NR==1{print $1}' "$dir/chain-final.sha")"
+      paid="$current";crash;phase "$stem-thirdrecord" 88;crash;phase "$stem-thirdend" 0
+      test "$(sha256sum "${pair[1]}"|cut -d' ' -f1)" = "$paid";test "$(sha256sum "${pair[0]}"|cut -d' ' -f1)" != "$paid"
+      cmp "$dir/all-three" <(frozen)
+      test "$("${cli[@]}" -Nse 'SELECT (SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_hold),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_authority_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_lineage)')" = "$(printf '3\t3\t3\t2')"
+      for n in $(seq -w 1 17);do test "$(cat proofs/"$stem"-*.txt|grep -c "^PASS N RG$n ")" = 1;done
+      cat proofs/"$stem"-*.txt;exit 0
+   fi
    phase "$stem-last" 88;crash;phase "$stem-final2" 0
    sha256sum -c --status "$dir/chain-final.sha"
-   test "$("${cli[@]}" -Nse 'SELECT (SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_hold),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_authority_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_second_lineage)')" = "$(printf '2\t2\t2\t1')"
+   test "$("${cli[@]}" -Nse 'SELECT (SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_hold),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_authority_qa.copied_open_receipt),(SELECT COUNT(*) FROM igs_slot_custody_qa.copied_open_lineage)')" = "$(printf '2\t2\t2\t1')"
    for n in $(seq -w 1 19);do test "$(cat proofs/"$stem"-*.txt|grep -c "^PASS N SG$n ")" = 1;done
    cat proofs/"$stem"-*.txt;exit 0
 fi
