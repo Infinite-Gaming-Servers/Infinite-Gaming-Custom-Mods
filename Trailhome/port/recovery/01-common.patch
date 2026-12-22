@@ -40,12 +40,12 @@
  /*
   * This file is part of HuskHomes, licensed under the Apache License 2.0.
   *
-@@ -48,6 +49,34 @@
+@@ -48,6 +49,35 @@
      }
  
      @Override
 +    public void execute(@NotNull CommandUser executor,@NotNull String[] args) {
-+        if (args.length<2 || !(args[1].equalsIgnoreCase("rename") || args[1].equalsIgnoreCase("relocate")) || plugin.getSettings().getCrossServer().isEnabled()
++        if (args.length<2 || !List.of("rename","description","relocate").contains(args[1].toLowerCase(Locale.ROOT)) || plugin.getSettings().getCrossServer().isEnabled()
 +                || !(plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase direct)) {
 +            super.execute(executor,args);return;
 +        }
@@ -64,6 +64,7 @@
 +            final var owned=direct.getDirectOwnHomeForEdit(actor,identifier);
 +            if(owned.isEmpty()){executor.sendMessage(Component.text("No matching home of yours on this server."));return;}
 +            if(args[1].equalsIgnoreCase("relocate"))setHomePosition(executor,owned.get(),true);
++            else if(args[1].equalsIgnoreCase("description"))setHomeDescription(executor,owned.get(),true,removeFirstArg(args));
 +            else setHomeName(executor,owned.get(),true,removeFirstArg(args));
 +        }catch(java.sql.SQLException|IllegalArgumentException unavailable){
 +            plugin.log(java.util.logging.Level.WARNING,"Could not open the local home editor",unavailable);
@@ -75,7 +76,7 @@
      public void execute(@NotNull CommandUser executor, @NotNull Home home, @NotNull String[] args) {
          final boolean ownerEditing = home.getOwner().equals(executor);
          if (!ownerEditing && !executor.hasPermission(getOtherPermission())) {
-@@ -88,6 +117,31 @@
+@@ -88,6 +118,33 @@
              return;
          }
  
@@ -86,6 +87,8 @@
 +            }
 +            final Home proposal=original.copy();proposal.getMeta().setName(optionalName.get());
 +            plugin.fireEvent(plugin.getHomeEditEvent(proposal,original.copy(),executor),event->{
++                // Some native callbacks report a consumed event rather than a dispatcher failure.
++                if (event.isCancelled()) return;
 +                final String name=event.getHome().getName();
 +                try{
 +                    plugin.validateName(name);
@@ -107,7 +110,48 @@
          home.getMeta().setName(optionalName.get());
          plugin.fireEvent(plugin.getHomeEditEvent(home, original, executor), (event) -> {
              final String newName = event.getHome().getName();
-@@ -151,6 +205,49 @@
+@@ -120,6 +177,40 @@
+             return;
+         }
+ 
++        if (!plugin.getSettings().getCrossServer().isEnabled()
++                && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase direct) {
++            if (!(executor instanceof OnlineUser actor) || !actor.getUuid().equals(original.getOwner().getUuid())
++                    || !java.util.Objects.equals(plugin.getServerName(),original.getServer())) {
++                executor.sendMessage(Component.text("No matching home of yours on this server."));return;
++            }
++            final Home proposal=original.copy();
++            proposal.getMeta().setDescription(optionalDescription.get());
++            plugin.fireEvent(plugin.getHomeEditEvent(proposal,original.copy(),executor),event->{
++                // Some native callbacks report a consumed event rather than a dispatcher failure.
++                if (event.isCancelled()) return;
++                final String text=event.getHome().getMeta().getDescription();
++                if(text==null || text.codePointCount(0,text.length())>255) {
++                    executor.sendMessage(Component.text("A home description must fit in 255 characters."));return;
++                }
++                try {
++                    plugin.validateDescription(text);
++                    if (!direct.describeDirectOwnHome(actor.getUuid(),original.getUuid(),original.getName(),
++                            original.getMeta().getDescription(),text)) {
++                        executor.sendMessage(Component.text("Your home changed or its metadata is shared. Reopen the editor."));return;
++                    }
++                } catch(ValidationException invalid) {
++                    invalid.dispatchHomeError(executor,false,plugin,text);return;
++                } catch(java.sql.SQLException unavailable) {
++                    plugin.log(java.util.logging.Level.WARNING,"Could not confirm your home description",unavailable);
++                    executor.sendMessage(Component.text("Could not confirm your home description. Reopen the editor."));return;
++                }
++                try {
++                    direct.getDirectOwnHomeForEdit(actor,original.getUuid().toString()).ifPresent(latest->plugin.getManager().homes().cacheHome(latest,false));
++                } catch(java.sql.SQLException refresh){plugin.log(java.util.logging.Level.WARNING,"Could not refresh your home description",refresh);}
++                plugin.getLocales().getLocale("edit_home_update_description",original.getName(),original.getMeta().getDescription(),text).ifPresent(executor::sendMessage);
++            });
++            return;
++        }
+         home.getMeta().setDescription(optionalDescription.get());
+         plugin.fireEvent(plugin.getHomeEditEvent(home, original, executor), (event) -> {
+             final String newDescription = event.getHome().getMeta().getDescription();
+@@ -151,6 +242,51 @@
          }
  
          final Home original = home.copy();
@@ -135,6 +179,8 @@
 +            }
 +            final Home proposal=original.copy();proposal.update(observed);
 +            plugin.fireEvent(plugin.getHomeEditEvent(proposal,original.copy(),executor),event -> {
++                // Some native callbacks report a consumed event rather than a dispatcher failure.
++                if (event.isCancelled()) return;
 +                final Home requested=event.getHome();
 +                if (!direct.matchesDirectWarpLocation(observed,requested)) {
 +                    executor.sendMessage(Component.text("The proposed home location does not match the captured destination."));return;
@@ -971,7 +1017,7 @@
      }
  
      @Override
-@@ -544,6 +577,308 @@
+@@ -544,6 +577,324 @@
              plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
          }
          return userHomes;
@@ -1002,6 +1048,17 @@
 +
 +    /** Rename an owned, local home without moving it or exposing another owner's namespace. */
 +    public boolean renameDirectOwnHome(UUID actor,UUID homeId,String before,String after) throws SQLException {
++        return editDirectOwnHomeMetadata(actor,homeId,before,null,after,true);
++    }
++
++    /** Compare and replace this owner's local description without changing any other home field. */
++    public boolean describeDirectOwnHome(UUID actor,UUID homeId,String name,String previous,String description) throws SQLException {
++        if (previous==null || description==null || description.codePointCount(0,description.length())>255)
++            throw new IllegalArgumentException("Expected a MariaDB-compatible home description");
++        return editDirectOwnHomeMetadata(actor,homeId,name,previous,description,false);
++    }
++
++    private boolean editDirectOwnHomeMetadata(UUID actor,UUID homeId,String name,String previous,String proposed,boolean rename) throws SQLException {
 +        if(!directEditStore())throw new SQLException("Local home storage is unavailable");
 +        try(Connection c=getConnection()){
 +            c.setAutoCommit(false);
@@ -1013,8 +1070,9 @@
 +                try(var st=c.prepareStatement(format(
 +                        "SELECT s.id FROM `%home_data%` h JOIN `%saved_position_data%` s ON s.id=h.saved_position_id "
 +                      + "JOIN `%position_data%` p ON p.id=s.position_id WHERE h.uuid=? AND h.owner_uuid=? "
-+                      + "AND BINARY p.server_name=BINARY ? AND BINARY s.name=BINARY ? FOR UPDATE"))){
-+                    st.setString(1,homeId.toString());st.setString(2,actor.toString());st.setString(3,plugin.getServerName());st.setString(4,before);
++                      + "AND BINARY p.server_name=BINARY ? AND BINARY s.name=BINARY ? "+(rename?"":"AND BINARY s.description=BINARY ? ")+"FOR UPDATE"))){
++                    st.setString(1,homeId.toString());st.setString(2,actor.toString());st.setString(3,plugin.getServerName());st.setString(4,name);
++                    if(!rename)st.setString(5,previous);
 +                    try(var rs=st.executeQuery()){if(!rs.next()){c.rollback();return false;}saved=rs.getInt(1);}
 +                }
 +                try(var st=c.prepareStatement(format("SELECT 1 FROM `%home_data%` WHERE saved_position_id=? AND uuid<>? LIMIT 1 FOR UPDATE"))){
@@ -1023,13 +1081,17 @@
 +                try(var st=c.prepareStatement(format("SELECT 1 FROM `%warp_data%` WHERE saved_position_id=? LIMIT 1 FOR UPDATE"))){
 +                    st.setInt(1,saved);try(var rs=st.executeQuery()){if(rs.next()){c.rollback();return false;}}
 +                }
-+                // Names are unique for an owner, not globally. Never query other owners' labels.
-+                try(var st=c.prepareStatement(format("SELECT 1 FROM `%home_data%` h JOIN `%saved_position_data%` s ON h.saved_position_id=s.id WHERE h.owner_uuid=? AND LOWER(s.name)=LOWER(?) LIMIT 1 FOR UPDATE"))){
-+                    st.setString(1,actor.toString());st.setString(2,after);
-+                    try(var rs=st.executeQuery()){if(rs.next())throw new net.william278.huskhomes.util.ValidationException(net.william278.huskhomes.util.ValidationException.Type.NAME_TAKEN);}
++                if(rename) {
++                    // A home name is unique per owner. Descriptions have no uniqueness constraint.
++                    try(var st=c.prepareStatement(format("SELECT 1 FROM `%home_data%` h JOIN `%saved_position_data%` s ON h.saved_position_id=s.id WHERE h.owner_uuid=? AND LOWER(s.name)=LOWER(?) LIMIT 1 FOR UPDATE"))){
++                        st.setString(1,actor.toString());st.setString(2,proposed);
++                        try(var rs=st.executeQuery()){if(rs.next())throw new net.william278.huskhomes.util.ValidationException(net.william278.huskhomes.util.ValidationException.Type.NAME_TAKEN);}
++                    }
 +                }
-+                try(var st=c.prepareStatement(format("UPDATE `%saved_position_data%` SET name=? WHERE id=?"))){
-+                    st.setString(1,after);st.setInt(2,saved);if(st.executeUpdate()!=1)throw new SQLException("Expected one owned-home metadata row");
++                if(rename || !previous.equals(proposed)) {
++                    try(var st=c.prepareStatement(format("UPDATE `%saved_position_data%` SET "+(rename?"name":"description")+"=? WHERE id=?"))){
++                        st.setString(1,proposed);st.setInt(2,saved);if(st.executeUpdate()!=1)throw new SQLException("Expected one owned-home metadata row");
++                    }
 +                }
 +                c.commit();return true;
 +            }catch(SQLException|RuntimeException e){try{c.rollback();}catch(SQLException other){e.addSuppressed(other);}throw e;}
@@ -1280,7 +1342,7 @@
      }
  
      @Override
-@@ -894,7 +1229,28 @@
+@@ -894,7 +1245,28 @@
      }
  
      @Override
@@ -1309,7 +1371,7 @@
          try (Connection connection = getConnection()) {
              // Clear the user's current teleport
              try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
-@@ -1119,6 +1475,92 @@
+@@ -1119,6 +1491,92 @@
          }
      }
  
@@ -1402,7 +1464,7 @@
      @Override
      public void saveHome(@NotNull Home home) {
          getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
-@@ -1297,6 +1739,16 @@
+@@ -1297,6 +1755,16 @@
          }
      }
  
@@ -1419,7 +1481,7 @@
      @Override
      public int deleteAllWarps() {
          try (Connection connection = getConnection()) {
-@@ -1346,12 +1798,12 @@
+@@ -1346,12 +1814,12 @@
      }
  
      @Override

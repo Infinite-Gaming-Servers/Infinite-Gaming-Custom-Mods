@@ -4,7 +4,7 @@ This is the recovery source for Trailhome's MariaDB-backed server mod. The patch
 
 | Patch | Source |
 | --- | --- |
-| 01-common | MariaDB database provider and DDL, home/warp creation, self-owned home renaming and relocation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming, description editing and relocation, confirmed bulk deletion |
+| 01-common | MariaDB database provider and DDL, home/warp creation, self-owned home renaming, descriptions and relocation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp renaming, description editing and relocation, confirmed bulk deletion |
 | 02-forge119 | Forge 1.19.2 native commands, events, players, tasks and mod descriptor |
 | 03-forge120 | Forge 1.20.1 native commands, events, players, tasks and mod descriptor |
 | 04-neoforge121 | NeoForge 1.21.1 adapters, including custom-dimension spawn isolation |
@@ -19,6 +19,8 @@ Operator `/editwarp <name-or-uuid> relocate` moves a locally hosted warp to the 
 A player can rename their own local home with `/edithome <name-or-uuid> rename <new-name>`. A self-qualified name is also accepted. This direct rename works within the acting player's UUID and server: it does not resolve another person's home through a staff permission. It keeps the home's saved location, ID and visibility unchanged, and checks name conflicts only in that owner's home namespace. An unavailable database returns an error rather than a false confirmation.
 
 To move a home without deleting and recreating it, stand at the new spot and use `/edithome <name-or-uuid> relocate`. This changes only your own local home, preserving its ID, label, visibility, and previous travel history. The saved destination includes the dimension and direction you are facing. A cancelled or redirected edit does not move your home. If the coordinates change while the edit event is running, reopen the editor rather than overwriting the newer location.
+
+Use `/edithome <name-or-uuid> description <text>` to describe your own home on this server. Multiword descriptions are supported. The database holds up to 255 characters; the server's existing description rules still apply. A note cannot overwrite a different description saved during the edit, or change another record that shares its metadata. Explicitly cancelled home edits leave the old note, name, and location in place.
 
 ## Reconstruct the source
 

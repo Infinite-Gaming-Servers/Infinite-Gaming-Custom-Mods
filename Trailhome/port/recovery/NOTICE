@@ -4,7 +4,7 @@ HuskHomes copyright William278 and contributors. Apache License, Version 2.0.
 https://github.com/WiIIiam278/HuskHomes
 
 Changes for Trailhome: direct MariaDB operation and realm filtering; server-side
-command, event, task, saved-position, teleport, self-owned home renaming and relocation, scoped warp editing, and warmup adapters for Forge,
+command, event, task, saved-position, teleport, self-owned home renaming, description editing and relocation, scoped warp editing, and warmup adapters for Forge,
 NeoForge and Fabric. Changed upstream source retains upstream copyright.
 The original project does not endorse this port.
 
