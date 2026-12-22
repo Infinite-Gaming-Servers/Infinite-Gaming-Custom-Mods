@@ -23,27 +23,67 @@ import net.minecraft.server.MinecraftServer;
 public final class ForgePreview {
     private record ViewState(MinecraftServer server,UpstreamCatalogue table){}
     private ViewState current;
+    private CatalogueReader reader;
     public void start(MinecraftServer s){
+        if (reader != null) reader.close();
+        reader = new CatalogueReader();
         UpstreamCatalogue view=UpstreamCatalogue.empty();
         try {
             view=UpstreamCatalogue.read(FMLPaths.CONFIGDIR.get().resolve("igs-excellentcrates-preview-copy"));
         } catch(IOException|RuntimeException refused){/* Whole isolated copy refused; do not read any alternative path. */}
         current=new ViewState(s,view);
     }
-    public void stop(MinecraftServer s){if(current!=null&&current.server()==s)current=null;}
+    public void stop(MinecraftServer s){if(current!=null&&current.server()==s){reader.close();current=null;}}
     private UpstreamCatalogue catalogue(){return current==null?UpstreamCatalogue.empty():current.table();}
     public void registerCurrent(CommandDispatcher<CommandSourceStack> d){
-        register(d,this::permit,this::currentStaff,this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
-            (source,row)->present(source,row,PreviewMenu.View.MILESTONES));
+        if (!register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
+            (source,row)->present(source,row,PreviewMenu.View.MILESTONES))) return;
+        var browse = d.getRoot().getChild("igscrates").getChild("browse");
+        browse.addChild(literal("reload").requires(s -> allowed(s, CratePermission.RELOAD))
+            .executes(ctx -> refresh(ctx.getSource(), CratePermission.RELOAD)).build());
+        browse.addChild(literal("validate").requires(s -> allowed(s, CratePermission.VALIDATE))
+            .executes(ctx -> refresh(ctx.getSource(), CratePermission.VALIDATE)).build());
+    }
+
+    private static void feedback(CommandSourceStack source, String message) {
+        source.sendSuccess(Component.literal(message), false);
+    }
+
+    private int refresh(CommandSourceStack source, CratePermission permission) {
+        if (!allowed(source, permission)) return 0;
+        var view = current;
+        var player = source.getPlayer();
+        var connection = player.connection;
+        var folder = FMLPaths.CONFIGDIR.get().resolve("igs-excellentcrates-preview-copy");
+        boolean queued = reader.submit(folder, view.server()::execute, result -> {
+            if (current != view || !sameSession(player, player, connection, allowed(source, permission))) return;
+            if (result.isEmpty()) {
+                feedback(source, "Could not read the copied crate configuration. Previous catalogue retained.");
+                return;
+            }
+            var input = result.get();
+            UpstreamCatalogue next;
+            try {
+                next = UpstreamCatalogue.parse(input.configuration(), input.keys(), input.crates());
+            } catch (RuntimeException invalid) {
+                feedback(source, "Invalid crate configuration. Previous catalogue retained.");
+                return;
+            }
+            boolean reload = permission == CratePermission.RELOAD;
+            if (reload) current = new ViewState(view.server(), next);
+            feedback(source, (reload ? "Loaded " : "Validated ") + next.ids().size() + " crate previews.");
+        });
+        if (!queued) feedback(source, "A catalogue check is already running.");
+        return queued ? 1 : 0;
     }
     private boolean permitted(ServerPlayer p){
         return current!=null&&ForgeStartup.currentDisplayViewer(current.server(),p);
     }
     private boolean permit(CommandSourceStack s){return current!=null&&s.getServer()==current.server()&&permitted(s.getPlayer());}
-    private boolean currentStaff(CommandSourceStack s){
+    private boolean allowed(CommandSourceStack s, CratePermission permission){
         var player = s.getPlayer();
         if (player == null || !permit(s) || s.withSource(player) != s) return false;
-        return CratePermission.STATUS.allows(player.getUUID(), s.hasPermission(2) && player.hasPermissions(2),
+        return permission.allows(player.getUUID(), s.hasPermission(2) && player.hasPermissions(2),
             net.minecraftforge.fml.loading.FMLLoader.getLoadingModList().getModFileById("luckperms") != null);
     }
     static boolean sameSession(ServerPlayer owner,Player viewer,ServerGamePacketListenerImpl connection,boolean trustedCurrent){

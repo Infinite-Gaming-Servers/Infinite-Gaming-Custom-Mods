@@ -6,6 +6,7 @@ import net.luckperms.api.util.Tristate;
 
 /** Only query loaded online users. Never perform storage lookups on the server thread. */
 enum CratePermission {
+    RELOAD("igs.crates.admin.reload"),
     STATUS("igs.crates.admin.status"),
     VALIDATE("igs.crates.admin.validate");
 

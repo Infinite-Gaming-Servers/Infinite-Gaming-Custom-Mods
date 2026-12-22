@@ -303,10 +303,10 @@ public final class DetachedBrowserProof {
         var p=nativeCopy.resolve("crates/harvest.yml");Files.writeString(p,BASE+M);
         ck("real file read takes only validated copied authoring source and leaves exact bytes unchanged",
             UpstreamCatalogue.read(nativeCopy,nativeRegistry).crate("harvest").orElseThrow().milestones().visible()&&Files.readString(p).equals(BASE+M));
+        DetachedEventsProof.run(nativeRegistry,staffFeedback.source(4));
         Files.delete(p);Files.createSymbolicLink(p,nativeCopy.resolve("config.yml"));
         boolean blocked=false;try{UpstreamCatalogue.read(nativeCopy,nativeRegistry);}catch(java.io.IOException refused){blocked=true;}
         ck("symlinked authoring config cannot reach unrelated source files",blocked);
         NeoAdmissionProof.run(Path.of(args[0]),Path.of(args[1]));
-        DetachedEventsProof.run(nativeRegistry,staffFeedback.source(4));
     }
 }
