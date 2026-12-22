@@ -71,3 +71,16 @@ Keep the sibling `shared/` directory in the checkout. From each loader folder, r
 ## License and attribution
 
 The native adapter source is provided under GPL-3.0-only; the complete license text is included in each loader directory. This is an independent Infinite Gaming Servers native implementation for compatibility with **ExcellentCrates** by **NightExpress** ([upstream](https://github.com/nulli0n/ExcellentCrates-spigot)). ExcellentCrates and NightCore are not bundled. Minecraft, Mojang mappings, Forge, NeoForge, Java runtimes and vendor binaries remain under their respective licenses and are not redistributed here. The build references the unmodified SnakeYAML Engine 2.10 library (Apache-2.0); this checkpoint includes no library binaries.
+
+## Virtual key regression test
+
+Use a disposable MariaDB instance with verified TLS. Create an empty voting key schema, apply `admin-keys.sql`, insert realm singleton `(1,'test')` and catalogue key `normal`. Configure the five IGS_CRATES environment variables for that test database only. This test creates balances and receipts. Discard the database after each run.
+
+Set CP to the built runtime module and its Brigadier JAR separated by the platform classpath separator. With JDK 21 on Unix run
+
+```sh
+javac --release 17 -cp "$CP" -d build/key-test qa/key-admin/KeyCheck.java
+java -ea -cp "build/key-test:$CP" dev.igs.crates.preview.KeyCheck
+```
+
+The dispatcher test supplies a synthetic authorization predicate. It exercises the actual command parser, worker and database, without loading a Minecraft player or LuckPerms provider.
