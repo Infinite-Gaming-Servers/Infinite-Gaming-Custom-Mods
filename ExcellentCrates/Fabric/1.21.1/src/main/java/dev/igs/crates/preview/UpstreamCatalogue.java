@@ -31,6 +31,9 @@ final class UpstreamCatalogue {
     }
     record Key(String id,String name){}
     record Gate(Key key,int amount){}
+    record Price(String name,Optional<Picture> icon,List<Gate> entries){
+        Price{entries=List.copyOf(entries);}
+    }
     record ItemFee(String currency,Picture unit,int amount){}
     record Reward(String id,String tier,double weight,List<Picture> items,Picture icon,boolean custom,boolean originalQuoteShape){
         Reward{items=List.copyOf(items);}
@@ -45,8 +48,8 @@ final class UpstreamCatalogue {
         int finalThreshold(){return visible()?endpoints.getLast().threshold():0;}
     }
     record Crate(String id,String name,Optional<Gate> gate,int cooldownSeconds,int openingLimit,List<Odds> odds,
-                 ConfiguredMilestones milestones, Map<String,Double> rarityWeights, Optional<ItemFee> itemFee){
-        Crate{odds=List.copyOf(odds);Objects.requireNonNull(milestones);rarityWeights=Map.copyOf(rarityWeights);}
+                 ConfiguredMilestones milestones, Map<String,Double> rarityWeights, Optional<ItemFee> itemFee, List<Price> prices){
+        Crate{odds=List.copyOf(odds);Objects.requireNonNull(milestones);rarityWeights=Map.copyOf(rarityWeights);prices=List.copyOf(prices);}
     }
     private final SortedMap<String,Crate> crates;
     private UpstreamCatalogue(Map<String,Crate> c){crates=Collections.unmodifiableSortedMap(new TreeMap<>(c));}
@@ -168,8 +171,11 @@ final class UpstreamCatalogue {
             if(bool(c.get("Enabled"))){require(value>0,"COOLDOWN");cooldown=value;}
         }
         if(m.containsKey("OpeningLimits"))cap=num(body(m.get("OpeningLimits"),"Amount").get("Amount"),0,1_000_000,"OPEN_LIMIT");
-        Object costData=m.getOrDefault("CostOptions",Map.of());
-        Optional<Gate> gate=currencies==null?cost(costData,all,verify):Optional.empty();
+        var costData=body(m.getOrDefault("CostOptions",Map.of()));
+        List<Price> prices=currencies==null?prices(costData,all,verify):List.of();
+        // Keep the existing held-quote subset even when disabled alternatives are present.
+        Optional<Gate> gate=prices.size()==1&&costData.size()==1&&prices.getFirst().entries().size()==1
+            ?Optional.of(prices.getFirst().entries().getFirst()):Optional.empty();
         Optional<ItemFee> itemFee=currencies==null?Optional.empty():Optional.of(currencyFee(costData,currencies,verify));
         var rows=body(body(m.get("Rewards"),"List").get("List"));
         require(!rows.isEmpty()&&rows.size()<=216,"REWARD_BOUNDS");
@@ -181,7 +187,7 @@ final class UpstreamCatalogue {
         var odds=new ArrayList<Odds>();
         for(int i=0;i<rs.size();i++)odds.add(new Odds(rs.get(i),base.get(i)));
         return new Crate(id,literal(m.get("Name")),gate,cooldown,cap,odds,
-            configured(m.getOrDefault("Milestones",Map.of()),milestoneSetting,rs),tier,itemFee);
+            configured(m.getOrDefault("Milestones",Map.of()),milestoneSetting,rs),tier,itemFee,prices);
     }
     private static ConfiguredMilestones configured(Object value,Optional<Boolean> setting,List<Reward> all){
         // Pinned upstream does not read per-crate milestones when its global setting is explicitly false.
@@ -206,19 +212,38 @@ final class UpstreamCatalogue {
         return new ConfiguredMilestones(repeat,new ArrayList<>(thresholds.values()));
     }
     private record PricedKey(String id,int amount){}
-    private static Optional<Gate> cost(Object o,Map<String,Key> all,Consumer<Picture> verify){
-        return costKey(o,verify).map(price->{
-            Key key=all.get(price.id());
-            require(key!=null,"UNRESOLVED_KEY");
-            return new Gate(key,price.amount());
-        });
+    private static List<Price> prices(Map<String,Object> options,Map<String,Key> keys,Consumer<Picture> verify){
+        require(options.size()<=9,"COST_OPTIONS_BOUNDS");
+        var prices=new ArrayList<Price>();
+        for(var option:options.entrySet()){
+            id(option.getKey());
+            var fields=body(option.getValue(),"Enabled","Name","Icon","Entries");
+            boolean enabled=bool(fields.get("Enabled"));
+            String name=literal(fields.get("Name"));
+            var icon=fields.containsKey("Icon")?Optional.of(picture(fields.get("Icon"),verify)):Optional.<Picture>empty();
+            var entries=body(fields.get("Entries"));
+            require(!entries.isEmpty()&&entries.size()<=4,"COST_ENTRIES_BOUNDS");
+            var costs=new ArrayList<Gate>();
+            var seen=new HashSet<String>();
+            for(var row:entries.values()){
+                var price=pricedKey(row);
+                Key key=keys.get(price.id());
+                require(key!=null,"UNRESOLVED_KEY");
+                require(seen.add(key.id()),"DUPLICATE_PRICE_KEY");
+                costs.add(new Gate(key,price.amount()));
+            }
+            if(enabled)prices.add(new Price(name,icon,costs));
+        }
+        require(options.isEmpty()||!prices.isEmpty(),"NO_ENABLED_PRICE");
+        return List.copyOf(prices);
     }
     private static Optional<PricedKey> costKey(Object o,Consumer<Picture> verify){
-        var row=costRow(o,verify);
-        if(row.isEmpty())return Optional.empty();
-        var tokens=body(row.get(),"Type","Key","Amount");
+        return costRow(o,verify).map(UpstreamCatalogue::pricedKey);
+    }
+    private static PricedKey pricedKey(Object row){
+        var tokens=body(row,"Type","Key","Amount");
         require("key".equals(tokens.get("Type")),"CURRENCY_OR_ITEM_COST");
-        return Optional.of(new PricedKey(id(tokens.get("Key")),num(tokens.get("Amount"),1,64,"KEY_AMOUNT")));
+        return new PricedKey(id(tokens.get("Key")),num(tokens.get("Amount"),1,64,"KEY_AMOUNT"));
     }
     private static ItemFee currencyFee(Object o,Map<String,Picture> currencies,Consumer<Picture> verify){
         var row=costRow(o,verify).orElseThrow(()->deny("NO_ITEM_CURRENCY"));

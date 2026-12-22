@@ -8,6 +8,10 @@ Click a reward with a custom icon or multiple item stacks to see its **actual co
 
 The supported copied configuration uses vanilla, metadata-free stacks recognized by the target game. A reward can contain 1–27 stacks. Their numbered sections must form a complete set starting at zero, but the menu follows the order they appear in the file. If the keys appear as `2, 0, 1`, stack `2` appears first. Setting `Custom_Preview: true` selects its `PreviewData` icon; false or omitted uses the first prize stack. Bundle and custom-icon shapes are for display only and do not become payable offers. See the [native verification](qa/opening-custody/SOURCE-INDEX.md#custom-icons-and-bundled-prize-contents).
 
+### Viewing configured payments
+
+Choose **View configured payment options** in the reward or milestone screen. Each slot shows one alternative and lists every virtual key that option requires. The browser supports up to nine options with up to four distinct virtual keys each. Disabled options are hidden after validation. Returning from this screen restores the previous view and page. The held planner still requires one configured option containing exactly one virtual key of quantity one.
+
 ## Reward selection
 
 A roll first chooses one eligible rarity, then one eligible reward within that rarity. The same weighted buckets power the preview calculation. Adding more rewards to one rarity does not raise the rarity’s overall odds. Equal weights are supported; stable configuration IDs order tied buckets. This preserves relative odds, not a specific seeded sequence from upstream hash-map iteration. The preview describes configured chances, not player-specific chances after permissions or cooldowns.
@@ -16,6 +20,7 @@ A roll first chooses one eligible rarity, then one eligible reward within that r
 
 - `bash verify-odds.sh` runs deterministic boundary, distribution, and validation tests with a local JDK 17 or newer.
 - `bash build-fabric.sh` compiles the server module with JDK 21 and a pre-provisioned **intermediary-mapped Fabric 1.21.1** compilation classpath. Supply that classpath in `FABRIC_COMPILE_CLASSPATH` (Minecraft server, Loader 0.19.5, matching Fabric API 0.116.18 modules and their compile dependencies) and the original Maven Central SnakeYAML Engine 2.10 JAR in `SNAKEYAML_ENGINE_JAR`. No game binaries or dependency downloads are included.
+- `bash verify-prices.sh` uses the same inputs to build the candidate and check copied payment options and held-quote eligibility.
 
 An exact cloud Fabric GameTest is not a signed-in player session. Neither the odds tests nor a successful compilation enables or qualifies live reward delivery.
 

@@ -29,10 +29,16 @@ public final class BundlePreviewCheck {
         Lab(class_3222 p)throws Exception{
             owner=p;reg=p.method_51469().method_8503().method_30611();
             root=Files.createTempDirectory(Path.of(".").toAbsolutePath().normalize(),"bundle-config-");Files.writeString(root.resolve("config.yml"),SETTINGS);
-            Files.writeString(Files.createDirectory(root.resolve("keys")).resolve("normal.yml"),"Name: Normal Key\nVirtual: true\n");
+            var keys=Files.createDirectory(root.resolve("keys"));
+            Files.writeString(keys.resolve("normal.yml"),"Name: Normal Key\nVirtual: true\n");
+            Files.writeString(keys.resolve("bonus.yml"),"Name: Bonus Key\nVirtual: true\n");
             crate=Files.createDirectory(root.resolve("crates")).resolve("garden.yml");
         }
-        UpstreamCatalogue.Crate load(String src)throws Exception{Files.writeString(crate,HEADER+src);return UpstreamCatalogue.read(root,reg).crate("garden").orElseThrow();}
+        UpstreamCatalogue.Crate load(String src)throws Exception{return load(HEADER,src);}
+        UpstreamCatalogue.Crate load(String header,String src)throws Exception{
+            Files.writeString(crate,header+src);
+            return UpstreamCatalogue.read(root,reg).crate("garden").orElseThrow();
+        }
         boolean refuses(String src,String why)throws Exception{try{load(src);return false;}catch(IllegalArgumentException e){return ("Unsupported ExcellentCrates input: "+why).equals(e.getMessage());}}
         PreviewMenu open(UpstreamCatalogue.Crate c){return new PreviewMenu(7,owner.method_31548(),owner,actor->actor==owner,c,reg);}
     }
@@ -82,6 +88,35 @@ public final class BundlePreviewCheck {
         var closed=new PreviewMenu(8,owner.method_31548(),owner,ignored->false,crate,l.reg);click(closed,0,owner);
         ok(21,"closed or mismatched session cannot navigate an old details handler",is(closed,0,"amethyst_shard",7)&&closed.method_34255().method_7960());
         encounterOrder(l,owner);
+        paymentOptions(l,owner);
+    }
+    private static void paymentOptions(Lab lab,class_3222 owner)throws Exception{
+        String compound="""
+              combined:
+                Enabled: true
+                Name: Combined keys
+                Entries:
+                  0: {Type: key, Key: bonus, Amount: 2}
+                  1: {Type: key, Key: normal, Amount: 3}
+            """;
+        var rewards=new StringBuilder();
+        for(int i=0;i<46;i++)rewards.append(row("prize"+i,null,null,List.of(entry("diamond",1))));
+        rewards.append("Milestones:\n  List:\n    prize: {Openings: 5, Reward_Id: prize45}\n");
+        var catalogue=lab.load(HEADER.replace("Rewards:\n",compound+"Rewards:\n"),rewards.toString());
+        var menu=lab.open(catalogue);
+        click(menu,PreviewMenu.NEXT,owner);
+        click(menu,PreviewMenu.PRICES,owner);
+        checkNew("Payment preview displays separate alternatives and all required keys",
+            lore(menu,0).contains("1 x Normal Key [normal]")&&lore(menu,1).containsAll(List.of("2 x Bonus Key [bonus]","3 x Normal Key [normal]")));
+        click(menu,1,owner);
+        checkNew("Choosing a displayed price cannot select it or move stock",
+            lore(menu,1).contains("2 x Bonus Key [bonus]")&&menu.method_7601(owner,1).method_7960()&&menu.method_34255().method_7960());
+        click(menu,PreviewMenu.PRICES,owner);
+        checkNew("Payment details return to the original reward page",menu.previewPage()==1&&lore(menu,0).contains("Reward ID: prize45"));
+        click(menu,PreviewMenu.VIEW,owner);
+        click(menu,PreviewMenu.PRICES,owner);
+        click(menu,PreviewMenu.PRICES,owner);
+        checkNew("Payment details return to the original milestone",menu.currentView()==PreviewMenu.View.MILESTONES&&lore(menu,0).contains("Configured threshold: 5 openings"));
     }
     /** Keep test values attached to their original keys, independently of their position in the YAML. */
     private static String permute(String base,List<String> contents,int... indices){
