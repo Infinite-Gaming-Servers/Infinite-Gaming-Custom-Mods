@@ -13,7 +13,7 @@ public class KeyCheck {
         var request = UUID.randomUUID();
         var connect = KeyCommands.class.getDeclaredMethod("connect");
         connect.setAccessible(true);
-        try (var service = new KeyCommands<String>(s -> true, s -> admin, (s,t) -> {}, Runnable::run)) {
+        try (var service = new KeyCommands<String>((s, permission) -> true, s -> admin, (s,t) -> {}, Runnable::run)) {
             KeyLedger keys = (KeyLedger)connect.invoke(service);
             assert keys.apply(admin,player,"normal",0,null) == 0;
             assert keys.apply(admin,player,"normal",3,request) == 3;
@@ -45,14 +45,20 @@ public class KeyCheck {
         }
         var responses = new LinkedBlockingQueue<String>();
         var dispatcher = new CommandDispatcher<String>();
-        try (var service = new KeyCommands<String>("admin"::equals, s -> admin,
+        java.util.function.BiPredicate<String,CratePermission> access = (source, permission) ->
+            source.equals("admin") || source.equals("viewer") && permission == CratePermission.KEY_BALANCE;
+        try (var service = new KeyCommands<String>(access, s -> admin,
                 (s, message) -> responses.add(message), Runnable::run)) {
-            KeyCommands.register(dispatcher.getRoot(), "admin"::equals, () -> service);
+            KeyCommands.register(dispatcher.getRoot(), access, () -> service);
             String give = "keys give " + player + " normal ";
             String mutation = give + "2 " + UUID.randomUUID();
             try {
                 dispatcher.execute(mutation, "visitor");
                 throw new AssertionError("unauthorized grant");
+            } catch (CommandSyntaxException expected) {}
+            try {
+                dispatcher.execute(mutation, "viewer");
+                throw new AssertionError("balance-only user granted keys");
             } catch (CommandSyntaxException expected) {}
             for (String invalid : List.of("0", "-1", "1000001")) {
                 try {
@@ -68,7 +74,7 @@ public class KeyCheck {
             }
             assert dispatcher.execute("keys take " + player + " normal 2 " + UUID.randomUUID(), "admin") == 1;
             assert responses.poll(15, TimeUnit.SECONDS).endsWith(": 1");
-            assert dispatcher.execute("keys balance " + player + " normal", "admin") == 1;
+            assert dispatcher.execute("keys balance " + player + " normal", "viewer") == 1;
             assert "Current balance: 1".equals(responses.poll(15, TimeUnit.SECONDS));
         }
         System.out.println("PASS command access, bounds, UUID, replay, debit and balance");

@@ -18,6 +18,8 @@ Set server process variables `IGS_CRATES_ENDPOINT` (host:port/schema), `IGS_CRAT
 
 ## Staff permissions
 
+Grant `igs.crates.admin.keys.balance` for inspection, `igs.crates.admin.keys.give` for credit or `igs.crates.admin.keys.take` for debit. Each action checks its own node first, then `igs.crates.admin.keys`, then `igs.crates.admin`, then the operator fallback. An explicit denial ends the lookup.
+
 For LuckPerms servers, grant the admin group access with `/lp group admin permission set igs.crates.admin true`. For status alone, grant `igs.crates.admin.status` for `/igscrates browse status`.
 The copied configuration check `/igscrates browse validate <crate>` uses `igs.crates.admin.validate`.
 
@@ -95,3 +97,10 @@ java -ea -cp "build/key-test:$CP" dev.igs.crates.preview.KeyCheck
 ```
 
 The dispatcher test supplies a synthetic authorization predicate. It exercises the actual command parser, worker and database, without loading a Minecraft player or LuckPerms provider.
+
+For the simulated permission checks, add the pinned LuckPerms API to CP and run
+
+```sh
+javac --release 17 -cp "$CP" -d build/key-test qa/key-admin/PermissionCheck.java
+java -ea -cp "build/key-test:$CP" dev.igs.crates.preview.PermissionCheck
+```
