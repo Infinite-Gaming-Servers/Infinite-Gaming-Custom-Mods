@@ -61,10 +61,17 @@ final class UpstreamCatalogue {
     private static final LoadSettings YAML=LoadSettings.builder().setCodePointLimit(YAML_BOUND)
         .setAllowDuplicateKeys(false).setAllowRecursiveKeys(false).setMaxAliasesForCollections(0).build();
     static UpstreamCatalogue read(Path path,class_7225.class_7874 r)throws IOException {
+        var input = copy(path);
+        return parse(input.configuration(), input.keys(), input.crates(),r);
+    }
+
+    record Copy(String configuration, Map<String,String> keys, Map<String,String> crates) {}
+
+    static Copy copy(Path path) throws IOException {
         Path dir=path.toAbsolutePath().normalize();
         if(!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS)||!dir.toRealPath().equals(dir))throw new IOException("No isolated ExcellentCrates copy");
         Map<String,String> keys=files(dir.resolve("keys")),crates=files(dir.resolve("crates"));
-        return parse(readText(dir.resolve("config.yml")),keys,crates,r);
+        return new Copy(readText(dir.resolve("config.yml")), Map.copyOf(keys), Map.copyOf(crates));
     }
     /** Explicit two-source route. Missing currency definitions never become virtual keys or free prices. */
     static Crate readItemCurrency(Path path,String crateId,class_7225.class_7874 r)throws IOException{
