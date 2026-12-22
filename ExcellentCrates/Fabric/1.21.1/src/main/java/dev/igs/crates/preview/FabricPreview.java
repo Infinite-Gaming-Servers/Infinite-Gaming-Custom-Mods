@@ -18,9 +18,13 @@ public final class FabricPreview {
     private record ViewState(MinecraftServer server,UpstreamCatalogue table,EditorQueue reviews){}
     private ViewState current;
     private CatalogueReader reader;
+    private KeyCommands<class_2168> keys;
     public void start(MinecraftServer s){
         if (reader != null) reader.close();
         reader = new CatalogueReader();
+        if (keys != null) keys.close();
+        keys = new KeyCommands<>(source -> allowed(source, CratePermission.KEYS),
+            source -> source.method_44023().method_5667(), FabricPreview::feedback, s::execute);
         UpstreamCatalogue view=UpstreamCatalogue.empty();
         try {
             view=UpstreamCatalogue.read(FabricLoader.getInstance().getConfigDir().resolve("igs-excellentcrates-preview-copy"),s.method_30611());
@@ -29,13 +33,14 @@ public final class FabricPreview {
         current=new ViewState(s,view,new EditorQueue(FabricLoader.getInstance().getConfigDir(),s::execute));
     }
     public void stop(MinecraftServer s){
-        if(current!=null&&current.server()==s){reader.close();var previous=current;current=null;previous.reviews().close();}
+        if(current!=null&&current.server()==s){reader.close();keys.close();var previous=current;current=null;previous.reviews().close();}
     }
     private UpstreamCatalogue catalogue(){return current==null?UpstreamCatalogue.empty():current.table();}
     public void registerCurrent(CommandDispatcher<class_2168> d){
         if (!register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
             (source,row)->present(source,row,PreviewMenu.View.MILESTONES),this::review, s -> allowed(s, CratePermission.VALIDATE))) return;
         var browse = d.getRoot().getChild("igscrates").getChild("browse");
+        KeyCommands.register(browse, source -> allowed(source, CratePermission.KEYS), () -> keys);
         browse.addChild(literal("reload").requires(s -> allowed(s, CratePermission.RELOAD))
             .executes(ctx -> refresh(ctx.getSource(), CratePermission.RELOAD)).build());
     }
