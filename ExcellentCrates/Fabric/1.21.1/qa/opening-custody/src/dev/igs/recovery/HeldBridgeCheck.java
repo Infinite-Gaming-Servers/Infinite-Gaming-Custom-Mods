@@ -31,7 +31,7 @@ final class HeldBridgeCheck {
         return HeldMenuCheck.inspect(dir,f.p,true);
     }
     static void cases(WeightedOpeningGameTest.Fixture f,ConfiguredOffer.QuoteBasis offer,String previousReview)throws Exception{
-        var q=draft(OWNER);var otherKey=new OfferJournal.Identity("orchard","normal");var otherCrate=new OfferJournal.Identity("garden","orchard_key");
+        var q=draft(OWNER);var stock=new OfferJournal.StockBasis(q.lease(),REALM,EPOCH,q.award(),q.base(),q.other());var otherKey=new OfferJournal.Identity("orchard","normal");var otherCrate=new OfferJournal.Identity("garden","orchard_key");
         try(var c=f.admin.getConnection();var s=c.createStatement();var b=c.prepareStatement("INSERT INTO virtual_key_balance(player,key_id,quantity) VALUES(?, ?,1)");var g=c.prepareStatement("INSERT INTO "+AUTH+"weight_identity(owner,grants) VALUES(?,'-')")){
             s.executeUpdate("INSERT INTO virtual_key_catalog VALUES('orchard_key')");
             b.setBytes(1,id(OWNER));b.setString(2,"normal");b.executeUpdate();g.setBytes(1,id(OWNER));g.executeUpdate();
@@ -64,13 +64,13 @@ final class HeldBridgeCheck {
         checkNew("HO15 typed quote stays held even if the old test lane separately grants its legacy binding",
             f.engine.reserve(held)==Result.HOLD&&count(f.recorder,"mixed_intent",OWNER)==0);
         try(var c=f.recorder.getConnection()){
-            boolean refused=false;try{OfferJournal.selectHeld(c,OWNER,ATTEMPT,EXPECTED,offer);}catch(SQLException x){refused=x.getMessage().contains("caller-owned transaction");}
+            boolean refused=false;try{OfferJournal.selectHeld(c,OWNER,ATTEMPT,EXPECTED,offer,stock);}catch(SQLException x){refused=x.getMessage().contains("caller-owned transaction");}
             checkNew("HO16 autocommit refuses selection before querying or generating a server outcome",refused);
         }
         // Exercise the actual server-owned random entry, without a menu-supplied draw or a test RNG.
         try(var c=f.recorder.getConnection();var other=f.recorder.getConnection()){
             c.setAutoCommit(false);other.setAutoCommit(false);var separate=new UUID(0x4f66666572L,21);
-            var token=OfferJournal.selectHeld(c,OWNER,separate,EXPECTED,offer).orElseThrow();
+            var token=OfferJournal.selectHeld(c,OWNER,separate,EXPECTED,offer,stock).orElseThrow();
             checkNew("HO19 public server RNG selects an allowed option after the same reviewed price query",
                  offer.describe(token.selected().id()).filter(token.selected()::equals).isPresent());
             checkNew("HO20 held decision cannot be appended using a different MariaDB connection",
@@ -82,7 +82,7 @@ final class HeldBridgeCheck {
             c.rollback();other.rollback();
             checkNew("HO24 rolling back then reusing the same JDBC connection invalidates an unspent held draw",
                  stale(()->OfferJournal.append(c,separate,OWNER,"0".repeat(64),token)));
-            var newToken=OfferJournal.selectHeld(c,OWNER,separate,EXPECTED,offer).orElseThrow();c.commit();
+            var newToken=OfferJournal.selectHeld(c,OWNER,separate,EXPECTED,offer,stock).orElseThrow();c.commit();
             checkNew("HO25 committing then reusing the same JDBC connection cannot resurrect the prior decision",
                  stale(()->OfferJournal.append(c,separate,OWNER,"0".repeat(64),newToken)));
             c.rollback();

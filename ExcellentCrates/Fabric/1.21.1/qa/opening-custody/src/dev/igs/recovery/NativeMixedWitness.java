@@ -128,17 +128,7 @@ final class NativeMixedWitness {
         return switch(mode){case FREE_VIRTUAL->-1;case ITEM_COST->ITEM_SLOT;case ISSUED_KEY->KEY_SLOT;};
     }
     static String others(Image i,Mode mode,int award){
-        try {
-            var heap=new ByteArrayOutputStream();
-            try(var d=new DataOutputStream(heap)){
-                for(var e:new TreeMap<>(i.inventory()).entrySet()){
-                    if(e.getKey()==debit(mode)||e.getKey()==award)continue;
-                    var raw=e.getValue().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                    d.writeInt(e.getKey());d.writeInt(raw.length);d.write(raw);
-                }
-            }
-            return MixedCustodyProof.sha(heap.toByteArray());
-        }catch(IOException impossible){throw new IllegalStateException(impossible);}
+        return dev.igs.crates.preview.StockOfferProbe.slotDigest(i.inventory(),debit(mode),award);
     }
     private static class_2487 custom(class_2487 stack){return stack.method_10562("components").method_10562(CUSTOM);}
     private static boolean marked(class_2487 r,Quote q){

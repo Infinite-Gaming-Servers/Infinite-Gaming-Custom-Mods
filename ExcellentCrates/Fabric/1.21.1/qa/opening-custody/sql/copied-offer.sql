@@ -6,6 +6,8 @@ CREATE TABLE copied_offer_terms (
  crate_id VARBINARY(32) NOT NULL,key_id VARBINARY(32) NOT NULL,price TINYINT NOT NULL CHECK(price=1),
  digest BINARY(32) NOT NULL,reward VARBINARY(32) NOT NULL,rarity VARBINARY(32) NOT NULL,item VARBINARY(64) NOT NULL,
  quantity TINYINT NOT NULL CHECK(quantity BETWEEN 1 AND 64),cap INT NOT NULL CHECK(cap BETWEEN 1 AND 99999),
+ lease_id BINARY(16) NOT NULL,realm VARBINARY(64) NOT NULL,epoch VARBINARY(96) NOT NULL,award_slot TINYINT NOT NULL CHECK(award_slot BETWEEN 0 AND 35),
+ base_primary BINARY(32) NOT NULL,other_slots BINARY(32) NOT NULL,
  seconds INT NOT NULL CHECK(seconds BETWEEN 1 AND 2592000),
  FOREIGN KEY(attempt,owner,binding) REFERENCES weighted_plan(attempt,owner,binding),
  FOREIGN KEY(key_id) REFERENCES virtual_key_catalog(key_id)

@@ -278,7 +278,9 @@ final class MixedCustodyProof {
                             if(!draft.digest(false,expected).equals(hex(r.getBytes(1))))return Optional.empty();
                             var copy=draft.with(Pin.parse(r.getString(2)));var binding=copy.digest(true,expected);
                             if(!binding.equals(hex(r.getBytes(3))))return Optional.empty();
-                            var terms=OfferJournal.find(c,draft.attempt(),draft.owner(),binding).orElse(null);
+                            var history=OfferJournal.snapshot(c,draft.attempt(),draft.owner(),binding).orElse(null);
+                            if(history==null||!history.stock().equals(stock(draft)))return Optional.empty();
+                            var terms=history.terms();
                             var pick=copy.pin();
                             if(terms==null||!terms.identity().equals(expected)||!terms.digest().equals(pick.digest())
                                    ||!terms.reward().equals(pick.name())||!terms.rarity().equals(pick.tier())
@@ -290,7 +292,7 @@ final class MixedCustodyProof {
                 }
                 if(basis==null||!basis.crate().equals(expected.crate())||!basis.key().equals(expected.key())
                         ||legacy(c,draft)||read(c,draft.owner(),"owner")!=null||occupiedPlan(c,draft))return Optional.empty();
-                var rolled=dev.igs.crates.preview.HeldMenuCheck.draw(c,draft.owner(),draft.attempt(),expected,basis,random==null?null:random::next).orElse(null);
+                var rolled=dev.igs.crates.preview.HeldMenuCheck.draw(c,draft.owner(),draft.attempt(),expected,basis,stock(draft),random==null?null:random::next).orElse(null);
                 if(rolled==null)return Optional.empty();
                 var o=rolled.selected();
                 var pin=new Pin(basis.digest(),o.rarity(),o.id(),o.item(),o.quantity(),now(c),new Fixed(basis.cap(),basis.period()),EMPTY,new Daily("-"),0);
@@ -298,6 +300,17 @@ final class MixedCustodyProof {
                 appendPlan(c,held,draft.digest(false,expected),binding);
                 OfferJournal.append(c,draft.attempt(),draft.owner(),binding,rolled);
                 c.commit();return Optional.of(held);
+            }finally{c.rollback();}
+        }
+    }
+    private static OfferJournal.StockBasis stock(Quote q){return new OfferJournal.StockBasis(q.lease(),REALM,EPOCH,q.award(),q.base(),q.other());}
+    Optional<OfferJournal.HeldSnapshot> inspectHeld(Quote draft,Identity expected)throws SQLException{
+        var q=planCopied(draft,expected,null,null).orElse(null);if(q==null)return Optional.empty();
+        try(var c=open()){
+            if(!qualifying(c))return Optional.empty();c.setAutoCommit(false);
+            try{if(!scope(c))return Optional.empty();
+                return OfferJournal.snapshot(c,q.attempt(),q.owner(),q.digest(true,expected))
+                    .filter(x->x.stock().equals(stock(q))&&x.terms().identity().equals(expected));
             }finally{c.rollback();}
         }
     }

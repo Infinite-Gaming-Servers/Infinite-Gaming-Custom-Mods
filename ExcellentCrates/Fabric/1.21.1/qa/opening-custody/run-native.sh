@@ -26,7 +26,7 @@ fi
 sdk=$(realpath "${FABRIC_SDK:?pinned official Fabric SDK}")
 candidate=$(realpath "${ADMISSION_CANDIDATE:?exact integrated read-only module}")
 printf '%s  %s
-' ab04790bc3340cd545e677c1a393aeaf1f240c720f013360fcd37c409afccc0e "$candidate" | sha256sum -c --status -
+' 76ba41911cd93c4ff16674d48f1d76095a9f01a86cb277cb828122f4fa2ee08f "$candidate" | sha256sum -c --status -
 mkdir -p "$dir/classes" "$dir/again" "$dir/fabric"
 mapfile -t vendor < <(find "$sdk/libraries" "$sdk/compile-fabric" -type f -name '*.jar'|LC_ALL=C sort)
 fabriccp="$candidate:$sdk/server-intermediary.jar:$sdk/launcher-libs/fabric-loader.jar:$sdk/launcher-libs/sponge-mixin.jar:$sdk/mods/fabric-gametest.jar:$jar$(printf ':%s' "${vendor[@]}")"
@@ -115,12 +115,32 @@ phase(){
  if [[ "$wanted" == 0 ]];then
    grep -q 'All 1 required tests passed' "$dir/$type.log"
    grep -q 'Opening route inactive' "$dir/$type.log"
+ elif [[ "$wanted" == 85 ]];then
+   grep -q 'QA REAL FABRIC HALT AFTER READ-ONLY NATIVE PRICE PROJECTION' "$dir/$type.log"
  elif [[ "$wanted" == 84 ]];then
    grep -q 'QA REAL FABRIC HALT AFTER VERIFIED STOCK RELEASE AND ORDINARY SAVE' "$dir/$type.log"
  else
    grep -q 'QA REAL MIXED FABRIC HALT AFTER THREE STOCK SAVES WITH THIRD RECEIPT PENDING' "$dir/$type.log"
  fi
 }
+if [[ "${1:-}" == "--stock-seam" ]];then
+ phase stock-seam 85
+ mapfile -t stock < <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
+ test "${#stock[@]}" = 1; sha256sum "${stock[@]}" > "$dir/seam.sha"
+ exact_read(){
+   test "$("${cli[@]}" -Nse "SELECT CONCAT(COUNT(*),':',LOWER(HEX(MIN(base_primary))),':',MAX(award_slot),':',MAX(key_id),':',MAX(quantity)) FROM igs_slot_custody_qa.copied_offer_terms")" = "1:$(cut -d' ' -f1 "$dir/seam.sha"):2:normal:4"
+   test "$("${cli[@]}" -Nse "SELECT (SELECT COUNT(*) FROM igs_slot_custody_qa.weighted_plan),(SELECT COUNT(*) FROM igs_slot_custody_qa.mixed_intent),(SELECT COUNT(*) FROM igs_slot_custody_qa.mixed_receipt),(SELECT COUNT(*) FROM igs_slot_authority_qa.mixed_receipt),(SELECT SUM(quantity) FROM igs_slot_custody_qa.virtual_key_balance)")" = "$(printf '1\t0\t0\t0\t2')"
+ }
+ exact_read; crash; exact_read
+ phase stock-seam-restart 0;exact_read
+ sha256sum -c --status "$dir/seam.sha"
+ cmp <(printf '%s\n' "${stock[@]}") <(find "$s" -type f -path '*/playerdata/*.dat*' | LC_ALL=C sort)
+ for n in $(seq -w 1 18);do test "$(grep -c "^PASS N HS$n " proofs/stock-seam.txt)" = 1;done
+ test "$(grep -c "^PASS N HS21 " proofs/stock-seam.txt)" = 1
+ for n in 19 20;do test "$(grep -c "^PASS N HS$n " proofs/stock-seam-restart.txt)" = 1;done
+ cat proofs/{stock-seam,stock-seam-restart}.txt;exit 0
+fi
+if [[ "$#" != 0 ]];then echo "Expected no arguments or --stock-seam" >&2;exit 2;fi
 phase boot 83
 mapfile -t snapshots < <(find "$s" -type f -path '*/playerdata/*.dat*'|LC_ALL=C sort)
 test "${#snapshots[@]}" = 2

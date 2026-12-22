@@ -71,7 +71,7 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
         return new Quote(OWNER,attempt,new UUID(0x4c65617365L,attempt.getLeastSignificantBits()),mode,seq,prior==null?null:prior.attempt(),
             mode==Mode.ISSUED_KEY?SERIAL:null,award,n,base.hash(),NativeMixedWitness.others(base,mode,award),null);
     }
-    private static void seed(DataSource issuer,DataSource admin)throws SQLException {
+    static void seed(DataSource issuer,DataSource admin)throws SQLException {
         try(var c=issuer.getConnection();var a=c.prepareStatement("INSERT INTO "+AUTH+"mixed_issuer(serial,owner,realm,epoch,key_slot,"
             +"category,carrier,wire_format,origin) VALUES(?,?,?,?,?,?,?,?,?)")){
             a.setBytes(1,id(SERIAL));a.setBytes(2,id(OWNER));a.setString(3,REALM);a.setString(4,EPOCH);a.setInt(5,KEY_SLOT);
@@ -586,6 +586,7 @@ public final class WeightedOpeningGameTest implements FabricGameTest {
         var phase=System.getenv("IGS_NATIVE_PHASE");
         if("yaml-replay".equals(phase)){CopiedCatalogueCheck.verifyRestart(f);return;}
         if("yaml".equals(phase)){CopiedCatalogueCheck.run(f);return;}
+        if("stock-seam".equals(phase)||"stock-seam-restart".equals(phase)){HeldStockCheck.run(f,phase.endsWith("restart"));return;}
         if("boot".equals(phase)){f.boot();return;}
         if("resume".equals(phase)){f.resume();return;}
         if("verify".equals(phase)){f.verifyExit();return;}

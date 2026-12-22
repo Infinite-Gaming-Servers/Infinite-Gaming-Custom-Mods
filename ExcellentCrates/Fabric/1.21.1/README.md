@@ -24,3 +24,9 @@ IGS native implementation: GPL-3.0-only. See [COPYING](COPYING). Compatibility t
 For the supported fixed-window, one-virtual-key offers, a reward slot shows its **reward ID** and the **key ID** it costs. Two prizes can share an item icon and two keys can share a display name; the IDs distinguish them. Looking at or clicking a slot does not select a prize, spend a key or open the crate. Unsupported prices stay visible as configured preview terms without being promoted into this offer type.
 
 The same server module contains the held-offer selector and MariaDB journal. Its server-side entry checks the reviewed catalog and matching key before either random draw. A held decision records the exact crate, key, price and reward together; it is not a claim or proof of delivery. No live database connection or payout route is configured by this module. See the [source and verification index](qa/opening-custody/SOURCE-INDEX.md) for the scoped rehearsal.
+
+### What a stock check means
+
+A held one-virtual-key decision records the intended inventory slot and the exact pre-opening save alongside its price and reward. The read-only stock check uses the native item codec to calculate how that one empty slot would change. It returns a description, never an item or a write permit. If the source is stale, the slot is occupied, other inventory differs, or the item carries unexpected metadata, the check refuses the projection.
+
+This never treats a virtual key as three iron or as a serialized physical key. Seeing the correct four-diamond result in a projection **does not** mean a player has been charged or awarded anything.

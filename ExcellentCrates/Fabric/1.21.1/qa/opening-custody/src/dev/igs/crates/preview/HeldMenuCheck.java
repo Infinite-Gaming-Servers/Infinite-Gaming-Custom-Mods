@@ -10,8 +10,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class HeldMenuCheck {
     private HeldMenuCheck(){}
     /** Package-local deterministic simulation access: no public production API accepts this supplier. */
-    public static Optional<OfferJournal.HeldDraw> draw(java.sql.Connection c,UUID owner,UUID attempt,OfferJournal.Identity identity,ConfiguredOffer.QuoteBasis basis,java.util.function.DoubleSupplier random)throws java.sql.SQLException{
-        return OfferJournal.selectHeld(c,owner,attempt,identity,basis,random);
+    public static Optional<OfferJournal.HeldDraw> draw(java.sql.Connection c,UUID owner,UUID attempt,OfferJournal.Identity identity,ConfiguredOffer.QuoteBasis basis,OfferJournal.StockBasis stock,java.util.function.DoubleSupplier random)throws java.sql.SQLException{
+        return OfferJournal.selectHeld(c,owner,attempt,identity,basis,stock,random);
     }
     private static List<String> lines(class_1799 s){return s.method_57825(class_9334.field_49632,class_9290.field_49340).comp_2400().stream().map(class_2561::getString).toList();}
     public static ConfiguredOffer.QuoteBasis inspect(Path dir,class_3222 owner,boolean representable)throws Exception{
