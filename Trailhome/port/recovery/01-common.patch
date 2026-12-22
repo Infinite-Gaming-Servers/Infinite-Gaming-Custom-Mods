@@ -33,6 +33,79 @@
                  if (deleted == 0) {
                      plugin.getLocales().getLocale("error_no_warps_set")
                              .ifPresent(executor::sendMessage);
+--- a/common/src/main/java/net/william278/huskhomes/command/EditHomeCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/EditHomeCommand.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -48,6 +49,33 @@
+     }
+ 
+     @Override
++    public void execute(@NotNull CommandUser executor,@NotNull String[] args) {
++        if (args.length<2 || !args[1].equalsIgnoreCase("rename") || plugin.getSettings().getCrossServer().isEnabled()
++                || !(plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase direct)) {
++            super.execute(executor,args);return;
++        }
++        if (!(executor instanceof OnlineUser actor)) {
++            plugin.getLocales().getLocale("error_in_game_only").ifPresent(executor::sendMessage);return;
++        }
++        if (isInvalidOperation("rename",executor))return;
++        String identifier=args[0];String delimiter=Home.getDelimiter();int qualifier=identifier.indexOf(delimiter);
++        if(qualifier>=0){
++            if(!identifier.substring(0,qualifier).equalsIgnoreCase(actor.getName())) {
++                executor.sendMessage(Component.text("No matching home of yours on this server."));return;
++            }
++            identifier=identifier.substring(qualifier+delimiter.length());
++        }
++        try{
++            final var owned=direct.getDirectOwnHomeForEdit(actor,identifier);
++            if(owned.isEmpty()){executor.sendMessage(Component.text("No matching home of yours on this server."));return;}
++            setHomeName(executor,owned.get(),true,removeFirstArg(args));
++        }catch(java.sql.SQLException|IllegalArgumentException unavailable){
++            plugin.log(java.util.logging.Level.WARNING,"Could not open the local home editor",unavailable);
++            executor.sendMessage(Component.text("Your home editor is unavailable. Try again later."));
++        }
++    }
++
++    @Override
+     public void execute(@NotNull CommandUser executor, @NotNull Home home, @NotNull String[] args) {
+         final boolean ownerEditing = home.getOwner().equals(executor);
+         if (!ownerEditing && !executor.hasPermission(getOtherPermission())) {
+@@ -88,6 +116,31 @@
+             return;
+         }
+ 
++        if (!plugin.getSettings().getCrossServer().isEnabled() && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase direct) {
++            if(!(executor instanceof OnlineUser actor) || !actor.getUuid().equals(original.getOwner().getUuid())
++                    || !java.util.Objects.equals(plugin.getServerName(),original.getServer())){
++                executor.sendMessage(Component.text("No matching home of yours on this server."));return;
++            }
++            final Home proposal=original.copy();proposal.getMeta().setName(optionalName.get());
++            plugin.fireEvent(plugin.getHomeEditEvent(proposal,original.copy(),executor),event->{
++                final String name=event.getHome().getName();
++                try{
++                    plugin.validateName(name);
++                    if(!direct.renameDirectOwnHome(actor.getUuid(),original.getUuid(),original.getName(),name)){
++                        executor.sendMessage(Component.text("Your home changed or its metadata is shared. Reopen the editor."));return;
++                    }
++                }catch(ValidationException invalid){invalid.dispatchHomeError(executor,false,plugin,name);return;}
++                catch(java.sql.SQLException unavailable){
++                    plugin.log(java.util.logging.Level.WARNING,"Could not confirm your home rename",unavailable);
++                    executor.sendMessage(Component.text("Could not confirm your home rename. Reopen the editor."));return;
++                }
++                try{
++                    direct.getDirectOwnHomeForEdit(actor,original.getUuid().toString()).ifPresent(latest->plugin.getManager().homes().cacheHome(latest,false));
++                }catch(java.sql.SQLException refresh){plugin.log(java.util.logging.Level.WARNING,"Could not refresh the renamed home",refresh);}
++                plugin.getLocales().getLocale("edit_home_update_name",original.getName(),name).ifPresent(executor::sendMessage);
++            });
++            return;
++        }
+         home.getMeta().setName(optionalName.get());
+         plugin.fireEvent(plugin.getHomeEditEvent(home, original, executor), (event) -> {
+             final String newName = event.getHome().getName();
 --- a/common/src/main/java/net/william278/huskhomes/command/EditWarpCommand.java
 +++ b/common/src/main/java/net/william278/huskhomes/command/EditWarpCommand.java
 @@ -1,3 +1,4 @@
@@ -847,10 +920,69 @@
      }
  
      @Override
-@@ -544,6 +577,227 @@
+@@ -544,6 +577,286 @@
              plugin.log(Level.SEVERE, "Failed to query the database for home data for:" + user.getName());
          }
          return userHomes;
++    }
++
++    /** Resolve exactly one home for the acting owner on this direct server, by literal name or UUID. */
++    public Optional<Home> getDirectOwnHomeForEdit(User actor,String identifier) throws SQLException {
++        if (!directEditStore()) throw new SQLException("Local home storage is unavailable");
++        if (identifier==null || identifier.isBlank() || identifier.length()>64)
++            return Optional.empty();
++        try (Connection c=getConnection();var st=c.prepareStatement(format(
++                "SELECT h.uuid,s.name,s.description,s.tags,s.timestamp,p.x,p.y,p.z,p.yaw,p.pitch,"
++              + "p.world_name,p.world_uuid,p.server_name,h.public FROM `%home_data%` h "
++              + "JOIN `%saved_position_data%` s ON s.id=h.saved_position_id JOIN `%position_data%` p ON p.id=s.position_id "
++              + "WHERE h.owner_uuid=? AND BINARY p.server_name=BINARY ? AND (h.uuid=? OR LOWER(s.name)=LOWER(?)) LIMIT 2"))) {
++            st.setString(1,actor.getUuid().toString());st.setString(2,plugin.getServerName());
++            st.setString(3,identifier);st.setString(4,identifier);
++            try(var rs=st.executeQuery()) {
++                if(!rs.next())return Optional.empty();
++                Home result=Home.from(rs.getDouble("x"),rs.getDouble("y"),rs.getDouble("z"),rs.getFloat("yaw"),rs.getFloat("pitch"),
++                        World.from(rs.getString("world_name"),UUID.fromString(rs.getString("world_uuid"))),rs.getString("server_name"),
++                        PositionMeta.from(rs.getString("name"),rs.getString("description"),rs.getTimestamp("timestamp").toInstant(),rs.getString("tags")),
++                        UUID.fromString(rs.getString("uuid")),actor,rs.getBoolean("public"));
++                return rs.next()?Optional.empty():Optional.of(result);
++            }
++        }
++    }
++
++    /** Rename an owned, local home without moving it or exposing another owner's namespace. */
++    public boolean renameDirectOwnHome(UUID actor,UUID homeId,String before,String after) throws SQLException {
++        if(!directEditStore())throw new SQLException("Local home storage is unavailable");
++        try(Connection c=getConnection()){
++            c.setAutoCommit(false);
++            try{
++                try(var st=c.createStatement();var rs=st.executeQuery(format("SELECT schema_version FROM `%meta_data%` FOR UPDATE"))){
++                    if(!rs.next()||rs.getInt(1)!=Migration.getLatestVersion()||rs.wasNull()||rs.next())throw new SQLException("Unexpected direct saved-position schema");
++                }
++                final int saved;
++                try(var st=c.prepareStatement(format(
++                        "SELECT s.id FROM `%home_data%` h JOIN `%saved_position_data%` s ON s.id=h.saved_position_id "
++                      + "JOIN `%position_data%` p ON p.id=s.position_id WHERE h.uuid=? AND h.owner_uuid=? "
++                      + "AND BINARY p.server_name=BINARY ? AND BINARY s.name=BINARY ? FOR UPDATE"))){
++                    st.setString(1,homeId.toString());st.setString(2,actor.toString());st.setString(3,plugin.getServerName());st.setString(4,before);
++                    try(var rs=st.executeQuery()){if(!rs.next()){c.rollback();return false;}saved=rs.getInt(1);}
++                }
++                try(var st=c.prepareStatement(format("SELECT 1 FROM `%home_data%` WHERE saved_position_id=? AND uuid<>? LIMIT 1 FOR UPDATE"))){
++                    st.setInt(1,saved);st.setString(2,homeId.toString());try(var rs=st.executeQuery()){if(rs.next()){c.rollback();return false;}}
++                }
++                try(var st=c.prepareStatement(format("SELECT 1 FROM `%warp_data%` WHERE saved_position_id=? LIMIT 1 FOR UPDATE"))){
++                    st.setInt(1,saved);try(var rs=st.executeQuery()){if(rs.next()){c.rollback();return false;}}
++                }
++                // Names are unique for an owner, not globally. Never query other owners' labels.
++                try(var st=c.prepareStatement(format("SELECT 1 FROM `%home_data%` h JOIN `%saved_position_data%` s ON h.saved_position_id=s.id WHERE h.owner_uuid=? AND LOWER(s.name)=LOWER(?) LIMIT 1 FOR UPDATE"))){
++                    st.setString(1,actor.toString());st.setString(2,after);
++                    try(var rs=st.executeQuery()){if(rs.next())throw new net.william278.huskhomes.util.ValidationException(net.william278.huskhomes.util.ValidationException.Type.NAME_TAKEN);}
++                }
++                try(var st=c.prepareStatement(format("UPDATE `%saved_position_data%` SET name=? WHERE id=?"))){
++                    st.setString(1,after);st.setInt(2,saved);if(st.executeUpdate()!=1)throw new SQLException("Expected one owned-home metadata row");
++                }
++                c.commit();return true;
++            }catch(SQLException|RuntimeException e){try{c.rollback();}catch(SQLException other){e.addSuppressed(other);}throw e;}
++        }
 +    }
 +
 +    private boolean validDirectWarpLocation(Position p) {
@@ -872,7 +1004,7 @@
 +                && a.getPitch()==b.getPitch();
 +    }
 +
-+    private boolean directWarpStore() {
++    private boolean directEditStore() {
 +        return isLoaded() && "mariadb".equals(flavor) && !plugin.getSettings().getCrossServer().isEnabled();
 +    }
 +
@@ -895,7 +1027,7 @@
 +
 +    /** Capture the exact immutable position row before a cancellable relocation event. */
 +    public int directWarpPositionAnchor(Warp before) throws SQLException {
-+        if (!directWarpStore() || !validDirectWarpLocation(before)) return 0;
++        if (!directEditStore() || !validDirectWarpLocation(before)) return 0;
 +        try (Connection c=getConnection()) {
 +            int[] pair=directWarpLink(c,before,false);
 +            return pair==null ? 0 : pair[1];
@@ -904,7 +1036,7 @@
 +
 +    /** Immutable coordinate replacement prevents movement of another warp or a saved back location. */
 +    public boolean relocateDirectWarp(Warp before,int anchor,Position destination) throws SQLException {
-+        if (anchor<=0 || !directWarpStore() || !validDirectWarpLocation(before) || !validDirectWarpLocation(destination))
++        if (anchor<=0 || !directEditStore() || !validDirectWarpLocation(before) || !validDirectWarpLocation(destination))
 +            return false;
 +        try (Connection c=getConnection()) {
 +            c.setAutoCommit(false);
@@ -1075,7 +1207,7 @@
      }
  
      @Override
-@@ -894,7 +1148,28 @@
+@@ -894,7 +1207,28 @@
      }
  
      @Override
@@ -1104,7 +1236,7 @@
          try (Connection connection = getConnection()) {
              // Clear the user's current teleport
              try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
-@@ -1119,6 +1394,92 @@
+@@ -1119,6 +1453,92 @@
          }
      }
  
@@ -1197,7 +1329,7 @@
      @Override
      public void saveHome(@NotNull Home home) {
          getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
-@@ -1297,6 +1658,16 @@
+@@ -1297,6 +1717,16 @@
          }
      }
  
@@ -1214,7 +1346,7 @@
      @Override
      public int deleteAllWarps() {
          try (Connection connection = getConnection()) {
-@@ -1346,12 +1717,12 @@
+@@ -1346,12 +1776,12 @@
      }
  
      @Override
