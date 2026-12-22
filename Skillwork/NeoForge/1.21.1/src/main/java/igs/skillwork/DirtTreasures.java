@@ -23,7 +23,7 @@ public final class DirtTreasures {
     static final boolean ENABLED="1".equals(System.getenv("SKILLWORK_DIRT_ARCHAEOLOGY_PREVIEW"));
     static final PermissionNode<Boolean> NODE=new PermissionNode<>("mcmmo","ability.excavation.archaeology",PermissionTypes.BOOLEAN,
         (player,uuid,ctx)->player!=null&&player.hasPermissions(2));
-    static void permissions(PermissionGatherEvent.Nodes e){e.addNodes(NODE);}
+    static void permissions(PermissionGatherEvent.Nodes e){e.addNodes(NODE,GigaGrip.NODE);}
     private record Site(LevelChunk chunk,long xyz){}
     private record Pending(MinecraftServer server,long expiration){}
     private static final ConcurrentHashMap<Site,Pending> waiting=new ConcurrentHashMap<>();
@@ -32,21 +32,27 @@ public final class DirtTreasures {
     }
     static void close(MinecraftServer server){waiting.entrySet().removeIf(e->e.getValue().server==server);}
     static void tick(MinecraftServer server){if(!waiting.isEmpty())waiting.entrySet().removeIf(e->e.getValue().server==server&&e.getValue().expiration<server.getTickCount());}
-    private static boolean allowed(ServerPlayer p){return PermissionAPI.getPermission(p,NODE);}
+    static boolean allowed(ServerPlayer p){return PermissionAPI.getPermission(p,NODE);}
     static void accepted(AwardWorker worker,ServerLevel w,ServerPlayer player,BlockPos at,XpStore.Award base){
         if(!ENABLED)return;
         var server=w.getServer();var pos=at.immutable();var socket=player.connection;
         var chunk=w.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
         if(chunk==null||!((TimberChunk)chunk).skillwork$clean(pos.asLong()))return;
-        if(!allowed(player)||waiting.size()>=256){worker.submit(base,(a,r)->{});return;}
+        if(!allowed(player)||waiting.size()>=256){worker.submit(base,(a,outcome)->{});return;}
         var site=new Site(chunk,pos.asLong());var pending=new Pending(server,(long)server.getTickCount()+100);
         if(waiting.putIfAbsent(site,pending)!=null)return;
-        boolean queued=worker.submitArchaeology(base,(xp,result)->{
-            if(result!=XpStore.Outcome.APPLIED){waiting.remove(site,pending);return;}
-            var rolled=Archaeology.plan(xp);
+        var shovel=player.getMainHandItem();
+        long sent=System.nanoTime();var request=GigaGrip.accepted(w,player,shovel);
+        boolean queued=worker.submitArchaeology(base,request,(xp,result,grant)->{
+            if(result!=XpStore.Outcome.APPLIED){waiting.remove(site,pending);if(request!=null)server.execute(()->GigaGrip.refused(w,player,request));return;}
+            var rolls=new java.util.ArrayList<java.util.List<Archaeology.Found>>();
+            int total=grant.epoch()==null?1:3;for(int r=0;r<total;r++)rolls.add(Archaeology.plan(xp));
             server.execute(()->{
                 try{
-                    for(var f:rolled){
+                    if(!valid(worker,w,player,socket,site,pending,pos))return;
+                    if(grant.epoch()!=null&&!GigaGrip.effect(w,player,shovel,grant,sent,request))return;
+                    for(int r=0;r<total;r++)for(var f:rolls.get(r)){
+                        if(r>0&&!GigaGrip.stillBound(w,player,shovel))return;
                         if(!valid(worker,w,player,socket,site,pending,pos))return;
                         var t=f.treasure();var type=BuiltInRegistries.ITEM.getOptional(ResourceLocation.withDefaultNamespace(t.id()));
                         if(type.isEmpty())continue;
@@ -55,13 +61,13 @@ public final class DirtTreasures {
                            ||ent.getItem().getCount()!=1||!ItemStack.isSameItemSameComponents(ent.getItem(),expected))continue;
                         if(!valid(worker,w,player,socket,site,pending,pos))return;
                         if(f.orb()>0)w.addFreshEntity(new ExperienceOrb(w,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,f.orb()));
-                        var id=UUID.nameUUIDFromBytes(("skillwork:dirt-treasure:v1:"+base.event()+":"+t.id()).getBytes(StandardCharsets.US_ASCII));
-                        worker.submit(new XpStore.Award(id,player.getUUID(),XpStore.Skill.EXCAVATION,t.xp()),(a,r)->{});
+                        var id=UUID.nameUUIDFromBytes(("skillwork:dirt-treasure:v1:"+base.event()+":"+t.id()+(r==0?"":":roll:"+r)).getBytes(StandardCharsets.US_ASCII));
+                        worker.submit(new XpStore.Award(id,player.getUUID(),XpStore.Skill.EXCAVATION,t.xp()),(a,outcome)->{});
                     }
-                }finally{waiting.remove(site,pending);}
+                }finally{waiting.remove(site,pending);GigaGrip.refused(w,player,request);}
             });
         });
-        if(!queued)waiting.remove(site,pending);
+        if(!queued){waiting.remove(site,pending);GigaGrip.refused(w,player,request);}
     }
     private static boolean valid(AwardWorker worker,ServerLevel w,ServerPlayer p,Object socket,Site site,Pending rec,BlockPos pos){
         var s=w.getServer();return waiting.get(site)==rec&&s==rec.server&&s.getTickCount()<=rec.expiration&&s.isSameThread()

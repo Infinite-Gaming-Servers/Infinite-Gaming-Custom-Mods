@@ -97,6 +97,67 @@ public final class XpStore implements AutoCloseable {
         }
     }
 
+    synchronized boolean availableGiga()throws SQLException{
+        requireWriter();
+        try(var s=connection.createStatement();var rs=s.executeQuery(
+            "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='skillwork_giga_dirt' AND ENGINE='InnoDB'")){
+            if(!rs.next()||rs.getInt(1)!=1)return false;
+        }
+        try(var q=connection.createStatement();var rows=q.executeQuery("SHOW CREATE TABLE skillwork_giga_dirt")){
+            if(!rows.next())return false;
+            var sql=rows.getString(2).toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s`]", "");
+            return sql.contains("worldbinary(16)notnull")&&sql.contains("ownerbinary(16)notnull")
+                &&sql.contains("epochbinary(16)notnull")&&sql.contains("startedbigint(20)notnull")
+                &&sql.contains("active_untilbigint(20)notnull")&&sql.contains("cooldown_untilbigint(20)notnull")
+                &&sql.contains("primarykey(world,owner)")&&sql.contains("foreignkey(world)referencesskillwork_world(world)")
+                &&sql.contains("check(started>0)")&&sql.contains("check(active_untilbetweenstarted+3000andstarted+22000)")
+                &&sql.contains("check(cooldown_until=active_until+240000)");
+        }
+    }
+
+    private long databaseMillis()throws SQLException{
+        try(var q=connection.createStatement();var rs=q.executeQuery("SELECT CAST(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3))*1000 AS SIGNED)")){
+            if(!rs.next()||rs.getLong(1)<=0)throw new SQLException("Database clock unavailable","22000");
+            return rs.getLong(1);
+        }
+    }
+
+    private GigaDrill.Grant giga(Award a,GigaDrill.Request g)throws SQLException{
+        if(g==null||!g.live())return GigaDrill.Grant.NONE;
+        if(a.skill()!=Skill.EXCAVATION||a.delta()!=GigaDrill.BASE)
+            throw new IllegalArgumentException("Wrong Giga ledger lane");
+        var id=binary(a.player());var expected=binary(g.epoch());
+        byte[] epoch=null;long started=0,active=0,cooldown=0;
+        try(var q=connection.prepareStatement("SELECT epoch,started,active_until,cooldown_until "
+              +"FROM skillwork_giga_dirt WHERE world=? AND owner=? FOR UPDATE")){
+            q.setBytes(1,world);q.setBytes(2,id);
+            try(var r=q.executeQuery()){
+                if(r.next()){epoch=r.getBytes(1);started=r.getLong(2);active=r.getLong(3);cooldown=r.getLong(4);}
+            }
+        }
+        if(!g.live())return GigaDrill.Grant.NONE;
+        long now=databaseMillis();
+        if(epoch!=null&&(epoch.length!=16||started<=0||active<started||active-started<3000||active-started>22000
+          ||cooldown<active||cooldown-active!=GigaDrill.COOLDOWN_MS))
+            throw new SQLException("Giga cooldown ledger corrupt","22000");
+        if(!g.start()){
+            return epoch!=null&&java.util.Arrays.equals(epoch,expected)&&now>=started&&now<active
+                ?new GigaDrill.Grant(g.epoch(),false,0):GigaDrill.Grant.NONE;
+        }
+        if(epoch!=null&&(now<cooldown||java.util.Arrays.equals(epoch,expected)))return GigaDrill.Grant.NONE;
+        int level=Archaeology.level(balance(a.player(),Skill.EXCAVATION));
+        if(level<GigaDrill.MIN_LEVEL||!g.live())return GigaDrill.Grant.NONE;
+        int duration=GigaDrill.seconds(level)*1000;
+        try(var q=connection.prepareStatement(epoch==null
+            ?"INSERT INTO skillwork_giga_dirt(epoch,started,active_until,cooldown_until,world,owner) VALUES(?,?,?,?,?,?)"
+            :"UPDATE skillwork_giga_dirt SET epoch=?,started=?,active_until=?,cooldown_until=? WHERE world=? AND owner=? AND epoch=?")){
+            q.setBytes(1,expected);q.setLong(2,now);q.setLong(3,now+duration);q.setLong(4,now+duration+GigaDrill.COOLDOWN_MS);
+            q.setBytes(5,world);q.setBytes(6,id);if(epoch!=null)q.setBytes(7,epoch);
+            if(q.executeUpdate()!=1)throw new SQLException("Giga activation no longer exclusive","40001");
+        }
+        return new GigaDrill.Grant(g.epoch(),true,duration);
+    }
+
     public synchronized long revision() throws SQLException {
         requireWriter();
         try (var q = connection.prepareStatement("SELECT revision FROM skillwork_world WHERE world=?")) {
@@ -108,7 +169,11 @@ public final class XpStore implements AutoCloseable {
         }
     }
 
-    public synchronized Result award(long expectedRevision, Award award) throws SQLException {
+    public synchronized Result award(long expectedRevision,Award award)throws SQLException{
+        return award(expectedRevision,award,null).state();
+    }
+
+    synchronized GigaDrill.Result award(long expectedRevision, Award award,GigaDrill.Request giga) throws SQLException {
         if (expectedRevision < 0) throw new IllegalArgumentException("Negative revision");
         Objects.requireNonNull(award);
         requireWriter();
@@ -124,13 +189,13 @@ public final class XpStore implements AutoCloseable {
                         var same = java.util.Arrays.equals(r.getBytes(1), binary(award.player()))
                                 && r.getInt(2) == award.skill().id && r.getLong(3) == award.delta();
                         connection.rollback();
-                        return new Result(same ? Outcome.REPLAY : Outcome.CONFLICT, current);
+                        return new GigaDrill.Result(new Result(same ? Outcome.REPLAY : Outcome.CONFLICT,current),GigaDrill.Grant.NONE);
                     }
                 }
             }
             if (expectedRevision != current) {
                 connection.rollback();
-                return new Result(Outcome.STALE, current);
+                return new GigaDrill.Result(new Result(Outcome.STALE,current),GigaDrill.Grant.NONE);
             }
             final long next;
             try { next = Math.addExact(current, 1L); }
@@ -143,12 +208,14 @@ public final class XpStore implements AutoCloseable {
                 q.setString(4, lease);
                 if (q.executeUpdate() != 1) throw new SQLException("Writer fence or revision changed");
             }
+            var grant=giga(award,giga);
+            long paid=grant.epoch()!=null?GigaDrill.BOOSTED:award.delta();
             try (var q = connection.prepareStatement("INSERT INTO skillwork_xp(world,player,skill,xp)"
                     + " VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE xp=xp+VALUES(xp)")) {
                 q.setBytes(1, world);
                 q.setBytes(2, binary(award.player()));
                 q.setInt(3, award.skill().id);
-                q.setLong(4, award.delta());
+                q.setLong(4, paid);
                 q.executeUpdate();
             }
             try (var q = connection.prepareStatement("INSERT INTO skillwork_receipt"
@@ -157,12 +224,12 @@ public final class XpStore implements AutoCloseable {
                 q.setBytes(2, binary(award.event()));
                 q.setBytes(3, binary(award.player()));
                 q.setInt(4, award.skill().id);
-                q.setLong(5, award.delta());
+                q.setLong(5, paid);
                 q.setLong(6, next);
                 q.executeUpdate();
             }
             connection.commit();
-            return new Result(Outcome.APPLIED, next);
+            return new GigaDrill.Result(new Result(Outcome.APPLIED,next),grant);
         } catch (SQLException | RuntimeException | Error e) {
             fenced = true; // May include an unknown commit result. Never reconnect on an existing store.
             try { connection.rollback(); } catch (SQLException rollback) { e.addSuppressed(rollback); }

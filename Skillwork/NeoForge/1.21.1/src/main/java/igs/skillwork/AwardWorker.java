@@ -16,6 +16,10 @@ import java.util.UUID;
 /** A single operation owner. None of its methods wait for the database. */
 final class AwardWorker implements AutoCloseable {
     interface Ledger extends AutoCloseable {
+        default boolean availableGiga()throws SQLException{return false;}
+        default GigaDrill.Result awardDirt(long revision,XpStore.Award a,GigaDrill.Request request)throws SQLException{
+            return new GigaDrill.Result(award(revision,a),GigaDrill.Grant.NONE);
+        }
         long revision() throws SQLException;
         XpStore.Result award(long revision, XpStore.Award award) throws SQLException;
         long balance(UUID player, XpStore.Skill skill) throws SQLException;
@@ -29,7 +33,7 @@ final class AwardWorker implements AutoCloseable {
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final ThreadPoolExecutor thread;
     private final Consumer<Exception> failure;
-    private volatile boolean ready;
+    private volatile boolean ready,gigaReady;
     private Ledger store;
     private long revision;
 
@@ -46,11 +50,13 @@ final class AwardWorker implements AutoCloseable {
             try {
                 store = open.open();
                 revision = store.revision();
+                gigaReady=GigaDrill.ENABLED&&GigaDrill.MIN_LEVEL<=1000&&store.availableGiga();
                 ready = !stopping.get();
             } catch (SQLException | RuntimeException e) { fence(e); }
         });
     }
 
+    boolean gigaReady(){return gigaReady&&isReady();}
     boolean isReady() { return ready && !stopping.get(); }
 
     boolean submit(XpStore.Award award, BiConsumer<XpStore.Award, XpStore.Result> observer) {
@@ -75,17 +81,19 @@ final class AwardWorker implements AutoCloseable {
         } catch (RejectedExecutionException fullOrClosed) { return false; }
     }
 
-    boolean submitArchaeology(XpStore.Award base,BiConsumer<Long,XpStore.Outcome> completed){
+    @FunctionalInterface interface DirtCompletion{void accept(long xp,XpStore.Outcome outcome,GigaDrill.Grant grant);}
+    boolean submitArchaeology(XpStore.Award base,GigaDrill.Request request,DirtCompletion completed){
         if(!isReady())return false;
         try {
             thread.execute(()->{
                 if(!isReady())return;
                 try{
-                    var result=store.award(revision,base);
+                    var dirt=store.awardDirt(revision,base,gigaReady()?request:null);
+                    var result=dirt.state();
                     if(result.outcome()==XpStore.Outcome.STALE){fence(new SQLException("Revision changed","40001"));return;}
                     revision=result.revision();
                     if(!isReady())return;
-                    completed.accept(result.outcome()==XpStore.Outcome.APPLIED?store.balance(base.player(),base.skill()):0L,result.outcome());
+                    completed.accept(result.outcome()==XpStore.Outcome.APPLIED?store.balance(base.player(),base.skill()):0L,result.outcome(),dirt.grant());
                 }catch(SQLException|RuntimeException e){fence(e);}
             });
             return true;

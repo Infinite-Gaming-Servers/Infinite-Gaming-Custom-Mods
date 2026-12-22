@@ -91,6 +91,8 @@ public final class SkillworkNeo {
             var s = XpStore.open(host, port, schema, ca, user, password, world);
             return new AwardWorker.Ledger() {
                 public long revision() throws SQLException { return s.revision(); }
+                public boolean availableGiga() throws SQLException {return s.availableGiga();}
+                public GigaDrill.Result awardDirt(long r,XpStore.Award a,GigaDrill.Request request)throws SQLException{return s.award(r,a,request);}
                 public XpStore.Result award(long r, XpStore.Award a) throws SQLException { return s.award(r, a); }
                 public long balance(UUID player, XpStore.Skill skill) throws SQLException { return s.balance(player, skill); }
                 public java.util.Map<XpStore.Skill, Long> balances(UUID player) throws SQLException {
@@ -108,6 +110,7 @@ public final class SkillworkNeo {
         }, 256));
     }
 
+    boolean gigaReady(MinecraftServer s){return session!=null&&session.server()==s&&session.worker().gigaReady();}
     boolean readyFor(MinecraftServer server) {
         return session != null && session.server() == server && session.worker().isReady();
     }
@@ -161,6 +164,7 @@ public final class SkillworkNeo {
         if (session != null && session.server() == event.getServer()) {
             var old = session;
             session = null;
+            GigaGrip.close(event.getServer());
             DirtTreasures.close(event.getServer());
             TimberHarvest.stop();
             drops.clear();
@@ -179,6 +183,12 @@ public final class SkillworkNeo {
         })));
         var root = event.getDispatcher().getRoot().getChild("skillwork");
         root.addChild(Commands.literal("levels").executes(ctx -> progress(ctx.getSource(), null)).build());
+        root.addChild(Commands.literal("gigadrill").executes(ctx->{
+            boolean active=gigaReady(ctx.getSource().getServer());
+            ctx.getSource().sendSuccess(()->Component.literal(active
+                ?"Giga Drill: right-click air with a plain iron shovel and empty offhand; dig fresh Dirt within four seconds. Minimum Excavation level: "+GigaDrill.MIN_LEVEL+". Permission and the saved cooldown are checked on the dig."
+                :"Giga Drill: disabled or its optional MariaDB ledger is unavailable."),false);return active?1:0;
+        }).build());
         var single = Commands.literal("level");
         for (XpStore.Skill skill : XpStore.Skill.values()) {
             String label = GatheringProfile.label(skill);
@@ -287,6 +297,7 @@ public final class SkillworkNeo {
     private void tick(ServerTickEvent.Post event) {
         Session active = session;
         if (active == null || event.getServer() != active.server()) return;
+        GigaGrip.tick(event.getServer());
         DirtTreasures.tick(event.getServer());
         while (!drops.isEmpty()) {
             Drop d = drops.remove();

@@ -4,9 +4,10 @@
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-test ! -e build-excavation-test/disposable-world/world && test ! -e build-excavation-test/disposable-reopen/world || { echo 'Refusing previously used test worlds' >&2; exit 2; }
-test ! -e build-excavation-test/disposable-world/eula.txt && test ! -e build-excavation-test/disposable-reopen/eula.txt
-for dir in build-excavation-test/disposable-world build-excavation-test/disposable-reopen; do
+case "${1:-}" in --giga) mode=giga; build=build-giga-test; flag=-PgigaGameTest;; "") mode=ordinary; build=build-excavation-test; flag=-PexcavationGameTest;; *) echo 'Usage: verify-dirt-ledger.sh [--giga]' >&2; exit 2;; esac
+test ! -e "$build"/disposable-world/world && test ! -e "$build"/disposable-reopen/world || { echo 'Refusing previously used test worlds' >&2; exit 2; }
+test ! -e "$build"/disposable-world/eula.txt && test ! -e "$build"/disposable-reopen/eula.txt
+for dir in "$build"/disposable-world "$build"/disposable-reopen; do
     mkdir -p "$dir"
     test ! -e "$dir/server.properties" || { echo 'Refusing existing server configuration' >&2; exit 2; }
     printf '%s\n' 'server-ip=127.0.0.1' 'server-port=0' 'online-mode=true' 'spawn-protection=0' > "$dir/server.properties"
@@ -45,9 +46,16 @@ openssl x509 -req -in "$p/server.csr" -CA "$p/ca.pem" -CAkey "$p/ca.key" \
     printf "CREATE DATABASE %s;\nUSE %s;\n" "$SK_FIXTURE_SCHEMA" "$SK_FIXTURE_SCHEMA"
     cat schema.sql
     printf "INSERT INTO skillwork_world VALUES(UNHEX(REPLACE('%s','-','')),0);\n" "$SK_FIXTURE_WORLD"
+    if [ "$mode" = giga ]; then
+        cat giga-schema.sql
+        printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,201000 FROM skillwork_world;\n"
+        printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,200960 FROM skillwork_world;\n"
+        printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(63),32,'0')),3,201000 FROM skillwork_world;\n"
+    else
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,200960 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,201000 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(64),32,'0')),3,11010000 FROM skillwork_world;\n"
+    fi
     printf "CREATE USER '%s'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" "$SK_FIXTURE_USER" "$SK_FIXTURE_PASSWORD"
     printf "GRANT SELECT,INSERT,UPDATE ON %s.* TO '%s'@'127.0.0.1';\n" "$SK_FIXTURE_SCHEMA" "$SK_FIXTURE_USER"
     # Bootstrap root is only temporary and no DBA route is required after this startup script.
@@ -70,20 +78,40 @@ done
 query -e 'SELECT VERSION()'
 
 
-replay(){ "$g" -PexcavationGameTest "$@" runGameTestServer; }
+replay(){ "$g" "$flag" "$@" runGameTestServer; }
 replay
 finger(){ query -e 'SELECT HEX(world),revision FROM skillwork_world;SELECT HEX(event),HEX(player),skill,delta FROM skillwork_receipt ORDER BY event;SELECT HEX(player),skill,xp FROM skillwork_xp ORDER BY player;'|sha256sum|cut -d" " -f1; }
+epoch(){ query -e 'SELECT HEX(world),HEX(owner),HEX(epoch),started,active_until,cooldown_until FROM skillwork_giga_dirt ORDER BY world,owner;' | sha256sum | cut -d" " -f1; }
+if [ "$mode" = giga ]; then
+    test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event) FROM skillwork_receipt')" = "$(printf '12\t750\t12')"
+    test "$(query -e 'SELECT revision FROM skillwork_world')" = 12
+    test "$(query -e 'SELECT GROUP_CONCAT(xp ORDER BY player) FROM skillwork_xp WHERE skill=3')" = '201510,201160,201040'
+    test "$(query -e 'SELECT COUNT(*),MIN(active_until-started),MIN(cooldown_until-active_until) FROM skillwork_giga_dirt WHERE owner=UNHEX(LPAD(HEX(61),32,"0"))')" = "$(printf '1\t4000\t240000')"
+    test "$(query -e 'SELECT COUNT(*) FROM skillwork_giga_dirt')" = 2
+    test "$(query -e 'SELECT GROUP_CONCAT(n ORDER BY delta) FROM (SELECT delta,COUNT(*) n FROM skillwork_receipt GROUP BY delta) r')" = '6,3,3'
+    original_epoch=$(epoch);echo 'PASS GIGA-SQL exactly 6 normal, 3 distinct treasure and 3 boosted receipts; two activated owners; 4-second owner activation and 240-second cooldown'
+else
 test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event) FROM skillwork_receipt')" = "$(printf '19\t14280\t19')"
 test "$(query -e 'SELECT revision FROM skillwork_world')" = 19
 test "$(query -e "SELECT GROUP_CONCAT(xp ORDER BY player) FROM skillwork_xp WHERE skill=3")" = '201130,201040,40,11024030'
 echo 'PASS SQL independent 19 distinct Excavation receipts; 14280 new XP; revision 19'
+fi
 before=$(finger)
 kill -KILL "$pid"; wait "$pid" || :; unset pid
 "$sbin" --no-defaults --basedir="$base" --datadir="$p/data" --socket='' --bind-address=127.0.0.1 --port="$port" --skip-name-resolve --ssl-ca="$p/ca.pem" --ssl-cert="$p/server.pem" --ssl-key="$p/server.key" --require-secure-transport=ON --innodb-flush-log-at-trx-commit=1 --log-error="$p/reopened.log" >"$p/reopened.stderr" 2>&1 &
 pid=$!
 for i in $(seq 1 30);do if query -e 'SELECT 1' >/dev/null 2>&1;then break;fi;kill -0 "$pid";sleep 1;done
 test "$before" = "$(finger)";echo 'PASS SQL baseline exactly recovered after actual MariaDB crash'
+if [ "$mode" = giga ];then test "$original_epoch" = "$(epoch)";echo 'PASS GIGA-SQL original epoch and exact millisecond times survive the killed daemon';fi
 export SK_FIXTURE_REOPEN=1
 replay -PexcavationReplay
-test "$before" = "$(finger)";echo 'PASS SQL two genuine new native harvests of replayed sites did not alter any balance, receipt, or revision'
-test ! -e build-excavation-test/disposable-reopen/eula.txt;test ! -e build-excavation-test/disposable-world/eula.txt
+if [ "$mode" = giga ]; then
+    test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event) FROM skillwork_receipt')" = "$(printf '13\t790\t13')"
+    test "$(query -e 'SELECT revision FROM skillwork_world')" = 13
+    test "$(query -e 'SELECT GROUP_CONCAT(xp ORDER BY player) FROM skillwork_xp WHERE skill=3')" = '201550,201160,201040'
+    test "$original_epoch" = "$(epoch)"
+    echo 'PASS GIGA-SQL original epoch untouched; only one new ordinary receipt after native restart'
+else
+    test "$before" = "$(finger)";echo 'PASS SQL two genuine new native harvests of replayed sites did not alter any balance, receipt, or revision'
+fi
+test ! -e "$build"/disposable-reopen/eula.txt;test ! -e "$build"/disposable-world/eula.txt

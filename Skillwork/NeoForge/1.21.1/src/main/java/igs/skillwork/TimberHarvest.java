@@ -44,7 +44,7 @@ public final class TimberHarvest {
             connection=p.connection;wear=a.getDamageValue();slot=p.getInventory().selected;
         }
     }
-    private static boolean plain(ItemStack a) {
+    static boolean plain(ItemStack a) {
         if(a.isEmpty()||a.getCount()!=1||(!AXES.contains(a.getItem())&&a.getItem()!=Items.IRON_SHOVEL))return false;
         var base=new ItemStack(a.getItem());
         int damage=a.getDamageValue();
@@ -52,7 +52,7 @@ public final class TimberHarvest {
         base.setDamageValue(damage);
         return ItemStack.isSameItemSameComponents(base,a);
     }
-    private static boolean player(ServerLevel w,ServerPlayer p) {
+    static boolean player(ServerLevel w,ServerPlayer p) {
         return p.getClass()==ServerPlayer.class && p.isAlive() && p.serverLevel()==w && w.getServer().isSameThread()
                 && p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL && p.connection!=null
                 && w.getServer().getPlayerList().getPlayer(p.getUUID())==p;

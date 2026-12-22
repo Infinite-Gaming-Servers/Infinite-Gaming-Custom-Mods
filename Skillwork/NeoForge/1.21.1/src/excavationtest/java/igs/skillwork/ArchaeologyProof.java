@@ -33,7 +33,7 @@ public final class ArchaeologyProof {
     private static final UUID OWNER=new UUID(0,61),OTHER=new UUID(0,62),LOW=new UUID(0,63),HIGH=new UUID(0,64);
     private static final AtomicInteger draws=new AtomicInteger();
     private static volatile boolean all;
-    public static int draw(){return all||draws.getAndIncrement()<2?0:9999;}
+    public static int draw(){if("1".equals(System.getenv("SK_NATIVE_GIGA_FIXTURE")))return GigaProof.draw();return all||draws.getAndIncrement()<2?0:9999;}
     private static String env(String n){return Objects.requireNonNull(System.getenv("SK_FIXTURE_"+n));}
     private static int count;
     private static void ck(String text,boolean ok){if(!ok)throw new AssertionError(text);System.out.println("PASS NEO-DIRT "+(++count)+" "+text);}
@@ -51,7 +51,7 @@ public final class ArchaeologyProof {
     }
     private int items(BlockPos x,Item kind){return seen.stream().filter(e->e instanceof ItemEntity&&e.blockPosition().equals(x)&&e.isAddedToLevel()).mapToInt(e->{var i=((ItemEntity)e).getItem();return i.is(kind)?i.getCount():0;}).sum();}
     private int orbs(BlockPos x){return seen.stream().filter(e->e instanceof ExperienceOrb&&e.blockPosition().equals(x)&&e.isAddedToLevel()).mapToInt(e->((ExperienceOrb)e).getValue()).sum();}
-    private static ServerPlayer actor(ServerLevel w,UUID id,String name,boolean op){
+    static ServerPlayer actor(ServerLevel w,UUID id,String name,boolean op){
         var cookie=CommonListenerCookie.createInitial(new GameProfile(id,name),false);
         var p=new ServerPlayer(w.getServer(),w,cookie.gameProfile(),cookie.clientInformation());
         var wire=new Connection(PacketFlow.SERVERBOUND);new EmbeddedChannel(wire);
@@ -59,12 +59,12 @@ public final class ArchaeologyProof {
         if(op)w.getServer().getPlayerList().getOps().add(new ServerOpListEntry(cookie.gameProfile(),2,false));
         return p;
     }
-    private static ItemStack tool(ServerPlayer p,Item item){var s=new ItemStack(item);p.setItemInHand(InteractionHand.MAIN_HAND,s);return s;}
-    private static boolean harvest(ServerLevel w,ServerPlayer p,BlockPos x){
+    static ItemStack tool(ServerPlayer p,Item item){var s=new ItemStack(item);p.setItemInHand(InteractionHand.MAIN_HAND,s);return s;}
+    static boolean harvest(ServerLevel w,ServerPlayer p,BlockPos x){
         p.moveTo(x.getX()+.5,x.getY()+1.05,x.getZ()+.5,0,90);p.setOnGround(true);
         return p.gameMode.destroyBlock(x)&&w.getBlockState(x).isAir();
     }
-    private static List<BlockPos> discover(ServerLevel w){
+    static List<BlockPos> discover(ServerLevel w){
         List<BlockPos> sites=new ArrayList<>();
         for(int k=0;k<12&&sites.size()<12;k++){
             int cx=63+k,cz=65;w.setChunkForced(cx,cz,true);var c=w.getChunk(cx,cz);
@@ -83,7 +83,7 @@ public final class ArchaeologyProof {
            !mod.requestCommittedXp(low,XpStore.Skill.EXCAVATION,a->small=a))throw new AssertionError("Profile read unavailable");
     }
     @GameTest(template="empty",batch="dirt",timeoutTicks=3600)
-    public static void excavation(GameTestHelper h){new ArchaeologyProof().run(h);}
+    public static void excavation(GameTestHelper h){if("1".equals(System.getenv("SK_NATIVE_GIGA_FIXTURE")))new GigaProof().run(h);else new ArchaeologyProof().run(h);}
     private void run(GameTestHelper h){
         if(!DirtTreasures.ENABLED||!env("SCHEMA").matches("skillwork_fixture_[A-Za-z0-9_]+"))throw new AssertionError("Disposable database and explicit feature required");
         boolean replay="1".equals(System.getenv("SK_FIXTURE_REOPEN"));var mod=SkillworkNeo.loaded();var w=h.getLevel();var s=w.getServer();
