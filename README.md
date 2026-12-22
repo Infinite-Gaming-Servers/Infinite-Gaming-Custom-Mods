@@ -5,7 +5,7 @@
 # Infinite Gaming Custom Mods
 
 **Minecraft tools for a connected server network.**<br>
-Network chat, playtime ranks, and server moderation. Maintained by **LastNahaj**.
+Network chat, playtime ranks, server moderation, rewards, travel, and skills. Maintained by **LastNahaj**.
 
 [**Download**](#find-your-download) &nbsp;·&nbsp; [**Explore the mods**](#mod-guides) &nbsp;·&nbsp; [**Player guides**](#player-guides) &nbsp;·&nbsp; [**Operator guide**](docs/OPERATIONS.md)
 
@@ -34,7 +34,14 @@ Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s c
 | Project | Availability | Minecraft targets |
 | :--- | :--- | :--- |
 | [Infinite Progression](#infinite-progression) | **CI build only.** [GitHub Actions](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) | Forge 1.20.1; Fabric and NeoForge 1.21.1 |
-| [Infinite Prism](#infinite-prism) | **Test builds only.** [Build from source](docs/Prism.md#build) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Infinite Prism](#infinite-prism) | **Test builds only.** | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [ExcellentCrates native port](#excellentcrates-native-port) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Network Votifier](#network-votifier) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Trailhome](#trailhome) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Skillwork](#skillwork) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+
+> [!NOTE]
+> The new native ports target dedicated modded servers with MariaDB for persistent network data. No proxy server is required. For unreleased ports, the descriptions and versions below outline the intended features and compatibility targets.
 
 ## Mod guides
 
@@ -66,6 +73,22 @@ Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s c
 **Server** · Records supported block changes, previews claim-aware rollbacks, and cleans up eligible dropped items and mobs. Automatic cleanup and mob removal are off by default.
 
 [Build and install](docs/Prism.md#build) · [Claim checks, rollback, and cleanup filters](docs/Prism.md) · [Operator quick start](docs/OPERATIONS.md#infinite-prism)
+
+### ExcellentCrates native port
+
+**Server** · A native mod port of ExcellentCrates for configurable reward crates, virtual and physical keys, opening animations, reward pools, milestones, and opening limits.
+
+### Network Votifier
+
+**Server** · Network-wide vote rewards for Minecraft server listings, with centralized vote intake, persistent delivery across individual modded servers, and crate-key reward integration.
+
+### Trailhome
+
+**Server** · A native mod port of HuskHomes for homes, warps, spawn locations, and player teleport requests.
+
+### Skillwork
+
+**Server** · A native mod port of mcMMO focused on non-combat skill progression, gathering, crafting-related skills, and their associated abilities. Combat experience and combat skill perks are excluded.
 
 ## Player guides
 
