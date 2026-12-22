@@ -23,8 +23,9 @@ public final class NativeStockProjection {
         }}return sha(bytes.toByteArray());}catch(IOException ex){throw new IllegalStateException(ex);}
     }
     public static final class Image{
-        private final UUID owner;private final String primary;private final Map<Integer,CompoundTag> rows;
-        private Image(UUID o,String p,Map<Integer,CompoundTag> r){owner=o;primary=p;rows=Map.copyOf(r);}
+        private final UUID owner;private final String primary;private final Set<String> entityTags;private final Map<Integer,CompoundTag> rows;
+        private Image(UUID o,String p,Map<Integer,CompoundTag> r,Set<String> tags){owner=o;primary=p;rows=Map.copyOf(r);entityTags=Set.copyOf(tags);}
+        public Set<String> entityTags(){return entityTags;}
         Map<Integer,CompoundTag> detachedRows(){var copy=new TreeMap<Integer,CompoundTag>();rows.forEach((i,t)->copy.put(i,t.copy()));return copy;}
         public String companions(int debit,int award){return digest(rows,debit,award);}
         public UUID owner(){return owner;}public String primary(){return primary;}public String companions(int slot){return digest(rows,slot);}
@@ -55,7 +56,13 @@ public final class NativeStockProjection {
                 int s=Byte.toUnsignedInt(i.getByte("Slot"));
                 if(!(s<=35||(s>=100&&s<=103)||s==150)||rows.put(s,i.copy())!=null)throw new IOException("Invalid or duplicate slot");
             }
-            return new Image(root.getUUID("UUID"),sha(source),rows);
+            var labels=new HashSet<String>();if(root.contains("Tags")){
+                if(!root.contains("Tags",Tag.TAG_LIST))throw new IOException("Unqualified entity tag list");
+                var tags=(ListTag)root.get("Tags");
+                if(tags==null||tags.size()>1024||(!tags.isEmpty()&&tags.getElementType()!=Tag.TAG_STRING))throw new IOException("Unqualified entity tags");
+                for(int i=0;i<tags.size();i++){var tag=tags.getString(i);if(!labels.add(tag))throw new IOException("Duplicate entity tag");}
+            }
+            return new Image(root.getUUID("UUID"),sha(source),rows,labels);
         }
     }
     public static Outcome inspect(Observed h,ConfiguredOffer.Basis current,Price price,UUID owner,UUID attempt,UUID lease,String realm,String epoch,int slot,Image image,String choice,ItemStack stack,StockWire wire){

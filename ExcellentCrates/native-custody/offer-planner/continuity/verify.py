@@ -89,7 +89,7 @@ def tests(run):
     print(f"{n} SQL checks; neither native settlement nor repeat opening is qualified.")
 
 
-def main(kit, custody):
+def main(kit, custody, extension=None):
     kit = kit.resolve()
     custody = custody.resolve()
     server = kit / "usr/sbin/mariadbd"
@@ -158,7 +158,10 @@ def main(kit, custody):
                     "GRANT INSERT ON igs_slot_custody_qa.weighted_plan TO 'qa_hold'@'127.0.0.1'; "
                     "GRANT INSERT ON igs_slot_custody_qa.copied_item_terms TO 'qa_hold'@'127.0.0.1'; "
                     "INSERT INTO virtual_key_balance VALUES(UNHEX(REPEAT('29',16)),'normal',2)")
-                tests(run)
+                if extension is None:
+                    tests(run)
+                else:
+                    extension(run, port, t, admin)
             finally:
                 process.terminate()
                 try: process.wait(20)

@@ -83,7 +83,10 @@ public final class ItemCurrencyPlan {
             try(var r=p.executeQuery()){return r.next()&&!r.next();}
         }
     }
-    private static Optional<Reading> read(Connection c,Scope s)throws SQLException{
+    static Scope scopeOf(Observation o){return o.scope;}
+    static ItemOffer.QuoteBasis basisOf(Observation o){return o.basis;}
+    static String predecessorSlots(Observation o){return o.prior;}
+    static Optional<Reading> read(Connection c,Scope s)throws SQLException{
         String scope=scopeHash(s);
         try(var p=c.prepareStatement("SELECT x.crate_id,x.currency_id,x.material,x.cost,LOWER(HEX(x.digest)),x.reward,x.rarity,x.item,x.quantity,x.before_count,LOWER(HEX(x.projected)),LOWER(HEX(x.binding)),LOWER(HEX(x.prior_slots)),p.pin FROM copied_item_terms x JOIN weighted_plan p USING(attempt,owner,binding) WHERE x.attempt=? AND x.owner=? AND p.scope_hash=UNHEX(?) LOCK IN SHARE MODE")){
             p.setBytes(1,bytes(s.attempt()));p.setBytes(2,bytes(s.owner()));p.setString(3,scope);
