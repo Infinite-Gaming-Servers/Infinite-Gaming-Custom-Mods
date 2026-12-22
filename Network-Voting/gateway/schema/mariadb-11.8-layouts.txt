@@ -1,0 +1,61 @@
+vote_delivery	CREATE TABLE `vote_delivery` (
+  `id` binary(16) NOT NULL,
+  `service` varbinary(64) NOT NULL,
+  `account` varbinary(32) NOT NULL,
+  `voted_at_ms` bigint(20) NOT NULL,
+  `player` binary(16) NOT NULL,
+  `destination` varbinary(64) NOT NULL,
+  `key_id` varbinary(64) NOT NULL,
+  `quantity` int(11) NOT NULL CHECK (`quantity` > 0),
+  `lease_token` binary(16) DEFAULT NULL,
+  `lease_until` datetime(6) DEFAULT NULL,
+  `delivered_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `original_vote` (`service`,`account`,`voted_at_ms`),
+  KEY `next_for_player` (`player`,`destination`,`delivered_at`,`lease_until`,`voted_at_ms`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+vote_key_hold	CREATE TABLE `vote_key_hold` (
+  `delivery_id` binary(16) NOT NULL,
+  `reason` enum('UNSUPPORTED_ID','MISSING_CATALOGUE_KEY','RECEIPT_CONFLICT') NOT NULL,
+  `held_at` timestamp(6) NOT NULL DEFAULT current_timestamp(6),
+  PRIMARY KEY (`delivery_id`),
+  CONSTRAINT `vote_key_hold_delivery` FOREIGN KEY (`delivery_id`) REFERENCES `vote_delivery` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+vote_scope	CREATE TABLE `vote_scope` (
+  `singleton` tinyint(4) NOT NULL CHECK (`singleton` = 1),
+  `network` varbinary(64) NOT NULL,
+  PRIMARY KEY (`singleton`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+crate_realm	CREATE TABLE `crate_realm` (
+  `singleton` tinyint(4) NOT NULL CHECK (`singleton` = 1),
+  `realm` varchar(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PRIMARY KEY (`singleton`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+virtual_key_balance	CREATE TABLE `virtual_key_balance` (
+  `player` binary(16) NOT NULL,
+  `key_id` varbinary(64) NOT NULL,
+  `quantity` bigint(20) NOT NULL CHECK (`quantity` between 1 and 2147483647),
+  PRIMARY KEY (`player`,`key_id`),
+  KEY `key_id` (`key_id`),
+  CONSTRAINT `virtual_key_balance_ibfk_1` FOREIGN KEY (`key_id`) REFERENCES `virtual_key_catalog` (`key_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+virtual_key_catalog	CREATE TABLE `virtual_key_catalog` (
+  `key_id` varbinary(64) NOT NULL,
+  PRIMARY KEY (`key_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+vote_key_receipt	CREATE TABLE `vote_key_receipt` (
+  `delivery_id` varbinary(128) NOT NULL,
+  `player` binary(16) NOT NULL,
+  `key_id` varbinary(64) NOT NULL,
+  `quantity` int(11) NOT NULL CHECK (`quantity` > 0),
+  PRIMARY KEY (`delivery_id`),
+  KEY `key_id` (`key_id`),
+  CONSTRAINT `vote_key_receipt_ibfk_1` FOREIGN KEY (`key_id`) REFERENCES `virtual_key_catalog` (`key_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
+vote_missing_key_fence	CREATE TABLE `vote_missing_key_fence` (
+  `delivery_id` varbinary(128) NOT NULL,
+  `player` binary(16) NOT NULL,
+  `key_id` varbinary(64) NOT NULL,
+  `quantity` int(11) NOT NULL CHECK (`quantity` > 0),
+  PRIMARY KEY (`delivery_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci

@@ -119,11 +119,18 @@ public final class VoteLedger {
         });
     }
 
-    public void verifyReady() throws SQLException { tx(c -> null); }
+    public void verifyReady() throws SQLException {
+        tx(false,c -> { SchemaContract.requireCurrent(c,SchemaContract.Kind.LEDGER,network); return null; });
+    }
 
     public void verifyClaimReady() throws SQLException {
-        tx(true,c -> { try (var p=c.prepareStatement("SELECT delivery_id,reason FROM vote_key_hold LIMIT 0");
-                           var rows=p.executeQuery()) { rows.getMetaData(); } return null; });
+        tx(true,c -> { SchemaContract.requireCurrent(c,SchemaContract.Kind.LEDGER,network);
+            // Permission checks use an empty result: no receipt, lease, row or trigger is created.
+            try(var s=c.createStatement()) {
+                s.executeUpdate("INSERT INTO vote_key_hold(delivery_id,reason) SELECT id,'RECEIPT_CONFLICT' FROM vote_delivery WHERE FALSE");
+            }
+            return null;
+        });
     }
 
     @FunctionalInterface private interface Work<T> { T apply(Connection c) throws SQLException; }

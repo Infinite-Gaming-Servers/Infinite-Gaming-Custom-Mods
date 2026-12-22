@@ -42,7 +42,7 @@ public final class HoldStatusMain {
         }
     }
 
-    private static String password() throws IOException {
+    static String password() throws IOException {
         if (System.console()!=null) throw new IOException("Use protected input redirection");
         byte[] bytes=System.in.readNBytes(4097);
         try {

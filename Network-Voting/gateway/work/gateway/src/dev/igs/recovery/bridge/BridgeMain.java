@@ -21,8 +21,10 @@ public final class BridgeMain {
     private BridgeMain() {}
 
     public static void main(String[] args) {
-        if (args.length!=1) { System.err.println("Usage: BridgeMain <private-properties-file>"); System.exit(2); }
+        boolean check=args.length==2 && "--check-config".equals(args[0]);
+        if (!check && args.length!=1) { System.err.println("Usage: BridgeMain [--check-config] <private-properties-file>"); System.exit(2); }
         try {
+            if(check){prepare(Path.of(args[1]));System.out.println("READY: ledger and all configured realms checked; no listener opened.");return;}
             PrivateBridge service=start(Path.of(args[0]));
             Runtime.getRuntime().addShutdownHook(new Thread(service::close,"vote-bridge-shutdown"));
             System.out.println("Vote bridge ready on its configured private address.");
@@ -33,7 +35,13 @@ public final class BridgeMain {
         }
     }
 
+    private record Prepared(InetSocketAddress bind,SSLContext tls,Map<X509Certificate,DeliveryWorker> workers){}
     static PrivateBridge start(Path config) throws Exception {
+        var checked=prepare(config);
+        var bridge=new PrivateBridge(checked.bind(),checked.tls(),checked.workers());
+        bridge.start(); return bridge;
+    }
+    private static Prepared prepare(Path config) throws Exception {
         checkPrivate(config);
         var p=new Properties() {
             private static final long serialVersionUID=1L;
@@ -71,9 +79,8 @@ public final class BridgeMain {
         }
         int port=Integer.parseInt(required(p,"bind.port"));
         if(port<1 || port>65535) throw new IllegalArgumentException("Explicit private bridge port required");
-        var bridge = new PrivateBridge(new InetSocketAddress(PrivateBridge.literal(p.getProperty("bind.host","127.0.0.1")),port),tls(p),realmWorkers);
-        bridge.start();
-        return bridge;
+        if(realmWorkers.isEmpty()||realmWorkers.size()>128)throw new IllegalArgumentException("Enrolled realms required");
+        return new Prepared(new InetSocketAddress(PrivateBridge.literal(p.getProperty("bind.host","127.0.0.1")),port),tls(p),Map.copyOf(realmWorkers));
     }
 
     private static SSLContext tls(Properties config) throws Exception {

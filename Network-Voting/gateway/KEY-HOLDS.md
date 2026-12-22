@@ -12,9 +12,9 @@ A previously committed **exact** receipt still completes acknowledgement without
 
 ## Schema and permissions
 
-New development schemas use `work/sql/install-votes.sql` and `work/sql/install-keys.sql`. For an existing matching development schema, stop **all** old voting and realm grant writers, take verified backups of both stores, then apply [the ledger upgrade](work/sql/upgrade-key-holds.sql) once to the voting database and [the realm upgrade](work/sql/upgrade-realm-key-fence.sql) once to **each** realm key database. These are DBA-run create-table migrations, not automatic startup DDL. Do not run both a fresh installer and its corresponding upgrade. Each table requires InnoDB. Do not mix old writers with the new schema or downgrade an active installation: old processes do not honor these fences.
+For fresh installations and existing populated development schemas, use the [guarded upgrade sequence](SCHEMA-UPGRADE.md). It distinguishes the previous layout, the exact current one and an incompatible partial migration, and includes a no-listener preflight for every enrolled realm.
 
-Keep the existing segregated roles. Add `SELECT` plus `INSERT(delivery_id,reason)` on the voting ledger's `vote_key_hold` for the claim-side voting role. On each realm's `vote_missing_key_fence`, its own grant writer needs `SELECT` plus `INSERT(delivery_id,player,key_id,quantity)`. Do not assign UPDATE, DELETE, DDL, or rights on another realm. The ingress-only gateway does not need the new privileges. An inaccessible or missing table is an error, never a successful grant or proof of a missing denomination.
+Keep the existing segregated roles. Add `SELECT` plus `INSERT(delivery_id,reason)` on the voting ledger's `vote_key_hold` for the claim-side voting role. On each realm's `vote_missing_key_fence`, its own grant writer needs `SELECT` plus `INSERT(delivery_id,player,key_id,quantity)`. Do not assign UPDATE, DELETE, DDL, or rights on another realm. The ingress-only gateway needs table-level `REFERENCES` on the voting schema’s `vote_key_hold` for metadata inspection before binding; it does not need hold INSERT rights or any realm access. An inaccessible or missing table is an error, never a successful grant or proof of a missing denomination.
 
 ## Read-only status
 

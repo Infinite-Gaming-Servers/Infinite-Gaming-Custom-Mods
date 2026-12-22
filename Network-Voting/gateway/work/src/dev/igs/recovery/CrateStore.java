@@ -117,6 +117,10 @@ public final class CrateStore {
     public void verifyReady() throws SQLException {
         try (Connection c = Maria.open(db, "crate_realm", "virtual_key_catalog", "virtual_key_balance", "vote_key_receipt", "vote_missing_key_fence")) {
             requireRealm(c, false);
+            SchemaContract.requireCurrent(c,SchemaContract.Kind.REALM,realm);
+            try(var s=c.createStatement()) {
+                s.executeUpdate("INSERT INTO vote_missing_key_fence(delivery_id,player,key_id,quantity) SELECT delivery_id,player,key_id,quantity FROM vote_key_receipt WHERE FALSE");
+            }
         }
     }
 

@@ -32,3 +32,5 @@ For existing databases, a committed receipt with the original delivery ID, owner
 ### Undeliverable votes
 
 An unissued grant with an unsupported key, a key absent from the authenticated realm's MariaDB catalogue, or a conflicting receipt is parked on the original delivery. Subsequent valid votes for the same player can proceed. Restarts, lease expiry, or re-adding a missing key do not release or convert that grant. Consult the [operator guide](gateway/KEY-HOLDS.md) for the required development-schema upgrade, read-only health command and interpretation of its counts.
+
+For fresh versus existing MariaDB schemas, see [check, apply and preflight](gateway/SCHEMA-UPGRADE.md). The gateway and bridge refuse incompatible local schema shapes before binding; the bridge also validates each enrolled realm.

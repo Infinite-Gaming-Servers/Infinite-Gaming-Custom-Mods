@@ -20,3 +20,7 @@ These are compatibility and transactional checks, not a signed-in session, rewar
 ### Hold diagnostics and recovery
 
 Set `CHECK_KEY_HOLDS=1` when running `bash tests/test-legacy-keys.sh` to exercise the separate historical-hold suite. It applies both table upgrades in a disposable fixture, runs the actual operator command with column-only SELECT, and restarts the MariaDB daemon and Java process on the same fixture data. Cases include a key re-added after refusal, interruption between realm and ledger transactions, delayed writers, stale tokens, receipt conflict, continuing valid votes, and loss of health-report access. Normal authenticated game entry points are unchanged; this suite does not log in as a player.
+
+### Upgrade and listener gates
+
+Set `CHECK_SCHEMA_UPGRADE=1`, `VOTE_VENDOR` (the same pinned Maven dependency directory as the gateway build), and `VOTE_MARIADB_DUMP` (the pinned MariaDB dump executable) when running `bash tests/test-legacy-keys.sh`. This suite uses the exact checked-in DDL from [the prior source checkpoint](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/96dca6cd1775f26b2a02d4ef9c3c34c9a061c035/Network-Voting/gateway/work/sql). It creates synthetic, populated source schemas, dumps and restores them to separate copies, checks data preservation on upgrade and rerun, and starts both actual listeners on loopback only. Generated credentials, database dumps and server certificates stay in the temporary fixture. It does not log in to Minecraft or contact a listing provider.

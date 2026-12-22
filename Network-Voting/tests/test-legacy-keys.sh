@@ -43,7 +43,7 @@ openssl req -newkey rsa:2048 -nodes -x509 -days 1 -subj /CN=fixture-ca -keyout "
 openssl req -newkey rsa:2048 -nodes -subj /CN=localhost -keyout "$root/server.key" -out "$root/server.csr" >/dev/null 2>&1
 echo 'subjectAltName=DNS:localhost' > "$root/server.ext"
 openssl x509 -req -days 1 -in "$root/server.csr" -CA "$root/ca.pem" -CAkey "$root/ca.key" -CAcreateserial -extfile "$root/server.ext" -out "$root/server.pem" >/dev/null 2>&1
-admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl rand -hex 18); health=$(openssl rand -hex 18)
+admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl rand -hex 18); health=$(openssl rand -hex 18); upgrade=$(openssl rand -hex 18)
 {
     printf '%s\n' "CREATE DATABASE keys_fixture;" "CREATE DATABASE votes_fixture;" "USE keys_fixture;"
     if [[ ${CHECK_KEY_HOLDS:-0} == 1 ]]; then
@@ -81,6 +81,21 @@ admin=$(openssl rand -hex 18); keys=$(openssl rand -hex 18); votes=$(openssl ran
     echo "GRANT SELECT(reason) ON votes_fixture.vote_key_hold TO 'fixture_health'@'127.0.0.1';"
     echo "GRANT INSERT ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
     echo "GRANT UPDATE(lease_token,lease_until,delivered_at) ON votes_fixture.vote_delivery TO 'fixture_votes'@'127.0.0.1';"
+    if [[ ${CHECK_SCHEMA_UPGRADE:-0} == 1 ]]; then
+        echo "CREATE USER 'fixture_ingress'@'127.0.0.1' IDENTIFIED BY '$votes' REQUIRE SSL;"
+        echo "CREATE USER 'fixture_upgrade'@'127.0.0.1' IDENTIFIED BY '$upgrade' REQUIRE SSL;"
+        for schema in votes_prior keys_prior votes_copy keys_copy; do
+            [[ "$schema" =~ ^(votes|keys)_(prior|copy)$ ]]
+            echo "CREATE DATABASE \`$schema\`;"
+            echo "GRANT ALL ON \`$schema\`.* TO 'fixture_upgrade'@'127.0.0.1' WITH GRANT OPTION;"
+        done
+        echo "GRANT SELECT ON votes_fixture.* TO 'fixture_upgrade'@'127.0.0.1';"
+        echo "GRANT SELECT ON keys_fixture.* TO 'fixture_upgrade'@'127.0.0.1';"
+        echo "GRANT SELECT ON votes_copy.* TO 'fixture_votes'@'127.0.0.1';"
+        echo "GRANT INSERT ON votes_copy.* TO 'fixture_votes'@'127.0.0.1';"
+        echo "GRANT SELECT,INSERT ON keys_copy.* TO 'fixture_keys'@'127.0.0.1';"
+        echo "GRANT SELECT ON votes_copy.* TO 'fixture_health'@'127.0.0.1';"
+    fi
 } | "$DB" --no-defaults "${labuser[@]}" --bootstrap --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" --socket= --skip-networking --innodb-use-native-aio=0 > "$root/bootstrap.log" 2>&1 || { echo 'Disposable database bootstrap failed; no configuration or SQL is logged.' >&2; exit 1; }
 start_db() {
 "$DB" --no-defaults "${labuser[@]}" --basedir="$MARIADB_TOOLS/usr" --datadir="$root/data" --socket= --bind-address=127.0.0.1 \
@@ -98,6 +113,10 @@ return 1
 start_db
 mkdir "$root/classes"
 jar=gateway/work/gateway/build/gateway.jar
+if [[ ${CHECK_SCHEMA_UPGRADE:-0} == 1 ]]; then
+    source tests/check-upgrade-fixture.sh
+    exit
+fi
 if [[ ${CHECK_KEY_HOLDS:-0} != 1 ]]; then
 "$JAVA_HOME/bin/javac" --release 17 -Xlint:all -Werror -cp "$jar" -d "$root/classes" tests/LegacyKeyContractCheck.java
 FIX_KEYS="$keys" FIX_VOTES="$votes" FIX_ADMIN="$admin" "$JAVA_HOME/bin/java" -cp "$root/classes:$jar:$MARIADB_CONNECTOR" dev.igs.recovery.LegacyKeyContractCheck "$port" "$root/ca.pem"

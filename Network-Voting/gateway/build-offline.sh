@@ -19,6 +19,7 @@ mapfile -t product < <(find work/src work/gateway/src -name '*.java' -type f | L
 "$JAVA_HOME/bin/javac" --release 17 -cp "$cp" -d "$x/upstream" "${upstream[@]}"
 "$JAVA_HOME/bin/javac" --release 17 -Xlint:all -Werror -cp "$cp:$x/upstream" -d "$x/product" "${product[@]}"
 "$JAVA_HOME/bin/jar" --create --date=2024-01-01T00:00:00Z --file work/gateway/build/gateway.jar \
-    --main-class dev.igs.recovery.gateway.GatewayMain -C "$x/product" .
+    --main-class dev.igs.recovery.gateway.GatewayMain -C "$x/product" . -C schema mariadb-11.8-layouts.txt \
+    -C work/sql upgrade-key-holds.sql -C work/sql upgrade-realm-key-fence.sql
 "$JAVA_HOME/bin/jar" --create --date=2024-01-01T00:00:00Z --file work/gateway/build/nuvotifier-core.jar -C "$x/upstream" .
 sha256sum work/gateway/build/gateway.jar work/gateway/build/nuvotifier-core.jar
