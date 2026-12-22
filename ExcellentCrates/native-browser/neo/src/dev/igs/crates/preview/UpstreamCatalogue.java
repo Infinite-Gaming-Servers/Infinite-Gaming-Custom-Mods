@@ -12,7 +12,7 @@ import org.snakeyaml.engine.v2.exceptions.YamlEngineException;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import dev.igs.crates.policy.ConfiguredWeights;
+import dev.igs.crates.policy.RewardBuckets;
 
 /** Reads a strict representable subset of copied ExcellentCrates 6.6.1 files. No upstream files are modified. */
 final class UpstreamCatalogue {
@@ -148,7 +148,7 @@ final class UpstreamCatalogue {
         rows.forEach((k,v)->rs.add(reward(id(k),v,tier,r)));
         // The exact source chooses from distinct current rarity weights first, then reward weight within rarity.
         // This bounded view refuses any per-reward dynamic eligibility instead of showing false player-specific odds.
-        var base=ConfiguredWeights.baseOdds(rs,Reward::tier,Reward::weight,tier);
+        var base=RewardBuckets.configured(rs,Reward::id,Reward::tier,Reward::weight,tier);
         var odds=new ArrayList<Odds>();
         for(int i=0;i<rs.size();i++)odds.add(new Odds(rs.get(i),base.get(i)));
         return new Crate(id,literal(m.get("Name")),prices,cooldown,cap,odds,

@@ -15,12 +15,14 @@ b1084565390f4629dbbbc185adedafe3b065fb34eba85814010ec9ec007b73dd "$named1" \
 c99d9fd66c7c251d881a9cd95089b7c8044c29a1b02983d7036981bd4354ec37 "$yaml" |sha256sum -c --status -
 sha256sum -c --status SOURCE-INPUTS.sha256
 mkdir -p build/{classes,tests,package/META-INF/jarjar} proofs
+# Prevent removed/renamed classes leaking from an earlier invocation.
+find build/classes build/tests -type f -name '*.class' -delete
 cp "$yaml" build/package/META-INF/jarjar/snakeyaml-engine-2.10.jar
 cp resources/META-INF/{mods.toml,jarjar/metadata.json} build/package/META-INF/
 mv build/package/META-INF/metadata.json build/package/META-INF/jarjar/
 entry="$named1:$named2:$extra:$universal:$yaml$cp"
 opts=(--release 17 -proc:none -Xlint:all,-classfile -Werror)
-mapfile -t entries < <(find src -name '*.java'|LC_ALL=C sort)
+mapfile -t entries < <(find src ../shared/src -name '*.java'|LC_ALL=C sort)
 "${j21}/bin/javac" "${opts[@]}" -cp "$entry" -d build/classes "${entries[@]}"
 "${j21}/bin/jar" --create --date=2024-01-01T00:00:00Z --file build/named.jar -C build/classes dev -C build/package META-INF -C . COPYING
 args=(--names "$mapping" --threads 2 --lib "$named1" --lib "$named2" --lib "$universal" --lib "$yaml")
@@ -34,7 +36,7 @@ sha256sum build/candidate-a.jar|tee proofs/MODULE-SHA256.txt
 grep -q 'major version: 61' proofs/local-legacy-reobf-abi.log 
 grep -Eq 'net/minecraft/world/item/ItemStack\.m_[0-9]+_' proofs/local-legacy-reobf-abi.log
 if [[ "${MODULE_MODE:-full}" != source-build-only ]];then
- mapfile -t qa < <(find tests -name '*.java'|LC_ALL=C sort)
+ mapfile -t qa < <(find tests ../shared/tests -name '*.java'|LC_ALL=C sort)
  "${j21}/bin/javac" "${opts[@]}" -cp "build/named.jar:$entry" -d build/tests "${qa[@]}"
  "${j21}/bin/jar" --create --date=2024-01-01T00:00:00Z --file build/named-tests.jar -C build/tests dev
  "${remap[@]}" --input build/named-tests.jar --output build/detached-tests.jar --lib build/named.jar "${args[@]}" >proofs/local-reobf-tests.log 2>&1

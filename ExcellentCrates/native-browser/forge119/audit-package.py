@@ -33,7 +33,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
            b'PlayerInteractEvent',b'firePlayerSavingEvent',b'getDeclaredField',b'Unsafe',b'Runtime.halt')))
     ck("server package contains no authority/site implementation: only protected shape contract and pure declared odds/timers",
        'dev/igs/crates/policy/ProtectedSaveVerification.class' in names and
-       'dev/igs/crates/policy/ConfiguredWeights.class' in names and
+       'dev/igs/crates/policy/RewardBuckets.class' in names and 'dev/igs/crates/policy/ConfiguredWeights.class' not in names and
        'dev/igs/crates/policy/OpeningTiming.class' in names)
 for src,terms in [
  ('CratesServerModule.java',('CommandSelection.DEDICATED','EventPriority.LOWEST','LaunchGuard.require','FMLEnvironment.dist!=Dist.DEDICATED_SERVER','getModFileById("igs_excellentcrates_preview")')),

@@ -230,6 +230,18 @@ public final class DetachedBrowserProof {
         customChecks(nativeRegistry);
         bundleChecks(nativeRegistry);
         priceChecks(nativeRegistry);
+        CatalogueOddsContract.run((settings,source)->{
+            var row=UpstreamCatalogue.parse(settings,Map.of(),Map.of("sample",source)).crate("sample").orElseThrow();
+            var invProbe=new Inventory(null);
+            var ui=new PreviewMenu(29,invProbe,null,p->false,row,PreviewMenu.View.REWARDS);
+            var visible=new ArrayList<CatalogueOddsContract.Visible>();
+            for(int i=0;i<row.odds().size();i++){
+                var option=row.odds().get(i);
+                var label=lore(ui.getSlot(i).getItem()).stream().filter(line->line.startsWith("Configured odds: ")).findFirst().orElseThrow();
+                visible.add(new CatalogueOddsContract.Visible(option.reward().id(),option.chance(),label));
+            }
+            return visible;
+        });
         var inv=new Inventory(null);var reserved=new ItemStack(Items.EMERALD,6);inv.setItem(0,reserved.copy());
         var rewards=new PreviewMenu(7,inv,null,p->true,approved,PreviewMenu.View.REWARDS);
         var milestones=new PreviewMenu(8,inv,null,p->true,approved,PreviewMenu.View.MILESTONES);

@@ -51,6 +51,18 @@ PASS N PO15 empty entry list cannot turn a named option into an apparently free 
 PASS N PO16 milestone action shown inside prices targets milestones, not rewards
 PASS N PO17 price button opens prices from milestones and returns to rewards from price view
 PASS N PO18 reward slots are not navigational and absent cost button cannot expose prices
+PASS N OC01 first boundary uses the same binary probability and native six-place label as Fabric
+PASS N OC02 opposite binary rounding direction stays aligned with the published Fabric label
+PASS N OC03 equal tier weights are not tripled by row count
+PASS N OC04 distinct equal-weight siblings keep separate identical quarter shares
+PASS N OC05 changing YAML row and tier order preserves keyed bits but keeps the presented row order
+PASS N OC06 unused high-weight rarity contributes no display denominator
+PASS N OC07 one minimally weighted reward in one used rarity displays 100 percent
+PASS N OC08 scaling rarity and within-tier weights independently leaves the view unchanged
+PASS N OC09 two-stage unequal conditional odds survive real catalogue parsing
+PASS N OC10 forty small siblings cannot change accumulated weights by preceding or following a large sibling
+PASS N OC11 a lower-than-display-precision nonzero share is not removed or rounded in the catalogue
+PASS N OC12 non-contiguous rarity rows retain native slot order and a single rarity share
 PASS N detached real ChestMenu and native item components build own read-only configured odds and milestone icons without fabricating a player
 PASS N absent player can neither make native menu valid nor click, take, or move a reward into personal slots
 PASS N read-only command kernel mounts on vacant root and has only preview, milestones, list and status

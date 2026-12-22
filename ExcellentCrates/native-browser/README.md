@@ -4,6 +4,10 @@ This source checkpoint adds configurable display icons to the native read-only r
 
 ExcellentCrates 6.6.1 selects the first reward item by default. With `Custom_Preview: true`, the reward and milestone views use `PreviewData` instead. The actual reward content, count, configured odds and opening thresholds remain unchanged. The browse menu also supports plain vanilla item bundles of one to nine stacks. It validates every item in a contiguous-index export, keeps the actual input order (including repeated items), and lists each stack and quantity on both reward and milestone icons. The displayed icon remains the first configured stack unless a validated custom icon is selected. Unsupported data and invalid or oversized bundles are refused rather than silently truncated. No opening, credit, or claim is enabled here, and the read-only browse code does not contact a database.
 
+### Matching reward odds across loaders
+
+The native reward menu now uses the [same configured-odds contract](shared/ODDS-CONTRACT.md) as the pinned Fabric catalogue. The three loader builds compile one shared implementation. This fixes different six-decimal percentages for the same YAML in rare rounding cases and removes dependence on input ordering when summing many small weights.
+
 ### Viewing opening prices
 
 In `/igscrates browse preview <crate>`, choose **View configured payment options**. Each slot in the price view represents **one alternative**; its tooltip lists **all the keys** that option requires. It shows the configured name and representable icon (or a neutral paper icon when omitted). The screen never checks player balances, takes a key, or opens the crate. Use **Back to reward previews** to return.
@@ -24,7 +28,7 @@ Fifteen custom-icon cases (CP01 to CP15) and twelve additional bundle cases (BP0
 
 ## Contributor reproduction
 
-From each loader folder, run `bash build.sh` with the SDK identified below. The source inputs are the exact loader-specific Java/resource snapshots; build.sh checks their hashes, compiles them, packages the YAML dependency and checks candidate reproducibility. Test sources are included; no vendor or test binaries are published. Java 21 is used for compilation; legacy loader runtime and remapping use Java 17. Build products are local and must not be installed as production releases.
+Keep the sibling `shared/` directory in the checkout. From each loader folder, run `bash build.sh` with the SDK identified below. The source inputs are the exact loader-specific Java/resource snapshots; build.sh checks their hashes, compiles them, packages the YAML dependency and checks candidate reproducibility. Test sources are included; no vendor or test binaries are published. Java 21 is used for compilation; legacy loader runtime and remapping use Java 17. Build products are local and must not be installed as production releases.
 
 - **Forge:** set `F119_VENDOR` / `F120_VENDOR` to the appropriate prepared Forge SDK root (official dedicated libraries under `server/libraries`, named compile artifacts and the official-to-SRG mapping under `build/` as listed in `vendor-cp.sh`). Set the matching `F119_J17`, `F119_J21`, `F119_YAML` or `F120_J17`, `F120_J21`, `F120_YAML`. Each build validates exact vendor, mapping and YAML input hashes; these inputs are not redistributed here.
 - **NeoForge:** set `IGS_PREVIEW_NEO` to the official server SDK root, `IGS_PREVIEW_JDK` to JDK 21, and `IGS_PREVIEW_YAML_NEO` to SnakeYAML Engine 2.10. Exact resolved inputs are checked by the scripts.
