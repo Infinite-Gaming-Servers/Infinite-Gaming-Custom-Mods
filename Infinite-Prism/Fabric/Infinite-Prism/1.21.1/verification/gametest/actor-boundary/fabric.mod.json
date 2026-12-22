@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"prism_actor_boundary_qa","version":"1.0.0","environment":"server","entrypoints":{"fabric-gametest":["qa.prism.ActorBoundaryTest"]},"depends":{"fabricloader":">=0.19.5","fabric-gametest-api-v1":"*"}}
