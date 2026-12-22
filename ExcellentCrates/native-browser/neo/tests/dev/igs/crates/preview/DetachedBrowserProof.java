@@ -190,6 +190,9 @@ public final class DetachedBrowserProof {
         ck("BP12 retained bundle is immutable and no menu grants items to inventory",immutable&&inv.isEmpty()&&rewards.quickMoveStack(null,0).isEmpty()&&rewards.getCarried().isEmpty());
     }
     public static void main(String[] args)throws Exception{
+        runFixture(Path.of(args[0]),args);
+    }
+    public static void runFixture(Path fixtureRoot,String[] args)throws Exception{
         LoadingModList.of(List.of(),List.of(),List.of(),List.of(),Map.of());
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
         var nativeRegistry=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
@@ -297,7 +300,7 @@ public final class DetachedBrowserProof {
         arg.getRoot().addChild(node);
         ck("foreign argument node cannot be merged or replaced",!NeoPreview.register(arg,x->true,x->true,()->table,(s,r)->0,(s,r)->0)
             &&arg.getRoot().getChild("igscrates")==node&&node.getChild("browse")==null&&arg.execute("foreign",user)==14);
-        var nativeCopy=Path.of(args[0]).resolve("reviewed-copy");
+        var nativeCopy=fixtureRoot.resolve("reviewed-copy");
         Files.createDirectories(nativeCopy.resolve("keys"));Files.createDirectory(nativeCopy.resolve("crates"));
         Files.writeString(nativeCopy.resolve("config.yml"),CONFIG);Files.writeString(nativeCopy.resolve("keys/harvest.yml"),KEY);
         var p=nativeCopy.resolve("crates/harvest.yml");Files.writeString(p,BASE+M);
@@ -307,6 +310,6 @@ public final class DetachedBrowserProof {
         Files.delete(p);Files.createSymbolicLink(p,nativeCopy.resolve("config.yml"));
         boolean blocked=false;try{UpstreamCatalogue.read(nativeCopy,nativeRegistry);}catch(java.io.IOException refused){blocked=true;}
         ck("symlinked authoring config cannot reach unrelated source files",blocked);
-        NeoAdmissionProof.run(Path.of(args[0]),Path.of(args[1]));
+        NeoAdmissionProof.run(fixtureRoot,Path.of(args[1]));
     }
 }

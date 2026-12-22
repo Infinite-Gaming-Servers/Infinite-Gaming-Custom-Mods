@@ -32,7 +32,10 @@ public final class PolicyProof {
         return new Limits(true,permit,true,partial,now,p,until,streak,crate,owner,global,cooldown,off);
     }
     public static void main(String[] args)throws Exception{
-        Path lab=Path.of(args[0]).toRealPath();
+        runFixture(Path.of(args[0]),args);
+    }
+    public static void runFixture(Path fixtureRoot,String[] args)throws Exception{
+        Path lab=fixtureRoot.toRealPath();
         yes("absent settings stay off without creating a file",StartSettings.read(lab.resolve("absent.start")).kind()==StartSettings.Kind.DEFAULT_OFF
             &&Files.notExists(lab.resolve("absent.start")));
         yes("explicit off intact",cfg("schema=1\nopening=off\n").kind()==StartSettings.Kind.EXPLICIT_OFF);

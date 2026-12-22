@@ -194,6 +194,9 @@ public final class DetachedBrowserProof {
         ck("BP12 retained bundle is immutable and no menu grants items to inventory",immutable&&inv.isEmpty()&&rewards.quickMoveStack(null,0).isEmpty()&&rewards.getCarried().isEmpty());
     }
     public static void main(String[] args)throws Exception{
+        runFixture(Path.of(args[0]),args);
+    }
+    public static void runFixture(Path fixtureRoot,String[] args)throws Exception{
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
         var nativeRegistry=RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         var table=UpstreamCatalogue.parse(CONFIG,Map.of("harvest",KEY),
@@ -300,7 +303,7 @@ public final class DetachedBrowserProof {
         arg.getRoot().addChild(node);
         ck("foreign argument node cannot be merged or replaced",!ForgePreview.register(arg,x->true,x->true,()->table,(s,r)->0,(s,r)->0)
             &&arg.getRoot().getChild("igscrates")==node&&node.getChild("browse")==null&&arg.execute("foreign",user)==14);
-        var nativeCopy=Path.of(args[0]).resolve("reviewed-copy");
+        var nativeCopy=fixtureRoot.resolve("reviewed-copy");
         Files.createDirectories(nativeCopy.resolve("keys"));Files.createDirectory(nativeCopy.resolve("crates"));
         Files.writeString(nativeCopy.resolve("config.yml"),CONFIG);Files.writeString(nativeCopy.resolve("keys/harvest.yml"),KEY);
         var p=nativeCopy.resolve("crates/harvest.yml");Files.writeString(p,BASE+M);
@@ -326,6 +329,6 @@ public final class DetachedBrowserProof {
                 &&decodedContent.getItems().get(0).getItem()==Items.GOLD_INGOT&&decodedContent.getItems().get(0).getCount()==2
                 &&lore(decodedContent.getItems().get(49)).contains("Configured cost: 2 virtual key(s) of Harvest Key")&&decodedContent.getCarriedItem().isEmpty());
         }finally{buf.release();}
-        ForgeAdmissionProof.run(Path.of(args[0]),Path.of(args[1]));
+        ForgeAdmissionProof.run(fixtureRoot,Path.of(args[1]));
     }
 }
