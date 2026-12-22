@@ -30,6 +30,10 @@ The v1 identity has the same typed economic terms as the [Fabric projection](htt
 
 The [projection companion](projection/README.md) reads an already-held plan and a supplied stock-format inventory image on the three non-Fabric targets. It returns the **digest** of a detached forecast or a refusal; it does not open a crate, alter player data, or return a stack to deliver. Nothing in the in-game browser calls this companion.
 
+## Item-backed currency
+
+For the separate ExcellentCrates `currency` / NightCore `Items` fee, see [held native item-currency planning](../item-currency/README.md). That path binds actual stock and a typed price; a virtual key is neither a substitute nor a prerequisite.
+
 ## Physical keys
 
 The [physical-key source survey](../physical-key-review/README.md) distinguishes an upstream named key price from a stock carrier and from independent native issuance. None of its findings can fund this held planner.

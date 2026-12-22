@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"; root=$PWD
 case "${1:-}" in forge119|forge120|neo) target=$1;; *) echo 'expected forge119, forge120 or neo' >&2;exit 2;;esac
-case "${2:-offer}" in offer|projection) profile=${2:-offer};;*) echo 'expected offer or projection' >&2;exit 2;;esac
+case "${2:-offer}" in offer|projection|currency) profile=${2:-offer};;*) echo 'expected offer, projection or currency' >&2;exit 2;;esac
 test "${OUTSIDE_NET_NS:?outside network namespace}" != "$(readlink /proc/self/ns/net)"
 python3 ../forge119-mixed/loopback.py
 sha256sum -c --status SOURCE-INPUTS.sha256
@@ -39,9 +39,12 @@ bridge="$root/build/held-offer-planner.jar"
 (cd "$root";sha256sum -c --status build/PLANNER-SHA256.txt)
 printf '%s  %s\n' f373a1332bbda1aad921a4f0cb971701eb441b6a50efe5374860a82c402bdcb1 "$bridge" |sha256sum --check --status -
 main=dev.igs.crates.preview.OfferRun
-if [[ "$profile" == projection ]];then
+if [[ "$profile" == projection || "$profile" == currency ]];then
  source projection/build-pair.sh
- main=dev.igs.crates.preview.ProjectionRun
+ if [[ "$profile" == currency ]];then
+  source ../item-currency/build-pair.sh
+  main=dev.igs.crates.preview.CurrencyRun
+ else main=dev.igs.crates.preview.ProjectionRun;fi
 else
 "$compiler/javac" --release "$release" -proc:none -Xlint:all,-classfile -Werror -cp "$bridge:$abi:$driver" -d "$tmp/classes" \
  tests/dev/igs/recovery/OfferMatrix.java "loaders/$target/dev/igs/crates/preview/OfferRun.java"
@@ -64,19 +67,24 @@ for key in good wrong;do
 done
 export OFFER_CA="$tmp/good.crt" OFFER_WRONG_CA="$tmp/wrong.crt"
 if [[ "$profile" == projection ]];then export OFFER_READ=$(openssl rand -hex 24);fi
+if [[ "$profile" == currency ]];then export CURRENCY_WRITE=$(openssl rand -hex 24) CURRENCY_READ=$(openssl rand -hex 24);fi
 export OFFER_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')
 export OFFER_WRITE=$(openssl rand -hex 24) OFFER_ADMIN=$(openssl rand -hex 24)
 cli=("$dbdir/usr/bin/mariadb" --no-defaults --protocol=tcp -hlocalhost -P"$OFFER_PORT" --ssl-ca="$OFFER_CA" --ssl-verify-server-cert -uroot)
+boot_polls=140;phase_timeout=65
+# JVM bootstrap and crash recovery share the disposable qualification host. Never reinterpret a timeout as a pass.
+if [[ "$profile" == currency ]];then boot_polls=900;phase_timeout=240;fi
 start(){
  "$db" --no-defaults "${user[@]}" --basedir="$dbdir/usr" --datadir="$tmp/data" --socket= --port="$OFFER_PORT" --bind-address=127.0.0.1 \
  --pid-file="$tmp/db.pid" --ssl-cert="$OFFER_CA" --ssl-key="$tmp/good.key" --ssl-ca="$OFFER_CA" --innodb-flush-log-at-trx-commit=1 \
  --require-secure-transport=ON --skip-name-resolve --innodb-use-native-aio=0 >>"$tmp/database.log" 2>&1 &
  pid=$!
- for _ in {1..140};do if owns && "${cli[@]}" -e 'SELECT 1' >/dev/null 2>&1;then return 0;fi;kill -0 "$pid" || return 1;sleep .1;done
- return 1
+ for ((poll=0;poll<boot_polls;poll++));do if owns && "${cli[@]}" -e 'SELECT 1' >/dev/null 2>&1;then return 0;fi;kill -0 "$pid" || return 1;sleep .1;done
+ echo "Timed out waiting for verified disposable MariaDB" >&2;return 1
 }
 start
 (cd ../forge119-mixed;"${cli[@]}" <sql/slot-proof.sql;"${cli[@]}" <sql/mixed-custody.sql)
+if [[ "$profile" == currency ]];then "${cli[@]}" <../item-currency/sql/item-cost.sql;fi
 {
  printf "CREATE USER 'offer_writer'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" "$OFFER_WRITE"
  printf "CREATE USER 'offer_admin'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" "$OFFER_ADMIN"
@@ -92,16 +100,26 @@ start
    printf "GRANT SELECT ON igs_slot_authority_qa.%s TO 'offer_reader'@'127.0.0.1';\n" "$table"
   done
  fi
+ if [[ "$profile" == currency ]];then
+  printf "CREATE USER 'currency_plan'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" "$CURRENCY_WRITE"
+  printf "CREATE USER 'currency_read'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" "$CURRENCY_READ"
+  for who in currency_read currency_plan;do
+   for t in copied_item_authority copied_item_terms weighted_plan crate_realm crate_world_epoch;do printf "GRANT SELECT ON igs_slot_custody_qa.%s TO '%s'@'127.0.0.1';\n" "$t" "$who";done
+   for t in weight_identity weight_catalog gate_epoch;do printf "GRANT SELECT ON igs_slot_authority_qa.%s TO '%s'@'127.0.0.1';\n" "$t" "$who";done
+  done
+  for t in mixed_intent slot_reservation virtual_open_attempt;do printf "GRANT SELECT ON igs_slot_custody_qa.%s TO 'currency_plan'@'127.0.0.1';\n" "$t";done
+  for t in copied_item_terms weighted_plan;do printf "GRANT INSERT ON igs_slot_custody_qa.%s TO 'currency_plan'@'127.0.0.1';\n" "$t";done
+ fi
 } | "${cli[@]}"
 phase(){
  local name=$1
- (cd "$tmp/session";timeout 65 "$runtime" -Xmx560m -XX:ActiveProcessorCount=2 -Dlog4j2.disableJmx=true -cp "$qa:$bridge:$stock:$driver" "$main" "$name" "$tmp/session") >"$tmp/$name.log" 2>&1 ||
- { grep -E 'PASS [OQS]|Exception|Error|at dev\.igs' "$tmp/$name.log" |tail -25;return 1; }
- grep -Eo '(PASS (OA|QP|SN|SP)[0-9]+ .+|CANONICAL [a-f0-9]{64})' "$tmp/$name.log"|sed -E 's/\x1b\[[0-9;]*m//g;s/[[:space:]]+$//'
+ (cd "$tmp/session";timeout "$phase_timeout" "$runtime" -Xmx560m -XX:ActiveProcessorCount=2 -Dlog4j2.disableJmx=true -cp "$qa:$bridge:$stock:$driver" "$main" "$name" "$tmp/session") >"$tmp/$name.log" 2>&1 ||
+ { echo "Native/SQL phase failed: $name" >&2;grep -E 'PASS [OQSC]|Exception|Error|at dev\.igs' "$tmp/$name.log" |tail -25 || :;return 1; }
+ grep -Eo '(PASS (OA|QP|SN|SP|CN|CS)[0-9]+ .+|CANONICAL [a-f0-9]{64})' "$tmp/$name.log"|sed -E 's/\x1b\[[0-9;]*m//g;s/[[:space:]]+$//'
 }
 phase before
-owns
-kill -KILL "$pid";st=0;wait "$pid" 2>/dev/null||st=$?;test "$st" = 137
+owns || { echo "Fixture DB ownership changed; refusing hard-stop" >&2;exit 1; }
+kill -KILL "$pid";st=0;wait "$pid" 2>/dev/null||st=$?;test "$st" = 137 || { echo "Expected hard stop, got $st" >&2;exit 1; }
 pid='';rm -f -- "$tmp/db.pid"
 start
 phase after

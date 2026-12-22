@@ -23,6 +23,7 @@ if grep -Eq 'StockCases|OfferMatrix|GameTest|\.sql$|net/minecraft/|ProjectionSql
 grep -Fxq 'dev/igs/crates/preview/NativeStockProjection.class' "$tmp/proj-entries"
 grep -Fxq 'dev/igs/recovery/HeldStockReader.class' "$tmp/proj-entries"
 echo "PROJECTION-SHA256 $(sha256sum "$tmp/projA.jar" |cut -d' ' -f1)"
+if [[ "$profile" == currency ]];then return 0;fi
 "$compiler/javac" --release "$release" -proc:none -Xlint:all,-classfile -Werror -cp "$tmp/projA-named.jar:$bridge:$abi:$driver" -d "$tmp/classes" \
  tests/dev/igs/recovery/OfferMatrix.java projection/tests/common/dev/igs/recovery/ProjectionSql.java projection/tests/common/dev/igs/crates/preview/StockCases.java \
  "projection/tests/$kind/dev/igs/crates/preview/ProjectionRun.java"

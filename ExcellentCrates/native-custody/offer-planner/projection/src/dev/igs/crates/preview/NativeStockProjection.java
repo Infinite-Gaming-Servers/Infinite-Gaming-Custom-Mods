@@ -17,14 +17,16 @@ public final class NativeStockProjection {
     public record Outcome(State state,String forecast,String item,int count){}
     private static Outcome no(State s){return new Outcome(s,"","",0);}
     private static String sha(byte[] data){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}catch(NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}}
-    private static String digest(Map<Integer,CompoundTag> map,int except){
+    static String digest(Map<Integer,CompoundTag> map,int except,int... more){
         try{var bytes=new ByteArrayOutputStream();try(var out=new DataOutputStream(bytes)){for(var row:new TreeMap<>(map).entrySet()){
-            if(row.getKey()==except)continue;var b=row.getValue().toString().getBytes(StandardCharsets.UTF_8);out.writeInt(row.getKey());out.writeInt(b.length);out.write(b);
+            if(row.getKey()==except||(more.length==1&&row.getKey()==more[0]))continue;var b=row.getValue().toString().getBytes(StandardCharsets.UTF_8);out.writeInt(row.getKey());out.writeInt(b.length);out.write(b);
         }}return sha(bytes.toByteArray());}catch(IOException ex){throw new IllegalStateException(ex);}
     }
     public static final class Image{
         private final UUID owner;private final String primary;private final Map<Integer,CompoundTag> rows;
         private Image(UUID o,String p,Map<Integer,CompoundTag> r){owner=o;primary=p;rows=Map.copyOf(r);}
+        Map<Integer,CompoundTag> detachedRows(){var copy=new TreeMap<Integer,CompoundTag>();rows.forEach((i,t)->copy.put(i,t.copy()));return copy;}
+        public String companions(int debit,int award){return digest(rows,debit,award);}
         public UUID owner(){return owner;}public String primary(){return primary;}public String companions(int slot){return digest(rows,slot);}
         public String inventory(){return digest(rows,-1);}public boolean occupied(int slot){return rows.containsKey(slot);}
     }

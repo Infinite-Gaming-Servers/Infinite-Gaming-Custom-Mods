@@ -1,0 +1,9 @@
+Pinned upstream binaries: ExcellentCrates 6.6.1, NightCore 2.10.0. No plugin boot.
+PASS U pinned crate currency loader reads currency identifier then double amount and constructs an economy cost
+PASS U pinned fee checks resolved currency balance and withdraws through the same bridge
+PASS U pinned currency manager reads the Items section via ItemStackCurrency not generic vault
+PASS U pinned item currency obtains its actual stack from the item tag; online enumeration and take use that stack
+PASS U pinned serialized keys are Currency/Amount and Items.<id>.Tag.Value/DataVersion, from currencies.yml
+
+Independent detached Fabric registry and original public 6385de3 API
+PASS: identical three-iron/four-diamond economic digest e567beaaaae61bf226ebadc8bb35fd1b45057b9b97dbb7235472f49d7b919835
