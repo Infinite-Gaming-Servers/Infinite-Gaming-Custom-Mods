@@ -93,3 +93,7 @@ For the simulated permission checks, add the pinned LuckPerms API to CP and run
 javac --release 17 -cp "$CP" -d build/key-test qa/key-admin/PermissionCheck.java
 java -ea -cp "build/key-test:$CP" dev.igs.crates.preview.PermissionCheck
 ```
+
+## Testing on hosts without symlink privileges
+
+Compile qa/UnixFixture.java separately with Jimfs 1.3.0 (SHA-256 82494408bb513f5512652e7b7f63d6f31f01eff57ce35c878644ffc2d25aee4f) and the SDK Guava library. Include both and the runner on the test classpath only. Run UnixFixture admission.PolicyProof and UnixFixture preview.DetachedBrowserProof <absolute-path-to-unix_args.txt> in separate JVMs. These runs use Unix filesystem semantics for the disposable fixture directory. They preserve the original assertions and leave the normal host-filesystem entry points intact.
