@@ -2,6 +2,7 @@
 package igs.skillwork.mixin;
 
 import igs.skillwork.TimberChunk;
+import igs.skillwork.DirtTreasures;
 import igs.skillwork.TimberHarvest;
 import java.util.HashSet;
 import net.minecraft.core.BlockPos;
@@ -24,6 +25,7 @@ abstract class TimberChunkMixin implements TimberChunk {
     private void skillwork$write(BlockPos pos, BlockState next, boolean moving, CallbackInfoReturnable<BlockState> ci) {
         if (!TimberHarvest.listening()) return;
         TimberHarvest.write((LevelChunk)(Object)this,pos,next);
+        DirtTreasures.changed((LevelChunk)(Object)this,pos);
         if (!TimberHarvest.tracks(next)) return;
         synchronized (this) {
             if (skillwork$closed) return;

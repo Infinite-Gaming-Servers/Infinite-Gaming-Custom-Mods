@@ -75,6 +75,23 @@ final class AwardWorker implements AutoCloseable {
         } catch (RejectedExecutionException fullOrClosed) { return false; }
     }
 
+    boolean submitArchaeology(XpStore.Award base,BiConsumer<Long,XpStore.Outcome> completed){
+        if(!isReady())return false;
+        try {
+            thread.execute(()->{
+                if(!isReady())return;
+                try{
+                    var result=store.award(revision,base);
+                    if(result.outcome()==XpStore.Outcome.STALE){fence(new SQLException("Revision changed","40001"));return;}
+                    revision=result.revision();
+                    if(!isReady())return;
+                    completed.accept(result.outcome()==XpStore.Outcome.APPLIED?store.balance(base.player(),base.skill()):0L,result.outcome());
+                }catch(SQLException|RuntimeException e){fence(e);}
+            });
+            return true;
+        }catch(RejectedExecutionException full){return false;}
+    }
+
     boolean balance(UUID player, XpStore.Skill skill, LongConsumer observer) {
         if (!isReady()) return false;
         try {

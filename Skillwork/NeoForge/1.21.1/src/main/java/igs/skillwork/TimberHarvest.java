@@ -26,7 +26,7 @@ public final class TimberHarvest {
     static void start(){listening=true;}
     static void stop(){listening=false;}
     public static boolean listening(){return listening;}
-    public static boolean tracks(BlockState s){return s.is(Blocks.OAK_LOG)||s.is(Blocks.BIRCH_LOG);}
+    public static boolean tracks(BlockState s){return s.is(Blocks.OAK_LOG)||s.is(Blocks.BIRCH_LOG)||(DirtTreasures.ENABLED&&s.is(Blocks.DIRT));}
     static void load(net.neoforged.neoforge.event.level.ChunkEvent.Load e) {
         if(listening && e.isNewChunk() && e.getChunk() instanceof LevelChunk c && e.getLevel() instanceof ServerLevel w
                 && w.getChunkSource().getGenerator().getClass()==NoiseBasedChunkGenerator.class)
@@ -45,7 +45,7 @@ public final class TimberHarvest {
         }
     }
     private static boolean plain(ItemStack a) {
-        if(a.isEmpty()||a.getCount()!=1||!AXES.contains(a.getItem()))return false;
+        if(a.isEmpty()||a.getCount()!=1||(!AXES.contains(a.getItem())&&a.getItem()!=Items.IRON_SHOVEL))return false;
         var base=new ItemStack(a.getItem());
         int damage=a.getDamageValue();
         if(damage<0||damage>=base.getMaxDamage()-1)return false;
@@ -62,7 +62,10 @@ public final class TimberHarvest {
         var c=w.getChunkSource().getChunkNow(x.getX()>>4,x.getZ()>>4);
         if(c==null||!((TimberChunk)c).skillwork$clean(x.asLong()))return null;
         var s=c.getBlockState(x);var a=p.getMainHandItem();
-        if(!tracks(s)||!s.is(BlockTags.MINEABLE_WITH_AXE)||!plain(a))return null;
+        if(!tracks(s)||!plain(a))return null;
+        if(s.is(Blocks.DIRT)){
+            if(!DirtTreasures.ENABLED||!s.is(BlockTags.MINEABLE_WITH_SHOVEL)||a.getItem()!=Items.IRON_SHOVEL)return null;
+        }else if(!s.is(BlockTags.MINEABLE_WITH_AXE)||!AXES.contains(a.getItem()))return null;
         return new Frame(w,p,c,x,s,a);
     }
     public static boolean observe(ServerLevel w,ServerPlayer p,BlockPos x,BooleanSupplier vanilla) {
@@ -109,7 +112,7 @@ public final class TimberHarvest {
         f.drop=true;
         try{vanilla.run();}finally{f.drop=false;}
     }
-    private static boolean indexed(ServerLevel w,ItemEntity i) {
+    static boolean indexed(ServerLevel w,ItemEntity i) {
         if(i.getClass()!=ItemEntity.class||i.level()!=w||i.isRemoved()||!i.isAddedToLevel())return false;
         var visible=w.getEntity(i.getUUID()); if(visible!=null)return visible==i;
         // Freshly generated sections can already accept entities before they become visible to tracking.

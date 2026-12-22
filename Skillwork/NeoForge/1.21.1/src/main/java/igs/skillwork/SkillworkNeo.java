@@ -53,6 +53,7 @@ public final class SkillworkNeo {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(this::started);
         bus.addListener(TimberHarvest::load);
+        bus.addListener(DirtTreasures::permissions);
         bus.addListener(TimberHarvest::unload);
         bus.addListener(this::stopping);
         bus.addListener(this::tick);
@@ -160,6 +161,7 @@ public final class SkillworkNeo {
         if (session != null && session.server() == event.getServer()) {
             var old = session;
             session = null;
+            DirtTreasures.close(event.getServer());
             TimberHarvest.stop();
             drops.clear();
             seenDrops.clear();
@@ -238,10 +240,15 @@ public final class SkillworkNeo {
 
     void timber(ServerLevel level,ServerPlayer player,BlockPos pos,BlockState observed) {
         var active=session; var entry=catalog(observed);
-        if(active==null||!readyFor(level.getServer())||entry==null||entry.skill()!=XpStore.Skill.WOODCUTTING
+        if(active==null||!readyFor(level.getServer())||entry==null
                 ||!TimberHarvest.tracks(observed)||PlacedMining.get(level).blocked(pos))return;
-        submit(active,player,GatheringCatalog.anchoredBlockReceipt(level.dimension().location().toString(),pos.asLong()),
-                entry.skill(),entry.xp());
+        UUID receipt=GatheringCatalog.anchoredBlockReceipt(level.dimension().location().toString(),pos.asLong());
+        if(observed.is(net.minecraft.world.level.block.Blocks.DIRT)){
+            if(entry.skill()==XpStore.Skill.EXCAVATION&&entry.xp()==40)
+                DirtTreasures.accepted(active.worker(),level,player,pos,new XpStore.Award(receipt,player.getUUID(),entry.skill(),entry.xp()));
+            return;
+        }
+        if(entry.skill()==XpStore.Skill.WOODCUTTING)submit(active,player,receipt,entry.skill(),entry.xp());
     }
 
     private static GatheringCatalog.Entry catalog(BlockState state) {
@@ -280,6 +287,7 @@ public final class SkillworkNeo {
     private void tick(ServerTickEvent.Post event) {
         Session active = session;
         if (active == null || event.getServer() != active.server()) return;
+        DirtTreasures.tick(event.getServer());
         while (!drops.isEmpty()) {
             Drop d = drops.remove();
             ServerPlayer player = d.player();
