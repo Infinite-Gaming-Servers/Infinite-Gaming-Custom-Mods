@@ -251,6 +251,70 @@ def check_trusted_release(path):
         st=(path/n).stat()
         insist(st.st_uid==0 or bool(os.statvfs(path/n).f_flag & os.ST_RDONLY))
 
+def role_properties(role, credentials):
+    credentials=canonical(credentials)
+    f=opendir(credentials)
+    try:
+        insist(os.fstat(f).st_mode & 0o077 == 0 and os.fstat(f).st_uid in (0,UID))
+    finally:
+        os.close(f)
+    config=credentials/CRED_BASENAMES[role]
+    p=strict_properties(config)
+    validate_role(role, credentials, p)
+    return config, p
+
+
+ROUTE_HEADER = "IGS-VOTE-BRIDGE-ROUTES 1"
+# Header, logical network, ledger schema, and up to 128 maximum-length realm IDs.
+MAX_ROUTE_VIEW = 10_240
+
+
+def bridge_view(p):
+    realms = sorted(k[len("realm."):-len(".certificate")] for k in p
+                    if k.startswith("realm.") and k.endswith(".certificate"))
+    return "\n".join([ROUTE_HEADER, "network " + p["votes.network"],
+                      "ledger " + p["votes.endpoint"].rsplit("/", 1)[1],
+                      *("realm " + r for r in realms)]) + "\n"
+
+
+def read_bridge_view(path):
+    raw = readfile(canonical(path), private=True, limit=MAX_ROUTE_VIEW).decode("ascii")
+    lines = raw.split("\n")
+    insist(5 <= len(lines) <= 132 and lines[0] == ROUTE_HEADER and lines[-1] == "")
+    network = lines[1].removeprefix("network ")
+    insist(match(SLUG, network) and lines[1] == "network " + network)
+    ledger = lines[2].removeprefix("ledger ")
+    insist(match(IDENT, ledger) and lines[2] == "ledger " + ledger)
+    realms = [line.removeprefix("realm ") for line in lines[3:-1]]
+    insist(all(match(SLUG, r) and line == "realm " + r for line, r in zip(lines[3:-1], realms)))
+    insist(realms == sorted(set(realms)))
+    return network, ledger, set(realms)
+
+
+def routes(action, credentials, view):
+    insist(UID != 0)
+    role = "bridge" if action == "export-routes" else "gateway"
+    _, p = role_properties(role, credentials)
+    if role == "bridge":
+        sys.stdout.write(bridge_view(p))
+        return 0
+    network, ledger, enrolled = read_bridge_view(view)
+    if network != p["database.network"]:
+        print("Route preflight: vote network identifiers differ.", file=sys.stderr)
+        return 3
+    if ledger != p["database.endpoint"].rsplit("/", 1)[1]:
+        print("Route preflight: vote ledger schema names differ.", file=sys.stderr)
+        return 3
+    destinations = {v.split(",")[1] for k, v in p.items() if k.startswith("player.")}
+    missing = sorted(destinations - enrolled)
+    if missing:
+        # Only validated realm IDs; never enumerate players, provider details or connection inputs.
+        print("Route preflight: routed but not enrolled: " + ", ".join(missing), file=sys.stderr)
+        return 3
+    print(f"Route preflight: {len(destinations)} routed realm(s) covered by {len(enrolled)} bridge enrollment(s).")
+    return 0
+
+
 def command(role, release, java, credentials):
     action=role
     if role=="bridge-check": role="bridge"
@@ -271,15 +335,8 @@ def command(role, release, java, credentials):
             v=component.stat();insist(v.st_uid==0 or bool(os.statvfs(component).f_flag & os.ST_RDONLY))
     finally:
         os.close(f)
-    credentials=canonical(credentials)
-    f=opendir(credentials)
-    try:
-        insist(os.fstat(f).st_mode & 0o077 == 0 and os.fstat(f).st_uid in (0,UID))
-    finally:
-        os.close(f)
-    config=credentials/CRED_BASENAMES[role]
-    p=strict_properties(config)
-    validate_role(role, credentials, p)
+    config,p=role_properties(role, credentials)
+    credentials=config.parent
     # Strip inherited Java/Python options, credential variables intended for another process,
     # TLS overrides and proxy settings. Service logs contain only fixed messages.
     env={"LANG":"C.UTF-8", "TZ":"UTC"}
@@ -320,8 +377,15 @@ def main():
     r.add_argument("--release",required=True); r.add_argument("--java",required=True)
     r.add_argument("--credentials",default=os.environ.get("CREDENTIALS_DIRECTORY",""))
     r.add_argument("--reviewed-staging", action="store_true")
+    for action in ("export-routes", "check-routes"):
+        t=sub.add_parser(action,help="offline cross-role realm coverage; opens no socket")
+        t.add_argument("--credentials", required=True)
+        if action == "check-routes":
+            t.add_argument("--bridge-view", required=True)
     a=p.parse_args()
     try:
+        if a.action in ("export-routes", "check-routes"):
+            return routes(a.action, a.credentials, getattr(a, "bridge_view", None))
         if a.action=="stage":
             print(stage(a.source,a.destination,a.stage_inactive))
         else:

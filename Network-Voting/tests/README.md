@@ -28,3 +28,7 @@ Set `CHECK_SCHEMA_UPGRADE=1`, `VOTE_VENDOR` (the same pinned Maven dependency di
 ### Isolated operator processes
 
 For the distinct service-level suite set `CHECK_OPERATOR_KIT=1` and `VOTE_ARTIFACTS` to a prepared directory containing every artifact in the current manifest, then run `bash tests/test-legacy-keys.sh`. In addition to the TLS MariaDB harness prerequisites above, use Linux with Bubblewrap, per-role nested user/PID/mount namespaces, OpenSSL, a JDK 21 with keytool, and its Debian-style JDK configuration directory. The suite applies both additive migrations, creates temporary role-specific SQL credentials using the operator grant plans, runs the actual staged bridge and gateway at once, and supervises each JVM from inside its own role namespace. No service is installed and no player or voting site signs in.
+
+## Cross-role realm coverage
+
+From `Network-Voting`, run `python3 -I tests/test-operator-routes.py` as a non-root Linux user. Seventeen named CLI cases exercise the operator launcher's two route commands directly from source: destination coverage/deduplication, extra realms, sorted missing-realm diagnostics, network and schema mismatches, separate role directories, refreshed snapshots, bounded private views, maximum 128-realm topology and the explicit DB-host boundary. Fixtures are generated in a private temporary directory. No services, external endpoints, players, production credentials or game SDKs are used. These cases test configuration consistency, not live delivery.

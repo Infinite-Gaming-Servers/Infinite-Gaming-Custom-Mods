@@ -27,6 +27,27 @@ To copy those verified artifacts and the launcher into a **new, unoccupied** des
 
 The restricted operator profile accepts local/private IPv4 bind addresses, and `localhost` or private IPv4 database endpoints; the database TLS certificate must match the chosen endpoint. Sign-in and the server's canonical roster remain separate from votes, mappings and receipts. Do not manufacture actor identities to exercise this kit.
 
+## Check that routed realms are enrolled
+
+Before the first start and after changing either role's configuration, compare the gateway's player destinations with the bridge's enrollments. Otherwise the gateway can record a vote for a misspelled realm that never requests it. That is **not** a key hold: zero recorded holds do not prove all destinations have a claimant.
+
+1. As the bridge identity, run the staged launcher on its own credentials. Write the view to a **new** file in a role-private directory (not a shared temp path):
+
+   ```bash
+   (umask 077; set -C; python3 -I "$STAGE/kit.py" export-routes --credentials "$BRIDGE_CREDS" > "$NEW_BRIDGE_VIEW")
+   ```
+
+2. Only after that command exits 0, use your normal trusted operator handoff to give the gateway identity a private copy of **that view only** (file mode 0400 or 0600, private directory). It contains the logical network, vote-ledger schema name and sorted enrolled realm IDs. It contains no player mappings, provider details, SQL hosts, users, passwords, certificates or keys. Do not publish even this topology file, or share either credentials directory.
+3. As the gateway identity, run:
+
+   ```bash
+   python3 -I "$STAGE/kit.py" check-routes --credentials "$GATEWAY_CREDS" --bridge-view "$PRIVATE_VIEW_COPY"
+   ```
+
+   Exit 0 means the configured network and exact ledger schema name match and **every routed realm** appears in the supplied snapshot. Extra enrolled realms are allowed. Exit 3 names the missing realms or reports a scope mismatch; correct the configuration and repeat both steps. Exit 2 means an invalid input, not a successful comparison.
+
+These commands read configurations only; neither starts a JVM, opens a socket, applies a migration or changes a vote. The snapshot cannot establish that both machines reach the same MariaDB instance, that the snapshot is current, or that any player is signed in. Complete the separate database, TLS, claimant and native-delivery checks. An already queued vote is not rerouted or recovered by editing configuration.
+
 ## Check, start and stop
 
 Use the **staged** launcher with its exact absolute `--release` directory, the resolved `--java` executable, and the directory for the current identity. For example, as the bridge service identity:

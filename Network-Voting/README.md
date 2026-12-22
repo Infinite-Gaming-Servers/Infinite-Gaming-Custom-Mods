@@ -36,3 +36,5 @@ An unissued grant with an unsupported key, a key absent from the authenticated r
 For fresh versus existing MariaDB schemas, see [check, apply and preflight](gateway/SCHEMA-UPGRADE.md). The gateway and bridge refuse incompatible local schema shapes before binding; the bridge also validates each enrolled realm.
 
 The [Linux operator kit](operator/README.md) validates an inactive, checksum-pinned stage, keeps gateway, bridge and monitoring credentials separate, and runs the migrated bridge preflight and aggregate hold report.
+
+Before starting after any routing change, [check the configured player destinations against the enrolled realms](operator/README.md#check-that-routed-realms-are-enrolled). A typo in a destination is not reported by the key-hold count.
