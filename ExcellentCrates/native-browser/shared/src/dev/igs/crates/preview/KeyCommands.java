@@ -21,7 +21,7 @@ import javax.sql.DataSource;
 /** A bounded worker owns the optional Connector/J pool for one server lifecycle. */
 final class KeyCommands<S> implements AutoCloseable {
     private static final String DRIVER = "42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4";
-    private final Predicate<S> allowed;
+    private final BiPredicate<S,CratePermission> allowed;
     private final Function<S,UUID> actor;
     private final BiConsumer<S,String> feedback;
     private final Executor server;
@@ -31,7 +31,7 @@ final class KeyCommands<S> implements AutoCloseable {
     private AutoCloseable pool;
     private KeyLedger ledger;
 
-    KeyCommands(Predicate<S> allowed, Function<S,UUID> actor, BiConsumer<S,String> feedback, Executor server) {
+    KeyCommands(BiPredicate<S,CratePermission> allowed, Function<S,UUID> actor, BiConsumer<S,String> feedback, Executor server) {
         this.allowed = allowed;
         this.actor = actor;
         this.feedback = feedback;
@@ -45,8 +45,10 @@ final class KeyCommands<S> implements AutoCloseable {
         };
     }
 
-    static <S> void register(CommandNode<S> parent, Predicate<S> access, Supplier<KeyCommands<S>> current) {
-        var keys = LiteralArgumentBuilder.<S>literal("keys").requires(access);
+    static <S> void register(CommandNode<S> parent, BiPredicate<S,CratePermission> access, Supplier<KeyCommands<S>> current) {
+        var keys = LiteralArgumentBuilder.<S>literal("keys").requires(source ->
+            access.test(source, CratePermission.KEY_BALANCE) || access.test(source, CratePermission.KEY_GIVE)
+                || access.test(source, CratePermission.KEY_TAKE));
         for (String action : new String[]{"balance", "give", "take"}) {
             int sign = action.equals("give") ? 1 : action.equals("take") ? -1 : 0;
             var key = RequiredArgumentBuilder.<S,String>argument("key", StringArgumentType.word());
@@ -55,6 +57,7 @@ final class KeyCommands<S> implements AutoCloseable {
                 .then(RequiredArgumentBuilder.<S,String>argument("request", StringArgumentType.word())
                     .executes(ctx -> current.get().submit(ctx, sign))));
             keys.then(LiteralArgumentBuilder.<S>literal(action)
+                .requires(source -> access.test(source, CratePermission.keyAction(sign)))
                 .then(RequiredArgumentBuilder.<S,String>argument("player", StringArgumentType.word()).then(key)));
         }
         parent.addChild(keys.build());
@@ -69,7 +72,7 @@ final class KeyCommands<S> implements AutoCloseable {
 
     private int submit(CommandContext<S> context, int sign) {
         S source = context.getSource();
-        if (closed || !allowed.test(source)) return 0;
+        if (closed || !allowed.test(source, CratePermission.keyAction(sign))) return 0;
         try {
             UUID target = uuid(context, "player");
             UUID request = sign == 0 ? null : uuid(context, "request");
@@ -91,7 +94,7 @@ final class KeyCommands<S> implements AutoCloseable {
                 }
                 String message = result;
                 if (!closed) server.execute(() -> {
-                    if (!closed && allowed.test(source)) feedback.accept(source, message);
+                    if (!closed && allowed.test(source, CratePermission.keyAction(sign))) feedback.accept(source, message);
                 });
             });
             return 1;
