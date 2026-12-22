@@ -9,19 +9,29 @@ final class GatheringCatalog {
     enum Tool { PICKAXE, AXE, SHOVEL, HAND_OR_TOOL }
     record Entry(XpStore.Skill skill, int xp, Tool tool) { }
 
+    /** Exact 1.21.1 mining IDs; no tag expansion, aliases, or inferred payouts for modded ores. */
+    enum Ore {
+        COAL_ORE(400,"coal"), DEEPSLATE_COAL_ORE(700,"coal"),
+        COPPER_ORE(500,"raw_copper",2,5), DEEPSLATE_COPPER_ORE(750,"raw_copper",2,5),
+        IRON_ORE(900,"raw_iron"), DEEPSLATE_IRON_ORE(1300,"raw_iron"),
+        GOLD_ORE(1300,"raw_gold"), DEEPSLATE_GOLD_ORE(1900,"raw_gold"),
+        REDSTONE_ORE(600,"redstone",4,5), DEEPSLATE_REDSTONE_ORE(900,"redstone",4,5),
+        LAPIS_ORE(800,"lapis_lazuli",4,9), DEEPSLATE_LAPIS_ORE(1400,"lapis_lazuli",4,9),
+        DIAMOND_ORE(2400,"diamond"), DEEPSLATE_DIAMOND_ORE(3600,"diamond"),
+        EMERALD_ORE(1000,"emerald"), DEEPSLATE_EMERALD_ORE(1700,"emerald"),
+        NETHER_QUARTZ_ORE(300,"quartz"), NETHER_GOLD_ORE(1300,"gold_nugget",2,6),
+        ANCIENT_DEBRIS(7777,"ancient_debris");
+        final int xp,min,max; final String drop;
+        Ore(int xp,String drop){this(xp,drop,1,1);}
+        Ore(int xp,String drop,int min,int max){this.xp=xp;this.drop=drop;this.min=min;this.max=max;}
+        String id(){return "minecraft:"+name().toLowerCase(java.util.Locale.ROOT);}
+        static final java.util.Map<String,Ore> BY_ID=java.util.Arrays.stream(values())
+            .collect(java.util.stream.Collectors.toUnmodifiableMap(Ore::id,o->o));
+    }
     static Entry block(String resource) {
+        Ore ore=Ore.BY_ID.get(resource);
+        if(ore!=null)return mining(ore.xp);
         return switch (resource) {
-            case "minecraft:coal_ore" -> mining(400);
-            case "minecraft:deepslate_coal_ore" -> mining(700);
-            case "minecraft:copper_ore" -> mining(500);
-            case "minecraft:deepslate_copper_ore" -> mining(750);
-            case "minecraft:gold_ore" -> mining(1300);
-            case "minecraft:deepslate_gold_ore" -> mining(1900);
-            case "minecraft:iron_ore" -> mining(900);
-            case "minecraft:deepslate_iron_ore" -> mining(1300);
-            case "minecraft:diamond_ore" -> mining(2400);
-            case "minecraft:deepslate_diamond_ore" -> mining(3600);
-
             case "minecraft:oak_log", "minecraft:stripped_oak_log", "minecraft:oak_wood",
                     "minecraft:stripped_oak_wood", "minecraft:spruce_wood", "minecraft:birch_wood",
                     "minecraft:jungle_wood", "minecraft:acacia_wood", "minecraft:dark_oak_wood",

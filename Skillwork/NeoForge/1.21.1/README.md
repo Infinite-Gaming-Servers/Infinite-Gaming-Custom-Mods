@@ -7,9 +7,25 @@ Skillwork adds server-side noncombat progression to Minecraft. This module targe
 Five owner-only progression categories are implemented here: Mining, Woodcutting, Excavation, Herbalism and Fishing. The [resource catalog](src/main/java/igs/skillwork/GatheringCatalog.java) specifies the subset of ordinary materials, native tools, supported catches and base XP taken from [the pinned mcMMO configuration](https://github.com/mcMMO-Dev/mcMMO/blob/2b99a73b9e6bb3ebfcd13b56cc3a52df624bc749/src/main/resources/experience.yml). No extra item, cooldown, sweep or Tree Feller effect is produced by an ordinary axe harvest.
 
 * **Oak and birch:** An oak log gives 70 Woodcutting XP and a birch log 90 when a Survival player harvests an unmodified log from a newly generated stock-noise chunk. All six plain vanilla axes are eligible. Existing wear is allowed unless the tool is on its final use. The adapter observes the successful native break, a single ordinary damage point, and the same stock log item entity offered before NeoForge drop listeners and actually accepted by the world. Cancellation, replaced drops, modified tools, full-chunk replacements, unverified origins and duplicate coordinates grant no XP. Vanilla harvesting, drops and broken tools remain vanilla.
-* **Overworld gold:** Untouched gold ore gives 1,300 Mining XP and deepslate gold ore gives 1,900 on the same new-chunk proof path. An iron, diamond or netherite pickaxe must lose one durability and produce exactly one original raw gold item. Vanilla Fortune, Silk Touch, modified tool, final-use and other nonqualifying breaks still work normally but grant no Skillwork XP here. Nether gold is not included.
-* **Other catalog materials:** This recovered adapter uses the observation of a native drop accepted into the level, with dimension-local placement and piston tracking; it does **not** give every material the same provenance guarantee as the oak/birch path. The fishing observer handles the live owner's accepted supported catch. This is not a complete material, perk or modpack compatibility catalog.
+* **Native stock ores:** The ordinary Mining path covers all 18 vanilla 1.21.1 blocks named `*_ore`, plus Ancient Debris. Break an untouched ore from a newly generated stock-noise chunk in Survival, using a plain vanilla pickaxe of a tier that can normally harvest it. The original item, its quantity, native insertion, successful break and one point of tool wear must all agree. A canceled break, placed block, replaced drop or modified stack cannot award XP. A vanilla redstone ore lighting up before it breaks does not disqualify it. This path observes vanilla rather than causing extra drops, changing vanilla XP or speeding up mining.
+* **Scope change:** Coal, copper, iron and diamond now use the same stricter provenance check as gold. Old/reloaded chunks, custom or enchanted pickaxes (including Fortune and Silk Touch), and a pickaxe on its final use still behave normally but give no Skillwork ore XP. Gilded Blackstone, amethyst, raw metal blocks, modded ores and other Mining materials are outside this ore catalog.
+* **Other catalog materials:** This recovered adapter uses the observation of a native drop accepted into the level, with dimension-local placement and piston tracking; it does **not** give every material the same provenance guarantee as the native ore and oak/birch paths. The fishing observer handles the live owner's accepted supported catch. This is not a complete material, perk or modpack compatibility catalog.
 * **Profiles:** `/skillwork status` checks the ledger. `/skillwork levels`, `/skillwork level <skill>` and the five `/skillwork <skill>` commands report committed progression for the requesting player. The level display uses the upstream default Retro linear curve, not arbitrary custom server formulas.
+
+### Ordinary Mining rewards
+
+| Natural ore | Stone / deepslate XP |
+| --- | ---: |
+| Coal | 400 / 700 |
+| Copper | 500 / 750 |
+| Iron | 900 / 1,300 |
+| Gold | 1,300 / 1,900 |
+| Redstone | 600 / 900 |
+| Lapis | 800 / 1,400 |
+| Diamond | 2,400 / 3,600 |
+| Emerald | 1,000 / 1,700 |
+
+In the Nether, quartz gives 300, Nether gold gives 1,300 and Ancient Debris gives 7,777. These are Skillwork Mining XP values, not vanilla experience orbs.
 
 ## Dirt Archaeology
 
@@ -43,11 +59,13 @@ The source includes an opt-in `gradle -PtimberGameTest runGameTestServer` develo
 
 `tests/CrossReceipt.java` independently tests interoperability of the two exact modules' compiled ledger classes, not the game entry point. Use an **additional empty disposable database** with the same fixture settings. Compile the test against the NeoForge JAR. In three separate JVM processes, place the test classes, exactly one target mod JAR, and the original Connector/J JAR on the classpath. Run `CrossReceipt fabric-first` with the Fabric JAR, `CrossReceipt neo-next` with the NeoForge JAR, restart the disposable database without reinitializing it, then run `CrossReceipt fabric-last` with the Fabric JAR. The final database must contain two receipts and 160 total XP.
 
-### Excavation test entry point
+### Native test entry points
 
 `tests/verify-dirt-ledger.sh` starts two official NeoForge GameTest JVMs and one temporary, loopback-only TLS MariaDB database. It requires Linux, Java 21, Gradle 9.2.1, the project dependencies, Python 3, OpenSSL, and an unpacked MariaDB 11.8.9 Debian runtime under `MARIADB_TOOLCHAIN`. Set `GRADLE` if Gradle is not on PATH. The script refuses existing test worlds, server configuration and EULA files. It creates no production records, uses only temporary fixture credentials, and does not accept an EULA.
 
 The test-only random source exercises successful and rejected treasure rolls on demand; it is not packaged in the mod. The fixture digs actual naturally generated Dirt, checks original and rejected native drops, role, tool wear, replacement, Creative, changed sites, independent item XP and vanilla XP orbs. Rank-1000 and threshold-crossing balances are synthetic. It restarts the database after a process kill, opens a separate same-seed test world with the retained ledger, and checks that legitimate stock digs at the original positions cannot generate another reward. This is **not** a signed-in player or modpack installation test, nor proof of an atomic database/game-item save.
+
+Use `tests/verify-dirt-ledger.sh --ores` for the stock ore matrix. It mines actual vanilla-generated deposits in both dimensions with synthetic GameTest players. After a disposable TLS MariaDB crash/restart, it breaks those same coordinates in a separate, same-seed JVM and checks that awards do not replay. This is not a normal-account login or a production performance test. To cross-check the literal catalog against the two original data sources, run `python3 tests/verify-ore-catalog.py <pinned-mcMMO-experience.yml> <Minecraft-1.21.1-client.jar>`. Both inputs stay local; neither is bundled.
 
 Use `tests/verify-dirt-ledger.sh --gold` for the separate overworld Mining fixture in a fresh test build. It finds natural deposits in the stock generator, checks the same native item actually enters the world, and distinguishes successful mining from wrong-tier, substituted, canceled and player-replaced harvests. The second GameTest JVM reads both synthetic actors’ profiles after the disposable MariaDB process is killed and restarted. The fixture does not test a signed-in player or prove another loader.
 

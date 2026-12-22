@@ -4,7 +4,7 @@
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-case "${1:-}" in --gold) mode=gold; build=build-timber-test; flag=-PtimberGameTest; export SK_NATIVE_GOLD_FIXTURE=1;; --giga) mode=giga; build=build-giga-test; flag=-PgigaGameTest;; "") mode=ordinary; build=build-excavation-test; flag=-PexcavationGameTest;; *) echo 'Usage: verify-dirt-ledger.sh [--giga|--gold]' >&2; exit 2;; esac
+case "${1:-}" in --ores) mode=ores; build=build-ores-test; flag=-PoreGameTest;; --gold) mode=gold; build=build-timber-test; flag=-PtimberGameTest; export SK_NATIVE_GOLD_FIXTURE=1;; --giga) mode=giga; build=build-giga-test; flag=-PgigaGameTest;; "") mode=ordinary; build=build-excavation-test; flag=-PexcavationGameTest;; *) echo 'Usage: verify-dirt-ledger.sh [--giga|--gold|--ores]' >&2; exit 2;; esac
 test ! -e "$build"/disposable-world/world && test ! -e "$build"/disposable-reopen/world || { echo 'Refusing previously used test worlds' >&2; exit 2; }
 test ! -e "$build"/disposable-world/eula.txt && test ! -e "$build"/disposable-reopen/eula.txt
 for dir in "$build"/disposable-world "$build"/disposable-reopen; do
@@ -32,6 +32,7 @@ unset MYSQL_PWD
 export SK_FIXTURE_SCHEMA=skillwork_fixture_ledger SK_FIXTURE_USER=skillwork_fixture
 export SK_FIXTURE_WORLD=1ab1db02-1345-4e40-80e0-12b913e28a78
 export SK_FIXTURE_CA="$p/ca.pem"
+export SK_FIXTURE_ORE_SITES="$p/ore-sites.tsv"
 export SK_FIXTURE_PASSWORD="$(openssl rand -hex 20)"
 openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=skillwork-fixture-ca \
     -days 1 -keyout "$p/ca.key" -out "$p/ca.pem" >"$p/ssl.log" 2>&1
@@ -51,7 +52,7 @@ openssl x509 -req -in "$p/server.csr" -CA "$p/ca.pem" -CAkey "$p/ca.key" \
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,201000 FROM skillwork_world;\n"
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,200960 FROM skillwork_world;\n"
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(63),32,'0')),3,201000 FROM skillwork_world;\n"
-    elif [ "$mode" != gold ]; then
+    elif [ "$mode" != gold ] && [ "$mode" != ores ]; then
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,200960 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,201000 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(64),32,'0')),3,11010000 FROM skillwork_world;\n"
@@ -82,7 +83,13 @@ replay(){ "$g" "$flag" "$@" runGameTestServer; }
 replay
 finger(){ query -e 'SELECT HEX(world),revision FROM skillwork_world;SELECT HEX(event),HEX(player),skill,delta FROM skillwork_receipt ORDER BY event;SELECT HEX(player),skill,xp FROM skillwork_xp ORDER BY player;'|sha256sum|cut -d" " -f1; }
 epoch(){ query -e 'SELECT HEX(world),HEX(owner),HEX(epoch),started,active_until,cooldown_until FROM skillwork_giga_dirt ORDER BY world,owner;' | sha256sum | cut -d" " -f1; }
-if [ "$mode" = gold ]; then
+if [ "$mode" = ores ]; then
+    test "$(query -e 'SELECT COUNT(*),COUNT(DISTINCT event),MIN(skill),MAX(skill),COUNT(DISTINCT player) FROM skillwork_receipt')" = "$(printf '19\t19\t1\t1\t1')"
+    test "$(query -e 'SELECT GROUP_CONCAT(delta ORDER BY delta) FROM skillwork_receipt')" = '300,400,500,600,700,750,800,900,900,1000,1300,1300,1300,1400,1700,1900,2400,3600,7777'
+    test "$(query -e 'SELECT COUNT(*),MIN(xp) FROM skillwork_xp')" = "$(printf '1\t29527')"
+    test "$(query -e 'SELECT revision FROM skillwork_world')" = 19
+    echo 'PASS ORE-SQL exact pinned distribution, nineteen distinct Mining receipts, one owner and no other skills'
+elif [ "$mode" = gold ]; then
     test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event),MIN(skill),MAX(skill),COUNT(DISTINCT player) FROM skillwork_receipt')" = "$(printf '6\t9600\t6\t1\t1\t1')"
     test "$(query -e 'SELECT GROUP_CONCAT(n ORDER BY delta) FROM (SELECT delta,COUNT(*) n FROM skillwork_receipt GROUP BY delta) a')" = '3,3'
     test "$(query -e 'SELECT COUNT(*),MIN(xp),MAX(xp) FROM skillwork_xp')" = "$(printf '1\t9600\t9600')"
@@ -111,7 +118,9 @@ test "$before" = "$(finger)";echo 'PASS SQL baseline exactly recovered after act
 if [ "$mode" = giga ];then test "$original_epoch" = "$(epoch)";echo 'PASS GIGA-SQL original epoch and exact millisecond times survive the killed daemon';fi
 export SK_FIXTURE_REOPEN=1
 replay -PexcavationReplay
-if [ "$mode" = gold ]; then
+if [ "$mode" = ores ]; then
+    test "$before" = "$(finger)";echo 'PASS ORE-SQL all original native coordinates replayed against the same durable ledger with no new row or XP'
+elif [ "$mode" = gold ]; then
     test "$before" = "$(finger)";echo 'PASS GOLD-SQL both native profile reads after restart leave all six durable receipts and XP unchanged'
 elif [ "$mode" = giga ]; then
     test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event) FROM skillwork_receipt')" = "$(printf '13\t790\t13')"

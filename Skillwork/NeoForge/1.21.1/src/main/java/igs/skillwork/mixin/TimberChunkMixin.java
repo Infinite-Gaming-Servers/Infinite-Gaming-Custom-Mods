@@ -27,6 +27,10 @@ abstract class TimberChunkMixin implements TimberChunk {
         TimberHarvest.write((LevelChunk)(Object)this,pos,next);
         DirtTreasures.changed((LevelChunk)(Object)this,pos);
         if (!TimberHarvest.tracks(next)) return;
+        // A vanilla attack/step/random tick can flip redstone brightness before the actual break.
+        // Only that exact property transition is exempt; writes from air, other blocks, or the same state stay tainted.
+        if ((next.is(net.minecraft.world.level.block.Blocks.REDSTONE_ORE)||next.is(net.minecraft.world.level.block.Blocks.DEEPSLATE_REDSTONE_ORE))
+                && TimberHarvest.litTransition(((LevelChunk)(Object)this).getBlockState(pos),next)) return;
         synchronized (this) {
             if (skillwork$closed) return;
             if (skillwork$changed==null) skillwork$changed=new HashSet<>();

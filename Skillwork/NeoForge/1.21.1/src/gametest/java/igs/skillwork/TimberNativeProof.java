@@ -77,10 +77,11 @@ public final class TimberNativeProof {
     public static void recorded(ItemEntity i){if("1".equals(System.getenv("SK_NATIVE_TIMBER_FIXTURE")))actual.computeIfAbsent(i.blockPosition(),k->new ArrayList<>()).add(i);}
     static int drops(ServerLevel w,BlockPos x,Item item) {
         return actual.getOrDefault(x,List.of()).stream()
-                .filter(e->e.blockPosition().equals(x)&&e.isAddedToLevel()&&e.getItem().is(item)).mapToInt(e->e.getItem().getCount()).sum();
+                .filter(e->e.level()==w&&e.blockPosition().equals(x)&&e.isAddedToLevel()&&e.getItem().is(item)).mapToInt(e->e.getItem().getCount()).sum();
     }
     @GameTest(template="empty",batch="timber",timeoutTicks=6000)
     public static void verifyNativeTimber(GameTestHelper h) {
+        if("1".equals(System.getenv("SK_NATIVE_ORE_FIXTURE"))){OreNativeProof.verify(h);return;}
         if("1".equals(System.getenv("SK_NATIVE_GOLD_FIXTURE"))){GoldNativeProof.verify(h);return;}
         if(!"1".equals(System.getenv("SK_NATIVE_TIMBER_FIXTURE")))throw new IllegalStateException("Disposable fixture is required");
         if(!env("SCHEMA").matches("skillwork_fixture_[A-Za-z0-9_]+"))throw new AssertionError("Not a throwaway realm");

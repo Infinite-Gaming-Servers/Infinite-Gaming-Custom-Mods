@@ -237,7 +237,7 @@ public final class SkillworkNeo {
                 || !(event.getBreaker() instanceof ServerPlayer player)
                 || !active.server().isSameThread()) return;
         ServerLevel level = event.getLevel();
-        if (TimberHarvest.tracks(event.getState())) return; // Provenance-checked harvest owns these materials, including both gold ores.
+        if (TimberHarvest.tracks(event.getState())) return; // Provenance-checked harvest owns these materials, including the native ore catalog.
         var entry = catalog(event.getState());
         if (GatheringCatalog.eligible(entry, survival(player), player instanceof FakePlayer,
                 rightTool(entry, event.getTool(), event.getState()),
@@ -258,7 +258,7 @@ public final class SkillworkNeo {
                 DirtTreasures.accepted(active.worker(),level,player,pos,new XpStore.Award(receipt,player.getUUID(),entry.skill(),entry.xp()));
             return;
         }
-        if(entry.skill()==XpStore.Skill.WOODCUTTING || TimberHarvest.gold(observed)&&entry.skill()==XpStore.Skill.MINING)submit(active,player,receipt,entry.skill(),entry.xp());
+        if(entry.skill()==XpStore.Skill.WOODCUTTING || TimberHarvest.ore(observed)&&entry.skill()==XpStore.Skill.MINING)submit(active,player,receipt,entry.skill(),entry.xp());
     }
 
     private static GatheringCatalog.Entry catalog(BlockState state) {
