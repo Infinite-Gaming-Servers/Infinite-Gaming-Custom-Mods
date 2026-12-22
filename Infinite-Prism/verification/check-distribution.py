@@ -3,7 +3,11 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import pathlib
+import re
+import shutil
+import subprocess
 import struct
 import tomllib
 import zipfile
@@ -46,18 +50,26 @@ with zipfile.ZipFile(a.jar) as z:
         read(n)[:4] == b"\xca\xfe\xba\xbe" and struct.unpack(">H", read(n)[6:8])[0] == major for n in classes))
     check("ClearLag implementation and commands are included", all(prefix + n + ".class" in files for n in
           ("ClearLag", "ClearLag$Candidate", "ClearLag$Job", "Prism$ClearLagCommands")))
-    # These symbols occur in executable ClearLag paths on all four targets.
-    # Catch a dev/named JAR copied as a production Forge/Fabric artifact.
-    lag = read(prefix + "ClearLag.class")
-    named = (b"getAllEntities", b"discard", b"isAlive")
-    if forge:
-        check("Forge game method references are in production SRG namespace",
-              all(k in lag for k in (b"m_146870_", b"m_6084_")) and not any(k in lag for k in named))
-    elif a.target == "fabric":
-        check("Fabric game method references are in intermediary namespace",
-              all(k in lag for k in (b"net/minecraft/class_1297", b"method_31481")) and not any(k in lag for k in named))
+    # Inspect instructions rather than grepping the class file. A remapper may
+    # retain unused constant-pool entries that still have development names.
+    javap = shutil.which("javap")
+    if not javap and os.environ.get("JAVA_HOME"):
+        java_bin = os.path.join(os.environ["JAVA_HOME"], "bin")
+        javap = shutil.which("javap", path=java_bin)
+    if not javap:
+        raise SystemExit("A JDK with javap is required on PATH or under JAVA_HOME")
+    decoded = subprocess.run([javap, "-p", "-c", "-classpath", str(a.jar),
+            "com.infinitegamingservers.prism.ClearLag"], capture_output=True, text=True, check=True)
+    calls = set(re.findall(r"^\s*\d+:\s+invoke\w+.*?// (?:Interface)?Method (net/minecraft/[^:]+):",
+                           decoded.stdout, flags=re.MULTILINE))
+    if a.target == "fabric":
+        expected_calls = ("class_3218.method_27909", "class_1308.method_5805", "class_1297.method_31472")
     else:
-        check("NeoForge uses its native named game methods", all(k in lag for k in named))
+        n = ("m_8583_", "m_6084_", "m_146870_") if forge else ("getAllEntities", "isAlive", "discard")
+        expected_calls = tuple(owner+"."+method for owner, method in zip(
+                ("server/level/ServerLevel", "world/entity/Mob", "world/entity/Entity"), n))
+    check("actual ClearLag game method invocations use target production namespace",
+          all("net/minecraft/"+c in calls for c in expected_calls))
     entry = "ForgePrism" if forge else ("NeoForgePrism" if a.target == "neoforge" else "FabricPrism")
     check("target entrypoint and read-only snow observer present", all(prefix + n + ".class" in files for n in
           (entry, "Prism", "PrismAudit", "SnowFadeAudit")))

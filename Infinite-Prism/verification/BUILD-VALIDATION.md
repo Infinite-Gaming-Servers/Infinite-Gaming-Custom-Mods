@@ -43,7 +43,7 @@ check. This alternative does not count as a successful Loom build.
 
 ## Inspect the product, not the sources
 
-With Python 3.11 or newer, run
+With Python 3.11 or newer and the JDK’s `javap` on PATH or under JAVA_HOME, run
 `python3 verification/check-distribution.py TARGET path/to/product.jar`. For
 Forge, pass the final reobfuscated output, not the dev JAR. The checker reads
 the actual archive, loader metadata, mixins, ClearLag classes, nested MariaDB
@@ -51,3 +51,10 @@ driver, and bundled component license texts. This is not a substitute for a
 native game test, a live MariaDB round trip, or release qualification. No game
 files, credentials, precompiled project classes, or acceptance of an EULA are
 needed to run the archive checks.
+
+To test the checker itself, pass a known-good Fabric product to
+`python3 verification/check-negative-controls.py path/to/product.jar`.
+The script first requires a passing baseline, then rejects fourteen deliberately
+damaged temporary copies for specific reasons. It never edits the input.
+The namespace check disassembles three actual game method invocations; old,
+unused constant-pool entries left by a valid remapper do not cause a false failure.
