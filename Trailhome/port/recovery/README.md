@@ -4,11 +4,13 @@ This is the recovery source for Trailhome's MariaDB-backed server mod. The patch
 
 | Patch | Source |
 | --- | --- |
-| 01-common | MariaDB database provider and DDL, home/warp creation, direct saved positions, teleport requests and warmups, scoped warp directory, confirmed bulk deletion |
+| 01-common | MariaDB database provider and DDL, home/warp creation, direct saved positions, teleport requests and warmups, scoped warp directory, operator warp-description editing, confirmed bulk deletion |
 | 02-forge119 | Forge 1.19.2 native commands, events, players, tasks and mod descriptor |
 | 03-forge120 | Forge 1.20.1 native commands, events, players, tasks and mod descriptor |
 | 04-neoforge121 | NeoForge 1.21.1 adapters, including custom-dimension spawn isolation |
 | 05-fabric121 | Fabric 1.21.1 intermediary-namespace saved-location and spawn helpers, with tools for wiring the pinned upstream adapter |
+
+Operator `/editwarp <name-or-uuid> description <text>` changes only that local warp's description. It preserves the upstream edit event and name/UUID addressing. A cancelled event, a concurrent description change or shared metadata cannot overwrite the stored text. A failed database write does not produce a success message.
 
 ## Reconstruct the source
 
