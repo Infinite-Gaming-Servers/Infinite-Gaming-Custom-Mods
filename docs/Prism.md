@@ -1,4 +1,7 @@
-# Infinite Prism
+# Infinite Prism — existing implementation reference
+
+> [!IMPORTANT]
+> This reference documents the existing test implementation, including its legacy JSONL journal and current command behavior. For the full native Prism 4.5 port with integrated ClearLag and MariaDB as its production database, see the [Infinite Prism project guide](../Infinite-Prism/README.md). These test-build instructions are not a production installation or rollback recommendation.
 
 [Mod directory](../README.md) · [Commands](#command-and-permission-reference) · [Permissions](#luckperms) · [ClearLag](#clearlag) · [Build](#build)
 
@@ -109,4 +112,4 @@ From the repository root, enter [`Infinite-Prism/`](../Infinite-Prism/README.md)
 | `cd Infinite-Prism` | `cd Infinite-Prism` |
 | `.\gradlew.bat build` | `bash gradlew build` |
 
-Each production JAR is under `Infinite-Prism/<Loader>/Infinite-Prism/<Minecraft version>/build/libs/` relative to the repository root. The individual tasks are `:forge119:build`, `:forge120:build`, `:fabric:build`, and `:neoforge:build`.
+Each build output is under `Infinite-Prism/<Loader>/Infinite-Prism/<Minecraft version>/build/libs/` relative to the repository root. The individual tasks are `:forge119:build`, `:forge120:build`, `:fabric:build`, and `:neoforge:build`.
