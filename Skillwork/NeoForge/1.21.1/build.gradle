@@ -21,3 +21,37 @@ dependencies {
 }
 tasks.named('jar') { from('LICENSE', 'THIRD_PARTY_NOTICES.md'); from('licenses') { into 'licenses' }; preserveFileTimestamps = false; reproducibleFileOrder = true }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// The ordinary mod JAR must never include tests or their world generator adjustment.
+if (providers.gradleProperty('timberGameTest').isPresent()) {
+    layout.buildDirectory.set(layout.projectDirectory.dir('build-timber-test'))
+    tasks.named('jar') { enabled = false }
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    sourceSets.main.resources.srcDir 'src/gametest/resources'
+    neoForge.runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build-timber-test/disposable-world')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'skillwork'
+            environment 'SKILLWORK_GATHERING_PREVIEW', '0'
+            environment 'SK_NATIVE_TIMBER_FIXTURE', '1'
+        }
+    }
+    tasks.named('processResources') {
+        doLast {
+            file("${destinationDir}/META-INF/neoforge.mods.toml").append('\n[[mixins]]\nconfig="skillwork-timber-test.mixins.json"\n')
+            // Uncompressed contents are a 3x3x3 empty structure in vanilla 1.21.1 NBT format.
+            def empty = file("${destinationDir}/data/skillwork/structure/empty.nbt")
+            empty.parentFile.mkdirs()
+            new DataOutputStream(new java.util.zip.GZIPOutputStream(new FileOutputStream(empty))).withCloseable { out ->
+                out.writeByte(10); out.writeUTF('')
+                out.writeByte(3); out.writeUTF('DataVersion'); out.writeInt(3955)
+                out.writeByte(9); out.writeUTF('size'); out.writeByte(3); out.writeInt(3); 3.times {out.writeInt(3)}
+                out.writeByte(9); out.writeUTF('palette'); out.writeByte(10); out.writeInt(1)
+                out.writeByte(8); out.writeUTF('Name'); out.writeUTF('minecraft:air'); out.writeByte(0)
+                ['blocks','entities'].each {name->out.writeByte(9);out.writeUTF(name);out.writeByte(10);out.writeInt(0)}
+                out.writeByte(0)
+            }
+        }
+    }
+}
