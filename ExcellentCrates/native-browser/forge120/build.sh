@@ -2,6 +2,8 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
+lp=$(realpath "${LUCKPERMS_API_JAR:?LuckPerms API 5.4 compile-only jar}")
+printf '%s  %s\n' 086e3971ea63c0b5ad567881b2dfd955acbbffa24fe85ceac8abf54b114ce986 "$lp" | sha256sum -c --status -
 source vendor-cp.sh
 yaml=$(realpath "${F120_YAML:?exact unmodified YAML Engine}")
 printf '%s  %s\n' 8936b063f89dbb10d1411769de1df72c130328072198f4863dde0a6b5ce218ca "$patched" \
@@ -23,7 +25,7 @@ mv build/package/META-INF/metadata.json build/package/META-INF/jarjar/
 entry="$named1:$named2:$extra:$universal:$yaml$cp"
 opts=(--release 17 -proc:none -Xlint:all,-classfile -Werror)
 mapfile -t entries < <(find src ../shared/src -name '*.java'|LC_ALL=C sort)
-"${j21}/bin/javac" "${opts[@]}" -cp "$entry" -d build/classes "${entries[@]}"
+"${j21}/bin/javac" "${opts[@]}" -cp "$entry:$lp" -d build/classes "${entries[@]}"
 "${j21}/bin/jar" --create --date=2024-01-01T00:00:00Z --file build/named.jar -C build/classes dev -C build/package META-INF -C . COPYING
 args=(--names "$mapping" --threads 2 --lib "$named1" --lib "$named2" --lib "$universal" --lib "$yaml")
 IFS=: read -ra deps <<<"${cp#:}"

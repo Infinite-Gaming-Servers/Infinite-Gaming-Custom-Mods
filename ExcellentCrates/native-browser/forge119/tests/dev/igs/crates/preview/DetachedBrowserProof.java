@@ -260,7 +260,7 @@ public final class DetachedBrowserProof {
         var tableNow=new AtomicReference<>(table);var redirects=new int[] {0,0};
         var d=new CommandDispatcher<CommandSourceStack>();
         ck("read-only command kernel mounts on vacant root and has only preview, milestones, list and status",
-            ForgePreview.register(d,x->allowed.get(),x->liveStaff.get(),tableNow::get,(x,r)->{redirects[0]++;return 1;},(x,r)->{redirects[1]++;return 1;})
+            ForgePreview.register(d,x->allowed.get(),x->x.hasPermission(2)&&liveStaff.get(),tableNow::get,(x,r)->{redirects[0]++;return 1;},(x,r)->{redirects[1]++;return 1;})
             &&d.getRoot().getChild("igscrates").getChildren().size()==1);
         ck("ordinary permitted callback receives published preview and milestones only, not unknown crate or inactive milestone",
             d.execute("igscrates browse preview harvest",user)==1&&d.execute("igscrates browse preview unknown",user)==0

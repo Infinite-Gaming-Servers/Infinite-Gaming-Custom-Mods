@@ -30,15 +30,18 @@ public final class FabricPreview {
     }
     private UpstreamCatalogue catalogue(){return current==null?UpstreamCatalogue.empty():current.table();}
     public void registerCurrent(CommandDispatcher<class_2168> d){
-        register(d,this::permit,this::currentStaff,this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
-            (source,row)->present(source,row,PreviewMenu.View.MILESTONES),this::review);
+        register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
+            (source,row)->present(source,row,PreviewMenu.View.MILESTONES),this::review, s -> allowed(s, CratePermission.VALIDATE));
     }
     private boolean permitted(class_3222 p){
         return current!=null&&FabricStart.currentDisplayViewer(current.server(),p);
     }
     private boolean permit(class_2168 s){return current!=null&&s.method_9211()==current.server()&&permitted(s.method_44023());}
-    private boolean currentStaff(class_2168 s){
-        var p=s.method_44023();return p!=null&&permit(s)&&p.method_5687(2);
+    private boolean allowed(class_2168 s, CratePermission permission){
+        if (!permit(s) || !directReviewSource(s)) return false;
+        var player = s.method_44023();
+        return permission.allows(player.method_5667(), s.method_9259(2) && player.method_5687(2),
+            FabricLoader.getInstance().isModLoaded("luckperms"));
     }
     // Exact 1.21.1 with-output semantics return the original object if and only if the endpoint was already this player.
     static boolean directReviewSource(class_2168 s) {
@@ -48,10 +51,9 @@ public final class FabricPreview {
     }
     private int review(class_2168 source,String id){
         var view=current;
-        if(view==null||!source.method_9259(2)||!currentStaff(source)||!directReviewSource(source))return 0;
+        if(view==null||!allowed(source, CratePermission.VALIDATE))return 0;
         var p=source.method_44023();var connection=p.field_13987;
-        BooleanSupplier stillOwned=()->current==view&&currentStaff(source)&&source.method_9259(2)
-            &&directReviewSource(source)&&sameSession(p,p,connection,true);
+        BooleanSupplier stillOwned=()->current==view&&allowed(source, CratePermission.VALIDATE)&&sameSession(p,p,connection,true);
         var code=view.reviews().submit(id,stillOwned,result->{
             var check=result.map(r->r.verify(view.server().method_30611())).orElse(EditorReview.Verdict.REFUSED);
             if(stillOwned.getAsBoolean())source.method_9226(()->class_2561.method_43470(
@@ -118,16 +120,16 @@ public final class FabricPreview {
     static boolean register(CommandDispatcher<class_2168> dispatcher,Predicate<class_2168> access,Predicate<class_2168> currentStaff,
                           Supplier<UpstreamCatalogue> current,ToIntBiFunction<class_2168,UpstreamCatalogue.Crate> show,
                           ToIntBiFunction<class_2168,UpstreamCatalogue.Crate> milestones){
-        return register(dispatcher,access,currentStaff,current,show,milestones,null);
+        return register(dispatcher,access,currentStaff,current,show,milestones,null, s -> false);
     }
     static boolean register(CommandDispatcher<class_2168> dispatcher,Predicate<class_2168> access,Predicate<class_2168> currentStaff,
                           Supplier<UpstreamCatalogue> current,ToIntBiFunction<class_2168,UpstreamCatalogue.Crate> show,
-                          ToIntBiFunction<class_2168,UpstreamCatalogue.Crate> milestones,ToIntBiFunction<class_2168,String> review){
+                          ToIntBiFunction<class_2168,UpstreamCatalogue.Crate> milestones,ToIntBiFunction<class_2168,String> review, Predicate<class_2168> validate){
         var root=dispatcher.getRoot().getChild("igscrates");
         if(root!=null)return false; // Never extend or replace a root owned by another registration.
         Predicate<class_2168> scope=access;
-        // Native command role snapshot alone is insufficient; demand fresh player permission as well.
-        Predicate<class_2168> staff=source->scope.test(source)&&source.method_9259(2)&&currentStaff.test(source);
+        // Recheck live permissions when executing a previously parsed command.
+        Predicate<class_2168> staff=source->scope.test(source)&&currentStaff.test(source);
         var b=literal("browse").requires(scope).executes(x->{
             if(!scope.test(x.getSource()))return 0;
             x.getSource().method_9226(()->class_2561.method_43470("/igscrates browse list, preview <crate>, or milestones <crate>"),false);return 1;
@@ -144,7 +146,7 @@ public final class FabricPreview {
             x.getSource().method_9226(()->class_2561.method_43470(text),false);return 1;
         }));
         if(review!=null){
-            Predicate<class_2168> operator=s->staff.test(s)&&directReviewSource(s);
+            Predicate<class_2168> operator=s->scope.test(s)&&validate.test(s);
             b.then(literal("validate").requires(operator)
                 .then(com.mojang.brigadier.builder.RequiredArgumentBuilder.<class_2168,String>argument("crate",StringArgumentType.word())
                     .requires(operator).executes(x->{
