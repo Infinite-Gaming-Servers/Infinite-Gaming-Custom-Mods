@@ -26,7 +26,9 @@ public final class TimberHarvest {
     static void start(){listening=true;}
     static void stop(){listening=false;}
     public static boolean listening(){return listening;}
-    public static boolean tracks(BlockState s){return s.is(Blocks.OAK_LOG)||s.is(Blocks.BIRCH_LOG)||(DirtTreasures.ENABLED&&s.is(Blocks.DIRT));}
+    private static final Set<Item> GOLD_PICKS=Set.of(Items.IRON_PICKAXE,Items.DIAMOND_PICKAXE,Items.NETHERITE_PICKAXE);
+    static boolean gold(BlockState state){return state.is(Blocks.GOLD_ORE)||state.is(Blocks.DEEPSLATE_GOLD_ORE);}
+    public static boolean tracks(BlockState s){return gold(s)|| s.is(Blocks.OAK_LOG)||s.is(Blocks.BIRCH_LOG)||(DirtTreasures.ENABLED&&s.is(Blocks.DIRT));}
     static void load(net.neoforged.neoforge.event.level.ChunkEvent.Load e) {
         if(listening && e.isNewChunk() && e.getChunk() instanceof LevelChunk c && e.getLevel() instanceof ServerLevel w
                 && w.getChunkSource().getGenerator().getClass()==NoiseBasedChunkGenerator.class)
@@ -45,7 +47,7 @@ public final class TimberHarvest {
         }
     }
     static boolean plain(ItemStack a) {
-        if(a.isEmpty()||a.getCount()!=1||(!AXES.contains(a.getItem())&&a.getItem()!=Items.IRON_SHOVEL))return false;
+        if(a.isEmpty()||a.getCount()!=1||(!AXES.contains(a.getItem())&&!GOLD_PICKS.contains(a.getItem())&&a.getItem()!=Items.IRON_SHOVEL))return false;
         var base=new ItemStack(a.getItem());
         int damage=a.getDamageValue();
         if(damage<0||damage>=base.getMaxDamage()-1)return false;
@@ -65,6 +67,8 @@ public final class TimberHarvest {
         if(!tracks(s)||!plain(a))return null;
         if(s.is(Blocks.DIRT)){
             if(!DirtTreasures.ENABLED||!s.is(BlockTags.MINEABLE_WITH_SHOVEL)||a.getItem()!=Items.IRON_SHOVEL)return null;
+        }else if(gold(s)){
+            if(!s.is(BlockTags.MINEABLE_WITH_PICKAXE)||!GOLD_PICKS.contains(a.getItem())||!a.isCorrectToolForDrops(s))return null;
         }else if(!s.is(BlockTags.MINEABLE_WITH_AXE)||!AXES.contains(a.getItem()))return null;
         return new Frame(w,p,c,x,s,a);
     }
@@ -124,7 +128,7 @@ public final class TimberHarvest {
     }
     private static boolean exactDrop(Frame f,ItemEntity e){
         var stack=e.getItem();
-        return f.x.equals(e.blockPosition())&&stack.getCount()==1&&ItemStack.isSameItemSameComponents(stack,new ItemStack(f.state.getBlock()));
+        return f.x.equals(e.blockPosition())&&stack.getCount()==1&&ItemStack.isSameItemSameComponents(stack,new ItemStack(gold(f.state)?Items.RAW_GOLD:f.state.getBlock().asItem()));
     }
     public static void added(ServerLevel w,Entity entity,boolean accepted){
         var f=ACTIVE.get(); if(f==null||!f.drop||f.w!=w)return;

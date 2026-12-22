@@ -4,7 +4,7 @@
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
-case "${1:-}" in --giga) mode=giga; build=build-giga-test; flag=-PgigaGameTest;; "") mode=ordinary; build=build-excavation-test; flag=-PexcavationGameTest;; *) echo 'Usage: verify-dirt-ledger.sh [--giga]' >&2; exit 2;; esac
+case "${1:-}" in --gold) mode=gold; build=build-timber-test; flag=-PtimberGameTest; export SK_NATIVE_GOLD_FIXTURE=1;; --giga) mode=giga; build=build-giga-test; flag=-PgigaGameTest;; "") mode=ordinary; build=build-excavation-test; flag=-PexcavationGameTest;; *) echo 'Usage: verify-dirt-ledger.sh [--giga|--gold]' >&2; exit 2;; esac
 test ! -e "$build"/disposable-world/world && test ! -e "$build"/disposable-reopen/world || { echo 'Refusing previously used test worlds' >&2; exit 2; }
 test ! -e "$build"/disposable-world/eula.txt && test ! -e "$build"/disposable-reopen/eula.txt
 for dir in "$build"/disposable-world "$build"/disposable-reopen; do
@@ -51,7 +51,7 @@ openssl x509 -req -in "$p/server.csr" -CA "$p/ca.pem" -CAkey "$p/ca.key" \
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,201000 FROM skillwork_world;\n"
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,200960 FROM skillwork_world;\n"
         printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(63),32,'0')),3,201000 FROM skillwork_world;\n"
-    else
+    elif [ "$mode" != gold ]; then
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(61),32,'0')),3,200960 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(62),32,'0')),3,201000 FROM skillwork_world;\n"
     printf "INSERT INTO skillwork_xp SELECT world,UNHEX(LPAD(HEX(64),32,'0')),3,11010000 FROM skillwork_world;\n"
@@ -82,7 +82,13 @@ replay(){ "$g" "$flag" "$@" runGameTestServer; }
 replay
 finger(){ query -e 'SELECT HEX(world),revision FROM skillwork_world;SELECT HEX(event),HEX(player),skill,delta FROM skillwork_receipt ORDER BY event;SELECT HEX(player),skill,xp FROM skillwork_xp ORDER BY player;'|sha256sum|cut -d" " -f1; }
 epoch(){ query -e 'SELECT HEX(world),HEX(owner),HEX(epoch),started,active_until,cooldown_until FROM skillwork_giga_dirt ORDER BY world,owner;' | sha256sum | cut -d" " -f1; }
-if [ "$mode" = giga ]; then
+if [ "$mode" = gold ]; then
+    test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event),MIN(skill),MAX(skill),COUNT(DISTINCT player) FROM skillwork_receipt')" = "$(printf '6\t9600\t6\t1\t1\t1')"
+    test "$(query -e 'SELECT GROUP_CONCAT(n ORDER BY delta) FROM (SELECT delta,COUNT(*) n FROM skillwork_receipt GROUP BY delta) a')" = '3,3'
+    test "$(query -e 'SELECT COUNT(*),MIN(xp),MAX(xp) FROM skillwork_xp')" = "$(printf '1\t9600\t9600')"
+    test "$(query -e 'SELECT revision FROM skillwork_world')" = 6
+    echo 'PASS GOLD-SQL six distinct original owner receipts, three of each ore payout, Mining only, no guest or other skill, revision six'
+elif [ "$mode" = giga ]; then
     test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event) FROM skillwork_receipt')" = "$(printf '12\t750\t12')"
     test "$(query -e 'SELECT revision FROM skillwork_world')" = 12
     test "$(query -e 'SELECT GROUP_CONCAT(xp ORDER BY player) FROM skillwork_xp WHERE skill=3')" = '201510,201160,201040'
@@ -105,7 +111,9 @@ test "$before" = "$(finger)";echo 'PASS SQL baseline exactly recovered after act
 if [ "$mode" = giga ];then test "$original_epoch" = "$(epoch)";echo 'PASS GIGA-SQL original epoch and exact millisecond times survive the killed daemon';fi
 export SK_FIXTURE_REOPEN=1
 replay -PexcavationReplay
-if [ "$mode" = giga ]; then
+if [ "$mode" = gold ]; then
+    test "$before" = "$(finger)";echo 'PASS GOLD-SQL both native profile reads after restart leave all six durable receipts and XP unchanged'
+elif [ "$mode" = giga ]; then
     test "$(query -e 'SELECT COUNT(*),SUM(delta),COUNT(DISTINCT event) FROM skillwork_receipt')" = "$(printf '13\t790\t13')"
     test "$(query -e 'SELECT revision FROM skillwork_world')" = 13
     test "$(query -e 'SELECT GROUP_CONCAT(xp ORDER BY player) FROM skillwork_xp WHERE skill=3')" = '201550,201160,201040'

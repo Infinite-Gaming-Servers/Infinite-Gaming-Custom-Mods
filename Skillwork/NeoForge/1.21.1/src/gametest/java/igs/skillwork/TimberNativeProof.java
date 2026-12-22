@@ -39,7 +39,7 @@ public final class TimberNativeProof {
     private static final UUID OWNER=UUID.fromString("00000000-0000-4000-8000-000000000021");
     private static final UUID OTHER=UUID.fromString("00000000-0000-4000-8000-000000000022");
     private static final Item[] axes={Items.WOODEN_AXE,Items.STONE_AXE,Items.IRON_AXE,Items.GOLDEN_AXE,Items.DIAMOND_AXE,Items.NETHERITE_AXE};
-    private static ServerPlayer actor(ServerLevel w, UUID id, String n){
+    static ServerPlayer actor(ServerLevel w, UUID id, String n){
         var cookie=CommonListenerCookie.createInitial(new GameProfile(id,n),false);
         var p=new ServerPlayer(w.getServer(),w,cookie.gameProfile(),cookie.clientInformation());
         var conn=new Connection(PacketFlow.SERVERBOUND);
@@ -68,8 +68,8 @@ public final class TimberNativeProof {
         }
         throw new AssertionError("Only "+found.size()+" fresh natural "+wood);
     }
-    private static ItemStack tool(ServerPlayer p,Item it){var t=new ItemStack(it);p.setItemInHand(InteractionHand.MAIN_HAND,t);return t;}
-    private static boolean harvest(ServerLevel w,ServerPlayer p,BlockPos pos) {
+    static ItemStack tool(ServerPlayer p,Item it){var t=new ItemStack(it);p.setItemInHand(InteractionHand.MAIN_HAND,t);return t;}
+    static boolean harvest(ServerLevel w,ServerPlayer p,BlockPos pos) {
         p.moveTo(pos.getX()+.5,pos.getY()+1.05,pos.getZ()+.5,0,90);p.setOnGround(true);
         return p.gameMode.destroyBlock(pos) && w.getBlockState(pos).isAir();
     }
@@ -81,6 +81,7 @@ public final class TimberNativeProof {
     }
     @GameTest(template="empty",batch="timber",timeoutTicks=6000)
     public static void verifyNativeTimber(GameTestHelper h) {
+        if("1".equals(System.getenv("SK_NATIVE_GOLD_FIXTURE"))){GoldNativeProof.verify(h);return;}
         if(!"1".equals(System.getenv("SK_NATIVE_TIMBER_FIXTURE")))throw new IllegalStateException("Disposable fixture is required");
         if(!env("SCHEMA").matches("skillwork_fixture_[A-Za-z0-9_]+"))throw new AssertionError("Not a throwaway realm");
         var w=h.getLevel();var server=w.getServer(); var mod=SkillworkNeo.loaded();

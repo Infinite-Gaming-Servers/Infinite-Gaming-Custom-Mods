@@ -15,6 +15,8 @@ final class GatheringCatalog {
             case "minecraft:deepslate_coal_ore" -> mining(700);
             case "minecraft:copper_ore" -> mining(500);
             case "minecraft:deepslate_copper_ore" -> mining(750);
+            case "minecraft:gold_ore" -> mining(1300);
+            case "minecraft:deepslate_gold_ore" -> mining(1900);
             case "minecraft:iron_ore" -> mining(900);
             case "minecraft:deepslate_iron_ore" -> mining(1300);
             case "minecraft:diamond_ore" -> mining(2400);

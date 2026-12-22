@@ -35,13 +35,13 @@ if (arch || providers.gradleProperty('timberGameTest').isPresent()) {
     if (arch) {
         sourceSets.main.java.srcDir 'src/excavationtest/java'
         sourceSets.main.resources.srcDir 'src/excavationtest/resources'
-        sourceSets.main.java.exclude 'igs/skillwork/TimberNativeProof.java', 'igs/skillwork/proofmixin/ObserveTimberDrop.java'
+        sourceSets.main.java.exclude 'igs/skillwork/TimberNativeProof.java', 'igs/skillwork/GoldNativeProof.java', 'igs/skillwork/proofmixin/ObserveTimberDrop.java'
         sourceSets.main.resources.exclude 'skillwork-timber-test.mixins.json'
     }
     neoForge.runs {
         gameTestServer {
             type = 'gameTestServer'
-            gameDirectory = project.file(testRoot + (arch && providers.gradleProperty('excavationReplay').isPresent() ? '/disposable-reopen' : '/disposable-world'))
+            gameDirectory = project.file(testRoot + (providers.gradleProperty('excavationReplay').isPresent() ? '/disposable-reopen' : '/disposable-world'))
             systemProperty 'neoforge.enabledGameTestNamespaces', 'skillwork'
             environment 'SKILLWORK_GATHERING_PREVIEW', '0'
             environment 'SK_NATIVE_TIMBER_FIXTURE', '1'
