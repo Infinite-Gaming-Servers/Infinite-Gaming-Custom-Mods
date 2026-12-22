@@ -1,0 +1,33 @@
+Forge 1.19.2 43.5.2 | Read-only held native inventory projection
+Packaged companion SHA-256 (two independent builds): de9b788451849180cb56c47f03de085541bbf127e67b3ce636cf8b01f28898d2
+Backend fixture: TLS MariaDB 11.8.9 / MariaDB Connector-J 3.5.11
+No pre-existing records, live player, stock server boot, EULA acceptance or reward write.
+
+Detached native registry, serialization and shape (6):
+PASS SN01 duplicate occupied slot indices rejected by the detached reader
+PASS SN02 a native save from another data version cannot supply a basis
+PASS SN03 extra compressed data cannot be omitted from accepted stock identity
+PASS SN04 noncanonical item data cannot disappear during registry decode and reencode
+PASS SN05 unrecognized stock slot cannot silently enter the companion hash
+PASS SN06 native save roundtrip preserves actual owner, signed-byte stock slots, and occupied companion rows
+
+Real DB plus detached stock projection, including abrupt DB and subsequent fresh JVM (19):
+PASS SP01 read-only preflight cannot create or invent an unplanned attempt
+PASS SP02 current review, immutable SQL binding, actual stock bytes and companion basis agree
+PASS SP03 held forecast equals independent native serialization of the four diamonds in the empty slot
+PASS SP04 neither item-cost nor issued-key inventory lanes can satisfy the recorded virtual fee
+PASS SP05 named alternate key cannot project the normal-key plan
+PASS SP06 revised nine-diamond configuration is not the historical four-diamond basis
+PASS SP07 another owner, attempt or lease cannot obtain the immutable SQL binding
+PASS SP08 realm, generation epoch and reserved slot cannot be changed for an existing observation
+PASS SP09 changed companion inventory cannot supply the original bound stock bytes or projected state
+PASS SP10 native item metadata, wrong quantity, wrong native item and alternate reward cannot project as the chosen diamond stack
+PASS SP11 a saved UUID different from the bound owner refuses projection
+PASS SP12 exact matching but occupied SQL-bound destination never overwrites, combines, or selects a different slot
+PASS SP13 withdrawing the funded key blocks a fresh observation without destroying the old plan
+PASS SP18 an inactive protected epoch stops a fresh projection of the previously reviewed and funded quote
+PASS SP19 removing the independent owner enrollment blocks projection even with a current review and matching credit
+PASS SP14 source review withdrawn; observer cannot insert plans, approve terms, or change a balance
+PASS SP15 fresh JVM after abrupt database restart sees the original four-diamond plan but not the withdrawn review
+PASS SP16 restoring the original review permits only the same detached inventory forecast after restart
+PASS SP17 read-only retry preserves the original plan and its native bytes without a reroll, charge, reservation, vote or receipt

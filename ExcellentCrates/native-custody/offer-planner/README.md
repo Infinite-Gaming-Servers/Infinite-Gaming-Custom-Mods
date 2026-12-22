@@ -26,6 +26,10 @@ The v1 identity has the same typed economic terms as the [Fabric projection](htt
 - The per-loader evidence lists **10 detached catalogue checks** (OA01–OA10) and **18 database assertions** (QP01–QP18). These are the same cases repeated on three loader targets, not 84 unique cases. Credit, enrolled identity, protected review, active epoch, concurrency, wrong request scope, TLS refusal and an abrupt database/JVM restart are separately tested. A final independent query checks three plans, three unchanged credits, and **zero** intents, reservations, receipts, or votes. None is a real player opening.
 - The local reference backend library SHA-256 is `f373a1332bbda1aad921a4f0cb971701eb441b6a50efe5374860a82c402bdcb1`. That hash identifies a development build only.
 
+## Held offer → stock inventory projection
+
+The [projection companion](projection/README.md) reads an already-held plan and a supplied stock-format inventory image on the three non-Fabric targets. It returns the **digest** of a detached forecast or a refusal; it does not open a crate, alter player data, or return a stack to deliver. Nothing in the in-game browser calls this companion.
+
 ## Credits and license
 
 Native compatibility code and fixtures: Infinite Gaming Servers, GPL-3.0-only ([COPYING](COPYING)). ExcellentCrates 6.6.1 by NightExpress ([upstream](https://github.com/nulli0n/ExcellentCrates-spigot/tree/d9ba2393a5dc812368379acc907f61a34aabb7bb)). The shared weighted-policy dependency is the [pinned Fabric-side IGS source](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/blob/44603132cf1eafc95e00563e885ed547fe06b8a5/ExcellentCrates/Fabric/1.21.1/qa/opening-custody/src/dev/igs/recovery/WeightedPolicy.java), Git blob `65b0fa72076c2cfc5cd72834b190ab2d62a67527`. The existing MariaDB and custody sources referenced in the build remain under their original terms. MariaDB Connector/J 3.5.11 (LGPL-2.1-or-later), SnakeYAML Engine 2.10 (Apache-2.0), Minecraft, Forge/NeoForge, Java and upstream plugin binaries are not redistributed.

@@ -4,6 +4,7 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"; root=$PWD
 case "${1:-}" in forge119|forge120|neo) target=$1;; *) echo 'expected forge119, forge120 or neo' >&2;exit 2;;esac
+case "${2:-offer}" in offer|projection) profile=${2:-offer};;*) echo 'expected offer or projection' >&2;exit 2;;esac
 test "${OUTSIDE_NET_NS:?outside network namespace}" != "$(readlink /proc/self/ns/net)"
 python3 ../forge119-mixed/loopback.py
 sha256sum -c --status SOURCE-INPUTS.sha256
@@ -37,6 +38,11 @@ fi
 bridge="$root/build/held-offer-planner.jar"
 (cd "$root";sha256sum -c --status build/PLANNER-SHA256.txt)
 printf '%s  %s\n' f373a1332bbda1aad921a4f0cb971701eb441b6a50efe5374860a82c402bdcb1 "$bridge" |sha256sum --check --status -
+main=dev.igs.crates.preview.OfferRun
+if [[ "$profile" == projection ]];then
+ source projection/build-pair.sh
+ main=dev.igs.crates.preview.ProjectionRun
+else
 "$compiler/javac" --release "$release" -proc:none -Xlint:all,-classfile -Werror -cp "$bridge:$abi:$driver" -d "$tmp/classes" \
  tests/dev/igs/recovery/OfferMatrix.java "loaders/$target/dev/igs/crates/preview/OfferRun.java"
 "$compiler/jar" --create --date=2024-01-01T00:00:00Z --file "$tmp/test-named.jar" -C "$tmp/classes" dev
@@ -45,6 +51,7 @@ if [[ "$target" == neo ]];then qa="$tmp/test-named.jar";else
  args=(--names "$mapping" --threads 2 --lib "$bridge" --lib "$browser/build/named.jar" --lib "$named1" --lib "$named2" --lib "$universal" --lib "$yaml" --lib "$driver")
  IFS=: read -ra extras <<<"${cp#:}";for file in "${extras[@]}";do args+=(--lib "$file");done
  "$runtime" -Xmx640m -XX:ActiveProcessorCount=2 -jar "$fart" --input "$tmp/test-named.jar" --output "$qa" "${args[@]}" >"$tmp/remap.log" 2>&1
+fi
 fi
 export LD_LIBRARY_PATH="$dbdir/usr/lib/x86_64-linux-gnu"
 user=()
@@ -56,6 +63,7 @@ for key in good wrong;do
  -keyout "$tmp/$key.key" -out "$tmp/$key.crt" >/dev/null 2>&1
 done
 export OFFER_CA="$tmp/good.crt" OFFER_WRONG_CA="$tmp/wrong.crt"
+if [[ "$profile" == projection ]];then export OFFER_READ=$(openssl rand -hex 24);fi
 export OFFER_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')
 export OFFER_WRITE=$(openssl rand -hex 24) OFFER_ADMIN=$(openssl rand -hex 24)
 cli=("$dbdir/usr/bin/mariadb" --no-defaults --protocol=tcp -hlocalhost -P"$OFFER_PORT" --ssl-ca="$OFFER_CA" --ssl-verify-server-cert -uroot)
@@ -75,12 +83,21 @@ start
  echo "GRANT ALL ON igs_slot_custody_qa.* TO 'offer_admin'@'127.0.0.1';GRANT ALL ON igs_slot_authority_qa.* TO 'offer_admin'@'127.0.0.1';"
  echo "GRANT SELECT ON igs_slot_custody_qa.* TO 'offer_writer'@'127.0.0.1';GRANT SELECT ON igs_slot_authority_qa.* TO 'offer_writer'@'127.0.0.1';"
  echo "GRANT INSERT ON igs_slot_custody_qa.weighted_plan TO 'offer_writer'@'127.0.0.1';"
+ if [[ "$profile" == projection ]];then
+  printf "CREATE USER 'offer_reader'@'127.0.0.1' IDENTIFIED BY '%s' REQUIRE SSL;\n" "$OFFER_READ"
+  for table in weighted_plan virtual_key_balance mixed_intent virtual_open_attempt slot_reservation crate_realm crate_world_epoch;do
+   printf "GRANT SELECT ON igs_slot_custody_qa.%s TO 'offer_reader'@'127.0.0.1';\n" "$table"
+  done
+  for table in weight_identity weight_catalog gate_epoch;do
+   printf "GRANT SELECT ON igs_slot_authority_qa.%s TO 'offer_reader'@'127.0.0.1';\n" "$table"
+  done
+ fi
 } | "${cli[@]}"
 phase(){
  local name=$1
- (cd "$tmp/session";timeout 65 "$runtime" -Xmx560m -XX:ActiveProcessorCount=2 -Dlog4j2.disableJmx=true -cp "$qa:$bridge:$stock:$driver" dev.igs.crates.preview.OfferRun "$name" "$tmp/session") >"$tmp/$name.log" 2>&1 ||
- { grep -E 'PASS [OQ]|Exception|Error|at dev\.igs' "$tmp/$name.log" |tail -25;return 1; }
- grep -Eo '(PASS (OA|QP)[0-9]+ .+|CANONICAL [a-f0-9]{64})' "$tmp/$name.log"|sed -E 's/\x1b\[[0-9;]*m//g;s/[[:space:]]+$//'
+ (cd "$tmp/session";timeout 65 "$runtime" -Xmx560m -XX:ActiveProcessorCount=2 -Dlog4j2.disableJmx=true -cp "$qa:$bridge:$stock:$driver" "$main" "$name" "$tmp/session") >"$tmp/$name.log" 2>&1 ||
+ { grep -E 'PASS [OQS]|Exception|Error|at dev\.igs' "$tmp/$name.log" |tail -25;return 1; }
+ grep -Eo '(PASS (OA|QP|SN|SP)[0-9]+ .+|CANONICAL [a-f0-9]{64})' "$tmp/$name.log"|sed -E 's/\x1b\[[0-9;]*m//g;s/[[:space:]]+$//'
 }
 phase before
 owns
