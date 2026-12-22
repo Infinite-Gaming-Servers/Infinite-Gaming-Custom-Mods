@@ -12,6 +12,8 @@ import struct
 import tomllib
 import zipfile
 
+from observer_contract import ENTRYPOINTS, exact_list, manifest_configs, validate_observers
+
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("target", choices=("forge119", "forge120", "neoforge", "fabric"))
 p.add_argument("jar", type=pathlib.Path)
@@ -80,9 +82,9 @@ with zipfile.ZipFile(a.jar) as z:
         check("Fabric mod ID, version and environment", (m["id"], m["version"], m["environment"]) ==
               ("infinite_prism", "1.0.0", "server"))
         check("Fabric pins compatible Minecraft/Java/loader API ranges", m["depends"] == {
-              "minecraft":"~1.21.1","java":">=21","fabricloader":">=0.19.5","fabric-api":">=0.116.18"})
+              "minecraft":"1.21.1","java":">=21","fabricloader":">=0.19.5","fabric-api":">=0.116.18"})
         configs = m["mixins"]
-        check("all four Fabric server entrypoints resolve", len(set(m["entrypoints"]["server"])) == 4 and
+        check("all four Fabric server entrypoints resolve", exact_list(m["entrypoints"]["server"], ENTRYPOINTS) and
               all(c.replace(".", "/") + ".class" in files for c in m["entrypoints"]["server"]))
     else:
         m = tomllib.loads(read("META-INF/mods.toml" if forge else "META-INF/neoforge.mods.toml").decode())
@@ -96,16 +98,15 @@ with zipfile.ZipFile(a.jar) as z:
               expected[1]:(expected[2],"SERVER")})
         configs = ["infinite_prism.mixins.json","infinite_prism.snowfade-loader.mixins.json","infinite_prism.crop-loader.mixins.json"]
         if forge:
-            manifest = read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "").replace("\n ", "")
-            check("Forge manifest registers all native mixin configurations", "MixinConfigs: " + ",".join(configs) in manifest)
+            check("Forge manifest registers all native mixin configurations",
+                  exact_list(manifest_configs(read("META-INF/MANIFEST.MF")), configs))
             core = json.loads(read(configs[0]))
             check("Forge annotation processor emitted nonempty refmap",
                   bool(json.loads(read(core["refmap"])).get("mappings")))
         else:
-            check("NeoForge metadata registers all native mixin configurations", set(configs) == {c["config"] for c in m["mixins"]})
-    ms = [json.loads(read(n)) for n in configs]
-    check("all required server mixins resolve to native classes", all(m.get("required") and m.get("server")
-          and all((m["package"]+"."+c).replace(".","/")+".class" in files for c in m["server"]) for m in ms))
+            check("NeoForge metadata registers all native mixin configurations", exact_list([c["config"] for c in m["mixins"]], configs))
+    problem = validate_observers(a.target, configs, lambda name: json.loads(read(name)), files)
+    check(problem or "complete server observer registrations and their classes resolve", problem is None)
     check("one unmodified pinned MariaDB Connector/J", [n for n in names if n.endswith("mariadb-java-client-3.5.11.jar")] ==
           [driver] and digest(read(driver)) == "42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4")
     with zipfile.ZipFile(io.BytesIO(read(driver))) as jdbc:
