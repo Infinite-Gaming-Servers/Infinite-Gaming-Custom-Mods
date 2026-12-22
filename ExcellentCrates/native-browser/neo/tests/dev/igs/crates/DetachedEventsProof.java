@@ -28,9 +28,9 @@ public final class DetachedEventsProof {
         bus.post(new RegisterCommandsEvent(nativeD,Commands.CommandSelection.DEDICATED,context));
         var root=nativeD.getRoot().getChild("igscrates");
         var browse=root==null?null:root.getChild("browse");
-        ck("actual dedicated command registration binds a single read-only root with four expected children",
+        ck("actual dedicated command registration binds a single read-only root with six expected children",
             root!=null&&browse!=null&&root.getChildren().size()==1&&
-            browse.getChildren().stream().map(x->x.getName()).collect(java.util.stream.Collectors.toSet()).equals(Set.of("list","preview","milestones","status")));
+            browse.getChildren().stream().map(x->x.getName()).collect(java.util.stream.Collectors.toSet()).equals(Set.of("list","preview","milestones","status","reload","validate")));
         ck("actual installed callback predicate fails closed without a stock player, even when the detached console has level 4",
             !root.canUse(unowned)&&!browse.canUse(unowned)&&noExecution(nativeD,"igscrates browse list",unowned)
             &&nativeD.getCompletionSuggestions(nativeD.parse("igscr",unowned)).join().getList().stream().noneMatch(x->"igscrates".equals(x.getText())));

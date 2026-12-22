@@ -17,7 +17,10 @@ import net.minecraft.server.MinecraftServer;
 public final class FabricPreview {
     private record ViewState(MinecraftServer server,UpstreamCatalogue table,EditorQueue reviews){}
     private ViewState current;
+    private CatalogueReader reader;
     public void start(MinecraftServer s){
+        if (reader != null) reader.close();
+        reader = new CatalogueReader();
         UpstreamCatalogue view=UpstreamCatalogue.empty();
         try {
             view=UpstreamCatalogue.read(FabricLoader.getInstance().getConfigDir().resolve("igs-excellentcrates-preview-copy"),s.method_30611());
@@ -26,12 +29,47 @@ public final class FabricPreview {
         current=new ViewState(s,view,new EditorQueue(FabricLoader.getInstance().getConfigDir(),s::execute));
     }
     public void stop(MinecraftServer s){
-        if(current!=null&&current.server()==s){var previous=current;current=null;previous.reviews().close();}
+        if(current!=null&&current.server()==s){reader.close();var previous=current;current=null;previous.reviews().close();}
     }
     private UpstreamCatalogue catalogue(){return current==null?UpstreamCatalogue.empty():current.table();}
     public void registerCurrent(CommandDispatcher<class_2168> d){
-        register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
-            (source,row)->present(source,row,PreviewMenu.View.MILESTONES),this::review, s -> allowed(s, CratePermission.VALIDATE));
+        if (!register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
+            (source,row)->present(source,row,PreviewMenu.View.MILESTONES),this::review, s -> allowed(s, CratePermission.VALIDATE))) return;
+        var browse = d.getRoot().getChild("igscrates").getChild("browse");
+        browse.addChild(literal("reload").requires(s -> allowed(s, CratePermission.RELOAD))
+            .executes(ctx -> refresh(ctx.getSource(), CratePermission.RELOAD)).build());
+    }
+
+    private static void feedback(class_2168 source, String message) {
+        source.method_9226(() -> class_2561.method_43470(message), false);
+    }
+
+    private int refresh(class_2168 source, CratePermission permission) {
+        if (!allowed(source, permission)) return 0;
+        var view = current;
+        var player = source.method_44023();
+        var connection = player.field_13987;
+        var folder = FabricLoader.getInstance().getConfigDir().resolve("igs-excellentcrates-preview-copy");
+        boolean queued = reader.submit(folder, view.server()::execute, result -> {
+            if (current != view || !sameSession(player, player, connection, allowed(source, permission))) return;
+            if (result.isEmpty()) {
+                feedback(source, "Could not read the copied crate configuration. Previous catalogue retained.");
+                return;
+            }
+            var input = result.get();
+            UpstreamCatalogue next;
+            try {
+                next = UpstreamCatalogue.parse(input.configuration(), input.keys(), input.crates(), view.server().method_30611());
+            } catch (RuntimeException invalid) {
+                feedback(source, "Invalid crate configuration. Previous catalogue retained.");
+                return;
+            }
+            boolean reload = permission == CratePermission.RELOAD;
+            if (reload) current = new ViewState(view.server(), next, view.reviews());
+            feedback(source, (reload ? "Loaded " : "Validated ") + next.ids().size() + " crate previews.");
+        });
+        if (!queued) feedback(source, "A catalogue check is already running.");
+        return queued ? 1 : 0;
     }
     private boolean permitted(class_3222 p){
         return current!=null&&FabricStart.currentDisplayViewer(current.server(),p);

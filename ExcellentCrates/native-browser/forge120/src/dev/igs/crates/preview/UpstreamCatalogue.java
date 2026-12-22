@@ -65,10 +65,17 @@ final class UpstreamCatalogue {
     private static final LoadSettings YAML=LoadSettings.builder().setCodePointLimit(YAML_BOUND)
         .setAllowDuplicateKeys(false).setAllowRecursiveKeys(false).setMaxAliasesForCollections(0).build();
     static UpstreamCatalogue read(Path path)throws IOException {
+        var input = copy(path);
+        return parse(input.configuration(), input.keys(), input.crates());
+    }
+
+    record Copy(String configuration, Map<String,String> keys, Map<String,String> crates) {}
+
+    static Copy copy(Path path) throws IOException {
         Path dir=path.toAbsolutePath().normalize();
         if(!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS)||!dir.toRealPath().equals(dir))throw new IOException("No isolated ExcellentCrates copy");
         Map<String,String> keys=files(dir.resolve("keys")),crates=files(dir.resolve("crates"));
-        return parse(readText(dir.resolve("config.yml")),keys,crates);
+        return new Copy(readText(dir.resolve("config.yml")), Map.copyOf(keys), Map.copyOf(crates));
     }
     private static String readText(Path p)throws IOException {
         if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||!p.toRealPath().equals(p))throw new IOException("Unsupported ExcellentCrates copy path");
