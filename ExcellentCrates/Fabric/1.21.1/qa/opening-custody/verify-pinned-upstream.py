@@ -1,0 +1,66 @@
+"""Small read-only ABI assertions against the exact pinned, public vendor runtime binaries."""
+import hashlib,re,subprocess,sys
+from pathlib import Path
+excellent=Path(sys.argv[1])
+night=Path(sys.argv[2])
+assert hashlib.sha256(excellent.read_bytes()).hexdigest()=="7ce3377f9f214c629fb4bf15fb2d5a617a4c4fa6d4988c209324a9867e2965fb"
+assert hashlib.sha256(night.read_bytes()).hexdigest()=="b2fba31ef18372657b249af634ca8c656cdce3f435c2dac1c90175401a36cc05"
+def dump(c,artifact):
+    return subprocess.check_output(["java","-m","jdk.jdeps/com.sun.tools.javap.Main","-c","-p","-classpath",str(artifact),c],text=True)
+def extract(s,name):
+    matches=list(re.finditer(r"(?m)^  (?:public|protected|private|static)[^\n]*\([^\n]*;[ \t]*$",s))
+    index=next(i for i,m in enumerate(matches) if name in m.group(0))
+    return s[matches[index].end():matches[index+1].start() if index+1<len(matches) else None]
+def ordered(s,*needles):
+    offset=0
+    for q in needles:
+        at=s.find(q,offset)
+        if at<0:raise AssertionError(q)
+        offset=at+len(q)
+def yes(msg,ts):
+    ts()
+    print("PASS U "+msg)
+base="su.nightexpress.excellentcrates."
+crate=dump(base+"crate.impl.Crate",excellent)
+rarity=extract(crate," rollReward(org.bukkit.entity.Player, su.nightexpress.excellentcrates.crate.impl.Rarity)")
+reward=extract(crate," rollReward(java.util.Collection")
+yes("pinned Crate selects eligible rewards then one distinct rarity before second reward draw",
+    lambda:ordered(rarity,"getRewards:","class java/util/HashMap","Stream.map:","Stream.forEach:","Rnd.getByWeight:","List.removeIf:","rollReward:(Ljava/util/Collection;"))
+yes("pinned within-rarity roll builds separate reward weight map",lambda:ordered(reward,"class java/util/HashMap","Collection.forEach:","Rnd.getByWeight:"))
+rn=dump("su.nightexpress.nightcore.util.random.Rnd",night)
+yes("pinned NightCore ascending weight order sums and subtracts the bounded draw with inclusive break",
+    lambda:ordered(extract(rn," getByWeight(java.util.List"),"List.sort:","DoubleStream.sum:","Method nextDouble:","dmul","dsub","ifgt","WeightedItem.getItem:"))
+rw=dump(base+"crate.reward.AbstractReward",excellent)
+yes("pinned reward eligibility tests rollable, permission requirements, cooldown and remaining capacity",
+    lambda:ordered(extract(rw," canWin(org.bukkit.entity.Player)"),"isRollable:","fitRequirements:","isOnCooldown:","getAvailableRolls:"))
+yes("pinned required permission semantics match any, not all",lambda:ordered(extract(rw," hasRequiredPermissions("),"Set.isEmpty:","Stream.anyMatch:"))
+ud=dump(base+"data.crate.UserCrateData",excellent)
+yes("pinned positive prior timestamp expires via TimeUtil before exact streak reset",
+    lambda:ordered(extract(ud," queryStreak("),"Field cooldownTimestamp:","if le".replace(" ",""),"TimeUtil.isPassed:","resetCooldownAndStreak:"))
+time=dump("su.nightexpress.nightcore.util.TimeUtil",night)
+yes("pinned deadline does not expire at equality",lambda:ordered(extract(time," isPassed(long)"),"currentTimeMillis:","lcmp","ifle"))
+opening=dump(base+"opening.AbstractOpening",excellent)
+yes("pinned completion increments streak before elapsed-window read and chooses a new cooldown only when inactive",
+    lambda:ordered(opening,"addOpeningStreak:","isOnCooldown:","hasCooldownBypassPermission:","getOpeningCooldownTime:","setCooldown:"))
+manager=dump(base+"crate.CrateManager",excellent)
+yes("pinned opening admission checks active fixed window before subtracting existing streak from limit",
+    lambda:ordered(manager,"UserCrateData.isOnCooldown:","getOpeningLimitAmount:","queryOpeningStreak:","isub"))
+limit=dump(base+"crate.limit.LimitValues",excellent)
+yes("pinned DAILY branch constructs next local date at midnight then maps to epoch milliseconds",
+    lambda:ordered(extract(limit," createCooldownTimestamp("),"TimeUtil.getCurrentDate:","LocalDate.plusDays:","LocalTime.MIDNIGHT:",
+                   "LocalDateTime.of:","TimeUtil.toEpochMillis:"))
+switch=dump(base+"crate.limit.LimitValues$1",excellent)
+yes("pinned enum switch maps DAILY to the next-day branch rather than a fixed duration",
+    lambda:ordered(switch,"CooldownMode.DAILY:", "CooldownMode.ordinal:", "iconst_2", "iastore"))
+yes("pinned date calculation uses configured zone both for date and local-midnight conversion",
+    lambda:(ordered(extract(time," getCurrentDate("),"getZoneId:","LocalDate.now:"),
+            ordered(extract(time," toEpochMillis("),"getZoneId:","LocalDateTime.atZone:","ZonedDateTime.toInstant:","Instant.toEpochMilli:")))
+reward_data=dump(base+"data.reward.RewardData",excellent)
+yes("pinned positive per-reward deadline uses strict TimeUtil.isPassed and inversion for cooldown",
+    lambda:(ordered(extract(reward_data," isOnCooldown("),"isCooldownExpired:","ifne"),
+            ordered(extract(reward_data," isCooldownExpired("),"Field cooldownUntil:","ifle","TimeUtil.isPassed:")))
+yes("pinned negative opening duration creates permanent -1 sentinel, not a past-dated opening",
+    lambda:ordered(extract(time," createFutureTimestamp("),"dconst_0","ifge","long -1l","createTimestamp:"))
+yes("pinned opening state recognizes negative as permanent and only expires positive deadlines",
+    lambda:(ordered(extract(ud," isCooldownPermanent("),"Field cooldownTimestamp:","ifge"),
+            ordered(extract(ud," queryStreak("),"Field cooldownTimestamp:","ifle","TimeUtil.isPassed:")))

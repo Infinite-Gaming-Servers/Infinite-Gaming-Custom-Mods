@@ -1,0 +1,10 @@
+v2|PERMANENT|3|-20
+rarity|ordinary|2
+rarity|rare|2
+rarity|excluded|80
+reward|ordinary|gold|PLAIN_ITEM|minecraft:gold_ingot|2|7|-|-|DAILY|America/New_York
+reward|rare|gem|PLAIN_ITEM|minecraft:diamond|1|2|member|-|NONE|-
+reward|rare|emerald|PLAIN_ITEM|minecraft:emerald|4|2|member|-|NONE|-
+reward|excluded|staff_only|PLAIN_ITEM|minecraft:diamond|8|3|staff|-|NONE|-
+reward|excluded|ignored_member|PLAIN_ITEM|minecraft:emerald|12|8|-|member|NONE|-
+reward|ordinary|unrollable|PLAIN_ITEM|minecraft:gold_ingot|7|0|-|-|NONE|-

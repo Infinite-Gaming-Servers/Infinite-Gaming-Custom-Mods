@@ -1,0 +1,9 @@
+{
+ "schemaVersion": 1,
+ "id": "igs_crates_native_timer_proof",
+ "version": "0.0.0-proof",
+ "environment": "server",
+ "entrypoints": { "fabric-gametest":["dev.igs.recovery.WeightedOpeningGameTest"] },
+ "depends": { "igs_crates":"=0.1.2-internal","fabric-gametest-api-v1":"2.0.5+6fc22b9919","fabricloader":"=0.19.5","minecraft":"=1.21.1" },
+ "mixins":["native-timer.qa.mixins.json"]
+}
