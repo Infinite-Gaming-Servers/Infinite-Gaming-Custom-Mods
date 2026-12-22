@@ -1,0 +1,24 @@
+# Network voting
+
+Direct, server-only voting for Forge, NeoForge and Fabric. The gateway accepts Votifier v2 submissions against the configured listing provider; the bridge delivers previously recorded votes to the intended realm. The two services share a vote ledger on MariaDB, while each realm uses its own crate-key store. A modded server's native claimant tracks online players and requests delivery over the authenticated bridge. No proxy or client mod is required.
+
+This is a **source checkpoint**, not a production release. Verified packaging, replay and local test evidence do not establish delivery to a genuinely signed-in player or operation on separate hosts. No live configuration, credentials, JARs or game data are included.
+
+## Native claimant modules
+
+| Directory | Minecraft / loader | SDK variable |
+| --- | --- | --- |
+| forge-1.19.2 | 1.19.2 / Forge 43.5.2 | `FORGE119_HOME` |
+| forge-1.20.1 | 1.20.1 / Forge 47.4.23 | `FORGE120_HOME` |
+| neoforge-1.21.1 | 1.21.1 / NeoForge 21.1.250 | `NEO_SDK` |
+| fabric-1.21.1 | 1.21.1 / Fabric Loader 0.19.5, Fabric API 0.116.18 | `FABRIC_SDK` |
+
+For offline developer builds, set `JAVA_HOME` to JDK 21.0.13 and, for Forge, `JDK17` to JDK 17.0.19. Supply the prepared official SDK matching the relative paths and SHA-256 values in that module's `*-INPUTS.sha256`. Use Bash and GNU coreutils. From the module directory run `bash build.sh`, then `sha256sum -c EXPECTED.sha256`. Each build compiles twice and compares the candidates. Forge also remaps into its native runtime namespace. The checksums identify engineering candidates only.
+
+## Gateway, bridge and MariaDB
+
+The service and schema sources are under [gateway/work](gateway/work). Fresh schema definitions are provided for developer review, not for application over existing data. Use [the pinned Maven coordinates](gateway/checkpoint/gateway/dependency-coordinates.txt) and their matching checksums to supply ten unchanged dependency JARs in an external directory. Set `VOTE_VENDOR` to its absolute path. Run `bash gateway/build-offline.sh` from this directory. The script compiles the included unchanged NuVotifier API/common source independently and builds the IGS service JAR with both service entry points. For byte comparison, match the runtime hashes in [the artifact manifest](gateway/ARTIFACTS.sha256). No server is started.
+
+## Source, dependencies and notices
+
+See [license scope and credits](LICENSE-SCOPE.md) and [COPYING](COPYING). The compiler expects separate SDK and dependency inputs under their own terms; no game libraries, binaries or executable fixtures are stored on this branch. The [packaging checker](tools/verify_inventory.py) compares a prepared artifact set to the source and notice manifests. It does not install software or authorize redistribution.

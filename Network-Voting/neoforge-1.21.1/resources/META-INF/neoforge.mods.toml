@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="GPL-3.0-only"
+[[mods]]
+modId="igs_vote_claims_neo_qa"
+version="0.0.2-auth-qa"
+displayName="IGS Direct Vote Claims NeoForge Native QA"
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.igs_vote_claims_neo_qa]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.250]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.igs_vote_claims_neo_qa]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"

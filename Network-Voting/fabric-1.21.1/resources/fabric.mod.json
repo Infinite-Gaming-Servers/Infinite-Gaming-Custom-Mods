@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "igs_vote_claims_recovery",
+  "version": "0.0.2-auth-qa",
+  "name": "IGS Direct Vote Claims Native QA",
+  "environment": "server",
+  "entrypoints": {"server": ["dev.igs.recovery.fabric.FabricVoteClaims"]},
+  "depends": {"fabricloader": "0.19.5", "fabric-api": "0.116.18+1.21.1", "minecraft": "1.21.1", "java": ">=21"}
+}

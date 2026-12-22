@@ -1,0 +1,7 @@
+# Scope of the license
+
+The original Infinite Gaming Servers contributions in Network-Voting (four native claimant modules, the direct voting gateway and bridge, MariaDB ledger and build/verification tooling) are offered under the GNU General Public License, version 3 only. See COPYING. This grant applies only here and does not change the licensing of other IGS projects.
+
+Unmodified NuVotifier API/common source files are reproduced from commit 9d69da2dab29950158b19463f96662ae7bce52ab of NuVotifier/NuVotifier. Preserve all original file-level copyright and license notices, including GPL version 3-or-later language where present. Upstream source archive identities and addresses are in licenses/UPSTREAM-SOURCES.txt. IGS build scripts compile those sources separately without modifying the classes. The four claimant modules are native IGS implementations, not official loader or NuVotifier releases.
+
+The independently provided Maven artifacts, Minecraft runtime, loaders, toolchains and SDKs are not distributed here. Dependency versions are pinned; original third-party notices are preserved under licenses/. MariaDB Connector/J is used as a separate unmodified JAR. Gson and Netty modules are separate Maven files. In particular netty-common embeds JCTools 4.0.5 classes; see licenses/Netty/NOTICE.txt and licenses/Netty/license/LICENSE.jctools.txt. A notice included conservatively does not establish that every optional component it mentions ships in this candidate.

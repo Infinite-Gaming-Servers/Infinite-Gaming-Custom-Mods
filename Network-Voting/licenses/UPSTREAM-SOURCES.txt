@@ -1,0 +1,4 @@
+7185ef1f846caefdb782750a1f7820a3cc0c980836da94ece58792d7fd42bd86  nuvotifier.tar.gz  https://codeload.github.com/NuVotifier/NuVotifier/tar.gz/9d69da2dab29950158b19463f96662ae7bce52ab
+eff7e387dfacf298569987b42a70365d971413cb50ca676ca1ffebde1e268c41  maria.tar.gz  https://codeload.github.com/mariadb-corporation/mariadb-connector-j/tar.gz/refs/tags/3.5.11
+2dc67c9bd81d702bdc34e98f812e67c924da4727376c04660b041532f52bf63c  gson.tar.gz  https://codeload.github.com/google/gson/tar.gz/refs/tags/gson-parent-2.15.0
+f6e049c6472728d702056cddc39c9485b96bdd59140253e70ead0a41d2c55ebd  netty.tar.gz  https://codeload.github.com/netty/netty/tar.gz/refs/tags/netty-4.1.142.Final
