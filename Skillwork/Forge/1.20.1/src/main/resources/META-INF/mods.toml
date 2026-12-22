@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="GPL-3.0-only"
+[[mods]]
+modId="skillwork"
+version="0.1.0-dev"
+displayName="Skillwork"
+description="Server-side noncombat progression for Forge 1.20.1."
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.skillwork]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.23]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.skillwork]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="SERVER"

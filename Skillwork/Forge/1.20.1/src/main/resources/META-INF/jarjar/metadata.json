@@ -1,0 +1,1 @@
+{"jars":[{"identifier":{"group":"org.mariadb.jdbc","artifact":"mariadb-java-client"},"version":{"range":"[3.5.11]","artifactVersion":"3.5.11"},"path":"META-INF/jarjar/mariadb-java-client-3.5.11.jar","isObfuscated":false}]}
