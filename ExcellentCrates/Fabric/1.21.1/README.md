@@ -82,3 +82,16 @@ The Fabric module derives both the native reward and any remaining physical curr
 A separate [two-purchase verification](qa/opening-custody/SOURCE-INDEX.md#two-paid-purchases-from-one-stock-history) covers a second item-currency opening from the same player save. The second purchase needs its own quote and approval, both receipts from the first, and room within the configured opening cap. Changing the source, realm, or saved inventory stops the chain. The game-side opening command remains disabled.
 
 For consecutive item-currency purchases, [the repeat-opening fixture](qa/opening-custody/SOURCE-INDEX.md#consecutive-item-purchases-and-caps) verifies the complete line of paid saves. For a two-purchase limit, the second sale can proceed immediately; the third waits until a payment leaves the configured time window. An ordinary intervening player save is not treated as a paid save, even if the inventory looks the same.
+
+## Virtual key regression test
+
+Use a disposable MariaDB instance with verified TLS. Create an empty voting key schema, apply `admin-keys.sql`, insert realm singleton `(1,'test')` and catalogue key `normal`. Configure the five IGS_CRATES environment variables for that test database only. This test creates balances and receipts. Discard the database after each run.
+
+Set CP to the built runtime module and its Brigadier JAR separated by the platform classpath separator. With JDK 21 on Unix run
+
+```sh
+javac --release 17 -cp "$CP" -d build/key-test qa/key-admin/KeyCheck.java
+java -ea -cp "build/key-test:$CP" dev.igs.crates.preview.KeyCheck
+```
+
+The dispatcher test supplies a synthetic authorization predicate. It exercises the actual command parser, worker and database, without loading a Minecraft player or LuckPerms provider.
