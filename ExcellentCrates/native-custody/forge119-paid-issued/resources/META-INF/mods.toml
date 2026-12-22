@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[43.5.2]"
+license="GPL-3.0-only"
+[[mods]]
+modId="igs_crates_forge119_custody"
+version="0.0.0-qualification"
+displayName="ExcellentCrates Forge 1.19.2 Inert Custody Qualification"
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.igs_crates_forge119_custody]]
+modId="forge"
+mandatory=true
+versionRange="[43.5.2]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.igs_crates_forge119_custody]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.19.2]"
+ordering="NONE"
+side="SERVER"
