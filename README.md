@@ -70,9 +70,9 @@ Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s c
 
 ### Infinite Prism
 
-**Server** · Records supported block changes, previews claim-aware rollbacks, and cleans up eligible dropped items and mobs. Automatic cleanup and mob removal are off by default.
+**Server** · Native port of Prism 4.5 with integrated ClearLag, targeting full audit, inspection, rollback and restore functionality with claim protection and MariaDB-backed history.
 
-[Build and install](docs/Prism.md#build) · [Claim checks, rollback, and cleanup filters](docs/Prism.md) · [Operator quick start](docs/OPERATIONS.md#infinite-prism)
+[Mod guide and compatibility](Infinite-Prism/README.md) · [ClearLag and existing implementation reference](docs/Prism.md)
 
 ### ExcellentCrates native port
 
@@ -104,7 +104,7 @@ A passing build confirms packaging, not in-game behavior. The [separate-server r
 | :--- | :--- |
 | **Communications** | [Bridge 1.6.8 / Chat 0.9.10 release](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10) · [SHA-256 manifest](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt) · [Release test scope and known limitations](Infinite-Communications/CHANGELOG.md#verification-for-bridge-168-with-chat-0910) |
 | **Progression** | [CI runs](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) · [Dedicated-server and client test notes](InfiniteProgression/TESTING.md). Match the test notes to the build you’re installing. |
-| **Prism** | [Test build results](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50666018445) · [Build and operator guide](docs/Prism.md). The loader targets do not by themselves establish claim-provider compatibility on a particular modpack. Preview before applying. |
+| **Prism** | [Test build results](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/runs/50666018445) · [Port guide](Infinite-Prism/README.md) · [Existing implementation reference](docs/Prism.md). Test builds do not establish full Prism parity or production-safe rollback. |
 
 [Forge 1.20.1 ChatPlus integration](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chatplus-forge-1.20.1-1.0.2.jar) and the [standalone Discord verifier](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-verifier-1.6.2.jar) are optional separate downloads.
 
