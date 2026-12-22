@@ -1,0 +1,1538 @@
+--- a/common/src/main/java/net/william278/huskhomes/command/DelWarpCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/DelWarpCommand.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -70,7 +71,7 @@
+ 
+     private boolean handleDeleteAll(@NotNull CommandUser executor, @NotNull String[] args) {
+         if (args.length >= 1 && args[0].equalsIgnoreCase("all")) {
+-            if (!parseStringArg(args, 1)
++            if (args.length != 2 || !parseStringArg(args, 1)
+                     .map(confirm -> confirm.equalsIgnoreCase("confirm"))
+                     .orElse(false)) {
+                 plugin.getLocales().getLocale("delete_all_warps_confirm")
+@@ -79,7 +80,17 @@
+             }
+ 
+             plugin.fireEvent(plugin.getDeleteAllWarpsEvent(executor), (event) -> {
+-                final int deleted = plugin.getManager().warps().deleteAllWarps();
++                final int deleted;
++                try {
++                    // This direct-only variant is intentionally not a network-wide delete.
++                    deleted = plugin.getManager().warps().deleteConfirmedDirectWarps();
++                } catch (ValidationException refused) {
++                    executor.sendMessage(net.kyori.adventure.text.Component.text(
++                        refused.getType()==ValidationException.Type.STORAGE_UNCONFIRMED
++                        ? "Warp deletion could not be confirmed. Check the saved warps before retrying."
++                        : "Warp deletion failed. No warps were changed."));
++                    return;
++                }
+                 if (deleted == 0) {
+                     plugin.getLocales().getLocale("error_no_warps_set")
+                             .ifPresent(executor::sendMessage);
+--- a/common/src/main/java/net/william278/huskhomes/command/SetHomeCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/SetHomeCommand.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -48,7 +49,15 @@
+ 
+     @Override
+     protected void execute(@NotNull OnlineUser setter, @NotNull String name) {
+-        plugin.fireEvent(plugin.getHomeCreateEvent(setter, name, setter.getPosition(), setter), (event) -> {
++        var at=setter instanceof net.william278.huskhomes.trailhome.DirectSavedMotion motion
++            && !plugin.getSettings().getCrossServer().isEnabled()
++            && !plugin.getSettings().getEconomy().isEnabled()
++            ? motion.captureSavedLocation().orElse(null) : setter.getPosition();
++        if(at==null){
++            setter.sendMessage(net.kyori.adventure.text.Component.text("Could not capture your current location. Nothing was saved."));
++            return;
++        }
++        plugin.fireEvent(plugin.getHomeCreateEvent(setter, name, at, setter), (event) -> {
+             try {
+                 plugin.getManager().homes().createHome(setter, event.getName(), event.getPosition());
+             } catch (ValidationException e) {
+--- a/common/src/main/java/net/william278/huskhomes/command/SetWarpCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/SetWarpCommand.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -38,7 +39,15 @@
+ 
+     @Override
+     protected void execute(@NotNull OnlineUser setter, @NotNull String name) {
+-        plugin.fireEvent(plugin.getWarpCreateEvent(name, setter.getPosition(), setter), (event) -> {
++        var at=setter instanceof net.william278.huskhomes.trailhome.DirectSavedMotion motion
++            && !plugin.getSettings().getCrossServer().isEnabled()
++            && !plugin.getSettings().getEconomy().isEnabled()
++            ? motion.captureSavedLocation().orElse(null) : setter.getPosition();
++        if(at==null){
++            setter.sendMessage(net.kyori.adventure.text.Component.text("Could not capture your current location. Nothing was saved."));
++            return;
++        }
++        plugin.fireEvent(plugin.getWarpCreateEvent(name, at, setter), (event) -> {
+             try {
+                 plugin.getManager().warps().createWarp(event.getName(), event.getPosition());
+             } catch (ValidationException e) {
+--- a/common/src/main/java/net/william278/huskhomes/command/WarpListCommand.java
++++ b/common/src/main/java/net/william278/huskhomes/command/WarpListCommand.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -48,15 +49,24 @@
+     }
+ 
+     protected void showWarpList(@NotNull CommandUser executor, int pageNumber) {
+-        if (executor instanceof OnlineUser user && cachedLists.containsKey(user.getUuid())) {
++        final boolean direct = !plugin.getSettings().getCrossServer().isEnabled()
++                && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase;
++        if (!direct && executor instanceof OnlineUser user && cachedLists.containsKey(user.getUuid())) {
+             executor.sendMessage(cachedLists.get(user.getUuid()).getNearestValidPage(pageNumber));
+             return;
+         }
+ 
+-        final List<Warp> warps = getItems(executor);
++        final List<Warp> warps;
++        try {
++            warps = getItems(executor, direct);
++        } catch (java.sql.SQLException | IllegalArgumentException e) {
++            plugin.log(java.util.logging.Level.WARNING, "Local warp list could not be read", e);
++            executor.sendMessage(net.kyori.adventure.text.Component.text("The local warp list is unavailable. Try again later."));
++            return;
++        }
+         plugin.fireEvent(plugin.getViewWarpListEvent(warps, executor),
+                 (event) -> this.generateList(executor, event.getWarps()).ifPresent(homeList -> {
+-                    if (executor instanceof OnlineUser onlineUser) {
++                    if (!direct && executor instanceof OnlineUser onlineUser) {
+                         cachedLists.put(onlineUser.getUuid(), homeList);
+                     }
+                     executor.sendMessage(homeList.getNearestValidPage(pageNumber));
+@@ -90,8 +100,10 @@
+     }
+ 
+     @NotNull
+-    private List<Warp> getItems(@NotNull CommandUser executor) {
+-        List<Warp> warps = plugin.getDatabase().getWarps();
++    private List<Warp> getItems(@NotNull CommandUser executor, boolean direct) throws java.sql.SQLException {
++        List<Warp> warps = direct
++                ? ((net.william278.huskhomes.database.MySqlDatabase) plugin.getDatabase()).getDirectWarpList()
++                : plugin.getDatabase().getWarps();
+         if (plugin.getSettings().getGeneral().isPermissionRestrictWarps()) {
+             warps = warps.stream().filter(warp -> warp.hasPermission(executor)).toList();
+         }
+--- a/common/src/main/java/net/william278/huskhomes/database/Database.java
++++ b/common/src/main/java/net/william278/huskhomes/database/Database.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -62,7 +63,7 @@
+ 
+     @Getter
+     @Setter
+-    private boolean loaded;
++    private volatile boolean loaded;
+ 
+     protected Database(@NotNull HuskHomes plugin) {
+         this.plugin = plugin;
+@@ -443,6 +444,15 @@
+     public abstract void setCurrentTeleport(@NotNull User user, @Nullable Teleport teleport);
+ 
+     /**
++     * Records an outgoing transfer before broker dispatch. Implementations with a
++     * confirmed durable write can return false when dispatch must be withheld.
++     */
++    public boolean recordOutgoingTeleport(@NotNull User user, @NotNull Teleport teleport) {
++        setCurrentTeleport(user, teleport);
++        return true;
++    }
++
++    /**
+      * Clears the current {@link Teleport} being executed by a {@link User}.
+      *
+      * @param user The {@link User} to clear the current teleport of
+--- a/common/src/main/java/net/william278/huskhomes/database/DatabaseProvider.java
++++ b/common/src/main/java/net/william278/huskhomes/database/DatabaseProvider.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -35,37 +36,40 @@
+     void closeDatabase();
+ 
+     default void loadDatabase() throws IllegalStateException {
+-        // Create database instance
+-        final Database database = createDatabase();
+-
+-        // Initialize database
++        requireDirectMaria();
++        var database = new MySqlDatabase(getPlugin());
+         database.initialize();
+         if (!database.isLoaded()) {
+-            throw new IllegalStateException("Failed to initialize database");
++            database.close();
++            throw new IllegalStateException("Trailhome failed to initialize the required MariaDB pool");
+         }
+-
+-        // Set database
+         setDatabase(database);
+     }
+ 
+-    @NotNull
+-    private Database createDatabase() {
+-        final Database.Type type = getPlugin().getSettings().getDatabase().getType();
+-        switch (type) {
+-            case MYSQL, MARIADB -> {
+-                return new MySqlDatabase(getPlugin());
+-            }
+-            case POSTGRESQL -> {
+-                return new PostgreSqlDatabase(getPlugin());
+-            }
+-            case SQLITE -> {
+-                return new SqLiteDatabase(getPlugin());
+-            }
+-            case H2 -> {
+-                return new H2Database(getPlugin());
+-            }
+-            default -> throw new IllegalStateException("Unexpected value: " + type);
++    private void requireDirectMaria() {
++        var settings=getPlugin().getSettings();
++        if(settings.getDatabase().getType()!=Database.Type.MARIADB)
++            throw new IllegalStateException("Trailhome requires an explicit MariaDB configuration");
++        if(settings.getCrossServer().isEnabled() || settings.getEconomy().isEnabled())
++            throw new IllegalStateException("Only single-server play without economy is qualified");
++        var parameters=settings.getDatabase().getCredentials().getParameters();
++        if(parameters==null || !parameters.startsWith("?") || parameters.length()>4096)
++            throw new IllegalStateException("MariaDB requires sslMode=verify-full");
++        var keys=new java.util.HashMap<String,String>();
++        for(var parameter:parameters.substring(1).split("&",-1)) {
++            var entry=parameter.split("=",2);
++            if(entry.length!=2) throw new IllegalStateException("Malformed MariaDB connection option");
++            final String key,value;
++            try{
++                key=java.net.URLDecoder.decode(entry[0],java.nio.charset.StandardCharsets.UTF_8).toLowerCase(java.util.Locale.ROOT);
++                value=java.net.URLDecoder.decode(entry[1],java.nio.charset.StandardCharsets.UTF_8);
++            }catch(IllegalArgumentException ignored){throw new IllegalStateException("Malformed MariaDB connection option");}
++            if(!java.util.Set.of("sslmode","serversslcert","connecttimeout","sockettimeout").contains(key)
++                    || value.isBlank() || keys.putIfAbsent(key,value)!=null)
++                throw new IllegalStateException("Unsupported or repeated MariaDB connection option");
+         }
++        if(!"verify-full".equals(keys.get("sslmode")))
++            throw new IllegalStateException("MariaDB requires sslMode=verify-full");
+     }
+ 
+     @NotNull
+--- /dev/null
++++ b/common/src/main/java/net/william278/huskhomes/database/DirectWarpBulk.java
+@@ -0,0 +1,148 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.database;
++
++import java.sql.*;
++import java.util.*;
++import java.util.function.UnaryOperator;
++import net.william278.huskhomes.util.ValidationException;
++
++/** Direct, local MariaDB-only bulk warp deletion. Positions with any other owner are retained. */
++final class DirectWarpBulk {
++    private static final int CAP=4096;
++    private static final List<String> TABLES=List.of("meta_data","warp_data","saved_position_data","position_data",
++        "home_data","player_data","teleport_data");
++    @FunctionalInterface interface Session { Connection open() throws SQLException; }
++    private record Entry(UUID warp,int saved,int position,String server) {}
++    private DirectWarpBulk(){}
++
++    static List<UUID> delete(String server,int version,UnaryOperator<String> format,Session connector,
++                             java.util.function.Consumer<Throwable> warn){
++        Connection c=null;
++        boolean active=false,commitAttempted=false;
++        try{
++            if(server==null||server.isBlank())throw new SQLException("Missing direct server identity");
++            var names=new LinkedHashMap<String,String>();
++            for(var key:TABLES){
++                String table=format.apply("%"+key+"%");
++                if(!table.matches("[A-Za-z0-9_]{1,64}")||names.containsValue(table))
++                    throw new SQLException("Invalid direct bulk table identity");
++                names.put(key,table);
++            }
++            c=connector.open();
++            if(!c.getAutoCommit()||!c.getMetaData().getDatabaseProductName().contains("MariaDB"))
++                throw new SQLException("Direct bulk requires a fresh MariaDB session");
++            verifySession(c);
++            c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
++            c.setAutoCommit(false);active=true;
++            try(var st=c.createStatement();var rows=st.executeQuery(format.apply(
++                    "SELECT schema_version FROM `%meta_data%` FOR UPDATE"))){
++                if(!rows.next()||rows.getInt(1)!=version||rows.wasNull()||rows.next())
++                    throw new SQLException("Unexpected direct bulk schema version");
++            }
++            verifySchema(c,names);
++            List<Entry> targets=new ArrayList<>();
++            int scanned=0;
++            try(var st=c.createStatement();var rows=st.executeQuery(format.apply("""
++                    SELECT w.uuid,w.saved_position_id,s.id,p.id,p.server_name
++                    FROM `%warp_data%` w
++                    LEFT JOIN `%saved_position_data%` s ON s.id=w.saved_position_id
++                    LEFT JOIN `%position_data%` p ON p.id=s.position_id
++                    ORDER BY w.uuid LIMIT 4097 FOR UPDATE
++                    """))){
++                while(rows.next()){
++                    if(++scanned>CAP)throw new SQLException("Direct bulk size safety cap");
++                    int sid=rows.getInt(2),linked=rows.getInt(3),pid=rows.getInt(4);
++                    String name=rows.getString(5);
++                    if(sid<=0||sid!=linked||pid<=0||name==null||name.isBlank())
++                        throw new SQLException("Malformed current warp lineage");
++                    if(server.equals(name))targets.add(new Entry(UUID.fromString(rows.getString(1)),sid,pid,name));
++                }
++            }
++            Set<Integer> saved=new TreeSet<>(),positions=new TreeSet<>();
++            try(var del=c.prepareStatement(format.apply("DELETE FROM `%warp_data%` WHERE uuid=? AND saved_position_id=?"))){
++                for(var w:targets){
++                    del.setString(1,w.warp().toString());del.setInt(2,w.saved());
++                    if(del.executeUpdate()!=1)throw new SQLException("Exact warp row changed before removal");
++                    saved.add(w.saved());positions.add(w.position());
++                }
++            }
++            // Referenced parents are not deleted or rewritten. Stock FK record locks also prevent
++            // new InnoDB references from racing a locked parent deletion.
++            try(var del=c.prepareStatement(format.apply("""
++                    DELETE FROM `%saved_position_data%`
++                    WHERE id=?
++                      AND NOT EXISTS (SELECT 1 FROM `%warp_data%` WHERE saved_position_id=?)
++                      AND NOT EXISTS (SELECT 1 FROM `%home_data%` WHERE saved_position_id=?)
++                    """))){
++                for(int id:saved){
++                    del.setInt(1,id);del.setInt(2,id);del.setInt(3,id);
++                    if(del.executeUpdate()>1)throw new SQLException("Unexpected saved-position cleanup count");
++                }
++            }
++            try(var del=c.prepareStatement(format.apply("""
++                    DELETE FROM `%position_data%`
++                    WHERE id=?
++                      AND NOT EXISTS (SELECT 1 FROM `%saved_position_data%` WHERE position_id=?)
++                      AND NOT EXISTS (SELECT 1 FROM `%teleport_data%` WHERE destination_id=?)
++                      AND NOT EXISTS (SELECT 1 FROM `%player_data%` WHERE last_position=? OR offline_position=? OR respawn_position=?)
++                    """))){
++                for(int id:positions){
++                    for(int i=1;i<=6;i++)del.setInt(i,id);
++                    if(del.executeUpdate()>1)throw new SQLException("Unexpected coordinate cleanup count");
++                }
++            }
++            var kept=targets.stream().map(Entry::warp).toList();
++            commitAttempted=true;c.commit();
++            return kept;
++        }catch(SQLException|RuntimeException e){
++            var type=commitAttempted?ValidationException.Type.STORAGE_UNCONFIRMED:ValidationException.Type.STORAGE_REJECTED;
++            if(active&&c!=null)try{c.rollback();}catch(SQLException b){e.addSuppressed(b);type=ValidationException.Type.STORAGE_UNCONFIRMED;}
++            warn.accept(e);
++            throw new ValidationException(type);
++        }finally{
++            if(c!=null)try{c.close();}catch(SQLException e){warn.accept(e);}
++        }
++    }
++
++    private static void verifySession(Connection c)throws SQLException {
++        try(var q=c.createStatement();var r=q.executeQuery("SELECT @@SESSION.foreign_key_checks,@@GLOBAL.innodb_flush_log_at_trx_commit")){
++            if(!r.next()||r.getInt(1)!=1||r.getInt(2)!=1)throw new SQLException("Direct bulk requires enforced FKs and durable InnoDB");
++        }
++        try(var q=c.createStatement();var r=q.executeQuery("SHOW SESSION STATUS LIKE 'Ssl_cipher'")){
++            if(!r.next()||r.getString(2).isBlank())throw new SQLException("Direct bulk requires TLS");
++        }
++    }
++
++    private static void verifySchema(Connection c,Map<String,String> n)throws SQLException {
++        String bind=String.join(",",Collections.nCopies(n.size(),"?"));
++        var present=new HashSet<String>();
++        try(var q=c.prepareStatement("SELECT TABLE_NAME,TABLE_TYPE,ENGINE FROM information_schema.TABLES "
++                +"WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ("+bind+")")){
++            int k=0;for(var name:n.values())q.setString(++k,name);
++            try(var r=q.executeQuery()){while(r.next()){
++                if(!"BASE TABLE".equals(r.getString(2))||!"InnoDB".equals(r.getString(3))||!present.add(r.getString(1)))
++                    throw new SQLException("Unexpected direct bulk table engine");
++            }}
++        }
++        if(!present.equals(new HashSet<>(n.values())))throw new SQLException("Missing direct bulk table");
++        Set<String> expected=new HashSet<>();
++        for(var link:List.of("saved_position_data:position_id:position_data:id","warp_data:saved_position_id:saved_position_data:id",
++                "home_data:saved_position_id:saved_position_data:id","teleport_data:destination_id:position_data:id",
++                "player_data:last_position:position_data:id","player_data:offline_position:position_data:id",
++                "player_data:respawn_position:position_data:id")){
++            var x=link.split(":");expected.add(n.get(x[0])+":"+x[1]+":"+n.get(x[2])+":"+x[3]);
++        }
++        try(var q=c.prepareStatement("""
++                SELECT TABLE_SCHEMA=DATABASE(),TABLE_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME
++                FROM information_schema.KEY_COLUMN_USAGE
++                WHERE REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IN (?,?,?)
++                """)){
++            q.setString(1,n.get("position_data"));q.setString(2,n.get("saved_position_data"));q.setString(3,n.get("warp_data"));
++            try(var r=q.executeQuery()){while(r.next()){
++                if(!r.getBoolean(1)||!expected.remove(r.getString(2)+":"+r.getString(3)+":"+r.getString(4)+":"+r.getString(5)))
++                    throw new SQLException("Unexpected incoming foreign key; bulk cleanup withheld");
++            }}
++        }
++        if(!expected.isEmpty())throw new SQLException("Incomplete direct bulk FK lineage");
++    }
++}
+--- /dev/null
++++ b/common/src/main/java/net/william278/huskhomes/database/MariaPendingTransfers.java
+@@ -0,0 +1,208 @@
++/*
++ * This file is part of HuskHomes, licensed under the Apache License 2.0.
++ */
++package net.william278.huskhomes.database;
++
++import java.sql.Connection;
++import java.sql.SQLException;
++import java.util.HashSet;
++import java.util.Set;
++import java.util.UUID;
++import java.util.function.UnaryOperator;
++
++/** MariaDB/InnoDB-only pending transfer storage. Uses the caller's fresh pooled JDBC connection. */
++final class MariaPendingTransfers {
++    @FunctionalInterface
++    interface InsertPosition {
++        int insert(Connection connection) throws SQLException;
++    }
++
++    private final UnaryOperator<String> sql;
++
++    MariaPendingTransfers(UnaryOperator<String> sql) {
++        this.sql = sql;
++    }
++
++    /**
++     * Passing no inserter clears the row. An expected destination requires an exact current
++     * match; this is a storage fence, not a proof of proxy/player movement. A successful
++     * result is returned only after commit acknowledgement.
++     */
++    boolean write(Connection connection, UUID owner, Integer expected, int type, InsertPosition insert)
++            throws SQLException {
++        if (!connection.getAutoCommit()) {
++            throw new SQLException("Pending transfer requires an independent transaction");
++        }
++        connection.setAutoCommit(false);
++        try {
++            verifyTables(connection);
++            String player = owner.toString();
++            try (var lock = connection.prepareStatement(sql.apply(
++                    "SELECT uuid FROM `%player_data%` WHERE uuid=? FOR UPDATE"))) {
++                lock.setString(1, player);
++                try (var result = lock.executeQuery()) {
++                    if (!result.next() || !player.equals(result.getString(1))) {
++                        throw new SQLException("Pending transfer owner is not registered exactly");
++                    }
++                }
++            }
++            Integer old = null;
++            try (var lock = connection.prepareStatement(sql.apply(
++                    "SELECT destination_id FROM `%teleport_data%` WHERE player_uuid=? FOR UPDATE"))) {
++                lock.setString(1, player);
++                try (var result = lock.executeQuery()) {
++                    if (result.next()) {
++                        old = result.getInt(1);
++                    }
++                }
++            }
++            if (expected != null && !expected.equals(old)) {
++                connection.rollback();
++                return false;
++            }
++            if (insert != null) {
++                int replacement = insert.insert(connection);
++                if (replacement <= 0 || Integer.valueOf(replacement).equals(old)) {
++                    throw new SQLException("Pending transfer must reference a newly inserted position");
++                }
++                try (var replace = connection.prepareStatement(sql.apply("""
++                        INSERT INTO `%teleport_data%` (player_uuid,destination_id,type) VALUES(?,?,?)
++                        ON DUPLICATE KEY UPDATE destination_id=VALUES(destination_id),type=VALUES(type)
++                        """))) {
++                    replace.setString(1, player);
++                    replace.setInt(2, replacement);
++                    replace.setInt(3, type);
++                    replace.executeUpdate();
++                }
++            } else if (old != null) {
++                try (var clear = connection.prepareStatement(sql.apply(
++                        "DELETE FROM `%teleport_data%` WHERE player_uuid=? AND destination_id=?"))) {
++                    clear.setString(1, player);
++                    clear.setInt(2, old);
++                    if (clear.executeUpdate() != 1) {
++                        throw new SQLException("The locked transfer changed before removal");
++                    }
++                }
++            }
++            if (old != null) {
++                collect(connection, old);
++            }
++            connection.commit();
++            return true;
++        } catch (SQLException | RuntimeException failure) {
++            try {
++                connection.rollback();
++            } catch (SQLException rollback) {
++                failure.addSuppressed(rollback);
++            }
++            throw failure;
++        }
++        // The caller closes the pooled handle; do not enable autocommit after ambiguous failure.
++    }
++
++    private void verifyTables(Connection connection) throws SQLException {
++        String[] tables = {
++            sql.apply("%player_data%"), sql.apply("%teleport_data%"),
++            sql.apply("%position_data%"), sql.apply("%saved_position_data%")
++        };
++        // Metadata locks acquired by the four reads last until commit/rollback.
++        try (var statement = connection.createStatement()) {
++            for (String table : tables) {
++                if (!table.matches("[A-Za-z0-9_]+")) {
++                    throw new SQLException("Unsupported configured database table identifier");
++                }
++                try (var ignored = statement.executeQuery("SELECT 1 FROM `" + table + "` LIMIT 0")) {
++                    // No data scan.
++                }
++            }
++        }
++        try (var check = connection.prepareStatement("""
++                SELECT TABLE_NAME FROM information_schema.TABLES
++                WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB' AND TABLE_NAME IN (?,?,?,?)
++                """)) {
++            for (int i = 0; i < tables.length; i++) {
++                check.setString(i + 1, tables[i]);
++            }
++            try (var rows = check.executeQuery()) {
++                Set<String> found = new HashSet<>();
++                while (rows.next()) {
++                    found.add(rows.getString(1));
++                }
++                if (!found.equals(Set.of(tables))) {
++                    throw new SQLException("Pending transfer requires four existing InnoDB tables");
++                }
++            }
++        }
++        try (var query = connection.createStatement();
++             var row = query.executeQuery("SELECT @@foreign_key_checks")) {
++            if (!row.next() || row.getInt(1) != 1) {
++                throw new SQLException("Foreign keys must be enabled for pending transfers");
++            }
++        }
++        Set<String> expected = Set.of(
++                sql.apply("%player_data%") + ".last_position",
++                sql.apply("%player_data%") + ".offline_position",
++                sql.apply("%player_data%") + ".respawn_position",
++                sql.apply("%teleport_data%") + ".destination_id",
++                sql.apply("%saved_position_data%") + ".position_id");
++        try (var query = connection.prepareStatement("""
++                SELECT TABLE_NAME,COLUMN_NAME,TABLE_SCHEMA,DATABASE()
++                FROM information_schema.KEY_COLUMN_USAGE
++                WHERE REFERENCED_TABLE_SCHEMA=DATABASE()
++                  AND REFERENCED_COLUMN_NAME='id' AND REFERENCED_TABLE_NAME=?
++                """)) {
++            query.setString(1, tables[2]);
++            Set<String> found = new HashSet<>();
++            try (var rows = query.executeQuery()) {
++                while (rows.next()) {
++                    if (!rows.getString(3).equals(rows.getString(4))) {
++                        throw new SQLException("Cross-schema pending position foreign key");
++                    }
++                    found.add(rows.getString(1) + "." + rows.getString(2));
++                }
++            }
++            if (!found.equals(expected)) {
++                throw new SQLException("Unknown or missing inbound position foreign key");
++            }
++        }
++    }
++
++    private void collect(Connection connection, int old) throws SQLException {
++        try (var lock = connection.prepareStatement(sql.apply(
++                "SELECT id FROM `%position_data%` WHERE id=? FOR UPDATE"))) {
++            lock.setInt(1, old);
++            try (var rows = lock.executeQuery()) {
++                if (!rows.next()) {
++                    throw new SQLException("Previous pending position is missing");
++                }
++            }
++        }
++        // Under enforced FKs, the parent lock prevents a new reference during collection.
++        String[] references = {
++            "SELECT uuid FROM `%player_data%` WHERE last_position=? OR offline_position=? OR respawn_position=? LIMIT 1 FOR UPDATE",
++            "SELECT player_uuid FROM `%teleport_data%` WHERE destination_id=? LIMIT 1 FOR UPDATE",
++            "SELECT id FROM `%saved_position_data%` WHERE position_id=? LIMIT 1 FOR UPDATE"
++        };
++        for (int i = 0; i < references.length; i++) {
++            try (var query = connection.prepareStatement(sql.apply(references[i]))) {
++                query.setInt(1, old);
++                if (i == 0) {
++                    query.setInt(2, old);
++                    query.setInt(3, old);
++                }
++                try (var rows = query.executeQuery()) {
++                    if (rows.next()) {
++                        return;
++                    }
++                }
++            }
++        }
++        try (var delete = connection.prepareStatement(sql.apply("DELETE FROM `%position_data%` WHERE id=?"))) {
++            delete.setInt(1, old);
++            if (delete.executeUpdate() != 1) {
++                throw new SQLException("Locked previous position was not collected");
++            }
++        }
++    }
++
++}
+--- a/common/src/main/java/net/william278/huskhomes/database/MySqlDatabase.java
++++ b/common/src/main/java/net/william278/huskhomes/database/MySqlDatabase.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -47,7 +48,8 @@
+ 
+     private final String flavor;
+     private final String driverClass;
+-    private HikariDataSource dataSource;
++    private volatile HikariDataSource dataSource;
++    private volatile boolean closed;
+ 
+     public MySqlDatabase(@NotNull HuskHomes plugin) {
+         super(plugin);
+@@ -57,8 +59,16 @@
+                 ? "org.mariadb.jdbc.Driver" : "com.mysql.cj.jdbc.Driver";
+     }
+ 
++    @Override
++    public boolean isLoaded() {
++        var pool=dataSource;
++        return !closed && super.isLoaded() && pool!=null && !pool.isClosed();
++    }
++
+     private Connection getConnection() throws SQLException {
+-        return dataSource.getConnection();
++        var pool=dataSource;
++        if (closed || pool==null || pool.isClosed()) throw new SQLException("Trailhome database is not open");
++        return pool.getConnection();
+     }
+ 
+     private void setConnection() {
+@@ -121,34 +131,57 @@
+     }
+ 
+     @Override
+-    public void initialize() throws RuntimeException {
+-        // Establish connection
+-        this.setConnection();
+-
+-        // Create tables
+-        if (!isCreated()) {
+-            plugin.log(Level.INFO, "Creating MySQL database tables");
+-            try {
+-                executeScript(getConnection(), String.format("%s_schema.sql", flavor));
+-            } catch (SQLException e) {
+-                plugin.log(Level.SEVERE, "Failed to create MySQL database tables", e);
+-                setLoaded(false);
+-                return;
+-            }
+-            setSchemaVersion(Migration.getLatestVersion());
+-            plugin.log(Level.INFO, "MySQL database tables created!");
+-            setLoaded(true);
++    public synchronized void initialize() throws RuntimeException {
++        if (closed || dataSource != null) throw new IllegalStateException("Use a new Trailhome DAO for startup");
++        try {
++            if (!flavor.equals("mariadb")) throw new IllegalStateException("Trailhome requires MariaDB");
++            this.setConnection();
++            try (Connection c=getConnection()) {
++                var expected=new LinkedHashSet<String>();
++                for(Table t:Table.values()) {
++                    String name=plugin.getSettings().getDatabase().getTableName(t);
++                    if (!name.matches("[A-Za-z0-9_]{1,64}") || !expected.add(name))
++                        throw new SQLException("Invalid or repeated configured table name");
++                }
++                var found=directMariaTables(c,expected);
++                if (found.isEmpty()) {
++                    executeScript(c,"mariadb_schema.sql");
++                    if (!directMariaTables(c,expected).equals(expected))
++                        throw new SQLException("Schema creation did not produce all eight configured InnoDB tables");
++                    try(var add=c.prepareStatement(format("INSERT INTO `%meta_data%` (schema_version) VALUES (?)"))) {
++                        add.setInt(1,Migration.getLatestVersion());
++                        if (add.executeUpdate()!=1) throw new SQLException("Schema version not recorded");
++                    }
++                } else if (!found.equals(expected)) {
++                    throw new SQLException("Incomplete MariaDB schema; provision or migrate a verified copy");
++                }
++                try(var q=c.createStatement();var rows=q.executeQuery(format("SELECT schema_version FROM `%meta_data%`"))) {
++                    if (!rows.next() || rows.getInt(1)!=Migration.getLatestVersion() || rows.wasNull() || rows.next())
++                        throw new SQLException("Unsupported or ambiguous MariaDB schema version; migrate a verified copy");
++                }
++            }
++        } catch (SQLException | RuntimeException refused) {
++            try{close();}catch(RuntimeException closing){refused.addSuppressed(closing);}
++            plugin.log(Level.SEVERE,"Trailhome MariaDB initialization refused; no fallback or automatic migration",refused);
+             return;
+         }
+-
+-        // Perform migrations
+-        try {
+-            performMigrations(getConnection(), plugin.getSettings().getDatabase().getType());
+-            setLoaded(true);
+-        } catch (SQLException e) {
+-            plugin.log(Level.SEVERE, "Failed to perform MySQL database migrations", e);
+-            setLoaded(false);
+-        }
++        setLoaded(true);
++    }
++
++    private Set<String> directMariaTables(Connection c,Set<String> expected)throws SQLException {
++        var qs=String.join(",",Collections.nCopies(expected.size(),"?"));
++        var found=new HashSet<String>();
++        try(var stmt=c.prepareStatement("SELECT TABLE_NAME, TABLE_TYPE, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ("+qs+")")) {
++            int i=0;for(String table:expected)stmt.setString(++i,table);
++            try(var rows=stmt.executeQuery()) {
++                while(rows.next()) {
++                    String name=rows.getString(1);
++                    if(!expected.contains(name) || !"BASE TABLE".equals(rows.getString(2)) || !"InnoDB".equals(rows.getString(3)) || !found.add(name))
++                        throw new SQLException("Unexpected or non-InnoDB table occupies a configured MariaDB name");
++                }
++            }
++        }
++        return found;
+     }
+ 
+     @Override
+@@ -546,6 +579,47 @@
+         return userHomes;
+     }
+ 
++    /** A read-only list of warps hosted by this direct MariaDB server. */
++    public List<Warp> getDirectWarpList() throws SQLException {
++        final String server = plugin.getServerName();
++        if (!isLoaded() || !"mariadb".equals(flavor) || plugin.getSettings().getCrossServer().isEnabled()
++                || server == null || server.isBlank()) {
++            throw new SQLException("Local warp list is unavailable");
++        }
++        final List<Warp> warps = new ArrayList<>();
++        try (Connection connection = getConnection()) {
++            try (PreparedStatement statement = connection.prepareStatement(format("""
++                    SELECT `%warp_data%`.`uuid` AS `warp_uuid`, `name`, `description`, `tags`, `timestamp`,
++                        `x`, `y`, `z`, `yaw`, `pitch`, `world_name`, `world_uuid`, `server_name`
++                    FROM `%warp_data%`
++                    INNER JOIN `%saved_position_data%`
++                        ON `%warp_data%`.`saved_position_id`=`%saved_position_data%`.`id`
++                    INNER JOIN `%position_data%`
++                        ON `%saved_position_data%`.`position_id`=`%position_data%`.`id`
++                    WHERE BINARY `server_name` = BINARY ? ORDER BY `name`, `warp_uuid`;"""))) {
++
++                statement.setString(1, server);
++                final ResultSet resultSet = statement.executeQuery();
++                while (resultSet.next()) {
++                    warps.add(Warp.from(resultSet.getDouble("x"),
++                            resultSet.getDouble("y"),
++                            resultSet.getDouble("z"),
++                            resultSet.getFloat("yaw"),
++                            resultSet.getFloat("pitch"),
++                            World.from(resultSet.getString("world_name"),
++                                    UUID.fromString(resultSet.getString("world_uuid"))),
++                            resultSet.getString("server_name"),
++                            PositionMeta.from(resultSet.getString("name"),
++                                    resultSet.getString("description"),
++                                    resultSet.getTimestamp("timestamp").toInstant(),
++                                    resultSet.getString("tags")),
++                            UUID.fromString(resultSet.getString("warp_uuid"))));
++                }
++            }
++        }
++        return warps;
++    }
++
+     @Override
+     public List<Warp> getWarps() {
+         final List<Warp> warps = new ArrayList<>();
+@@ -894,7 +968,28 @@
+     }
+ 
+     @Override
++    public boolean recordOutgoingTeleport(@NotNull User user, @NotNull Teleport teleport) {
++        return flavor.equals("mariadb")
++                ? writeMariaTransfer(user, teleport) : super.recordOutgoingTeleport(user, teleport);
++    }
++
++    private boolean writeMariaTransfer(@NotNull User user, @Nullable Teleport teleport) {
++        try (Connection connection = getConnection()) {
++            return new MariaPendingTransfers(this::format).write(connection, user.getUuid(), null,
++                    teleport == null ? 0 : teleport.getType().getTypeId(),
++                    teleport == null ? null : c -> setPosition((Position) teleport.getTarget(), c));
++        } catch (SQLException e) {
++            plugin.log(Level.SEVERE, "Failed to commit the current MariaDB teleport of " + user.getName(), e);
++            return false;
++        }
++    }
++
++    @Override
+     public void setCurrentTeleport(@NotNull User user, @Nullable Teleport teleport) {
++        if (flavor.equals("mariadb")) {
++            writeMariaTransfer(user, teleport);
++            return;
++        }
+         try (Connection connection = getConnection()) {
+             // Clear the user's current teleport
+             try (PreparedStatement deleteStatement = connection.prepareStatement(format("""
+@@ -1119,6 +1214,92 @@
+         }
+     }
+ 
++    // Direct local create/overwrite paths only. Existing sharing or edit actions
++    // retain their original entry points and are not changed by this guard.
++    public void saveDirectHome(Home home) { writeDirectSaved(home,home.getOwner().getUuid()); }
++    public void saveDirectWarp(Warp warp) { writeDirectSaved(warp,null); }
++
++    private void writeDirectSaved(SavedPosition entry, UUID owner) {
++        var type=net.william278.huskhomes.util.ValidationException.Type.STORAGE_REJECTED;
++        final boolean home=owner!=null;
++        final String table=home?"%home_data%":"%warp_data%";
++        Connection c=null;
++        boolean commitStarted=false, transaction=false;
++        try {
++            if(!isLoaded())throw new SQLException("Direct storage is closed");
++            if(!Double.isFinite(entry.getX()) || !Double.isFinite(entry.getY()) || !Double.isFinite(entry.getZ())
++                    ||!Float.isFinite(entry.getYaw())||!Float.isFinite(entry.getPitch()))
++                throw new SQLException("Nonfinite saved coordinates");
++            c=getConnection();c.setAutoCommit(false);transaction=true;
++            // Serialize the cooperating create/overwrite paths. Do not make schema
++            // changes, call a second checkout or retry across the commit boundary.
++            try(var stmt=c.createStatement();var row=stmt.executeQuery(format(
++                    "SELECT schema_version FROM `%meta_data%` FOR UPDATE"))){
++                if(!row.next()||row.getInt(1)!=Migration.getLatestVersion()||row.wasNull()||row.next())
++                    throw new SQLException("Direct saved-position schema not ready");
++            }
++            String who=home?"d.owner_uuid":"NULL";
++            String base=" FROM `"+table+"` d LEFT JOIN `%saved_position_data%` s ON s.id=d.saved_position_id"
++                    +" LEFT JOIN `%position_data%` p ON p.id=s.position_id";
++            int saved=0,position=0;
++            try(var q=c.prepareStatement(format("SELECT d.saved_position_id,s.id,p.id,"+who+base+" WHERE d.uuid=? FOR UPDATE"))){
++                q.setString(1,entry.getUuid().toString());try(var row=q.executeQuery()){
++                    if(row.next()){
++                        saved=row.getInt(1);int linked=row.getInt(2);position=row.getInt(3);
++                        if(saved<=0||linked!=saved||position<=0||(home&&!owner.toString().equals(row.getString(4)))||row.next())
++                            throw new SQLException("Direct saved-position lineage is not exclusive");
++                    }
++                }
++            }
++            try(var q=c.prepareStatement(format("SELECT d.uuid"+base+" WHERE LOWER(s.name)=LOWER(?)"
++                    +(home?" AND d.owner_uuid=?":"")+" FOR UPDATE"))){
++                q.setString(1,entry.getName());if(home)q.setString(2,owner.toString());
++                try(var row=q.executeQuery()){
++                    if(row.next()&&(!entry.getUuid().toString().equals(row.getString(1))||row.next()))
++                        throw new SQLException("Conflicting current saved name");
++                }
++            }
++            if(saved==0){
++                final int newSaved=setSavedPosition(entry,c);
++                var sql=home?"INSERT INTO `"+table+"` (uuid,saved_position_id,owner_uuid,public) VALUES (?,?,?,FALSE)":
++                             "INSERT INTO `"+table+"` (uuid,saved_position_id) VALUES (?,?)";
++                try(var q=c.prepareStatement(format(sql))){
++                    q.setString(1,entry.getUuid().toString());q.setInt(2,newSaved);
++                    if(home)q.setString(3,owner.toString());
++                    if(q.executeUpdate()!=1)throw new SQLException("No direct saved row inserted");
++                }
++            } else {
++                try(var q=c.prepareStatement(format("SELECT "
++                        +"(SELECT COUNT(*) FROM `%home_data%` WHERE saved_position_id=?)+"
++                        +"(SELECT COUNT(*) FROM `%warp_data%` WHERE saved_position_id=?),"
++                        +"(SELECT COUNT(*) FROM `%saved_position_data%` WHERE position_id=?)+"
++                        +"(SELECT COUNT(*) FROM `%teleport_data%` WHERE destination_id=?)+"
++                        +"(SELECT COUNT(*) FROM `%player_data%` WHERE last_position=? OR offline_position=? OR respawn_position=?)"))){
++                    q.setInt(1,saved);q.setInt(2,saved);
++                    for(int j=3;j<=7;j++)q.setInt(j,position);
++                    try(var row=q.executeQuery()){
++                        if(!row.next()||row.getInt(1)!=1||row.getInt(2)!=1)
++                            throw new SQLException("Refusing to alter shared saved-position lineage");
++                    }
++                }
++                updateSavedPosition(saved,entry,c);
++            }
++            commitStarted=true;c.commit();
++        } catch(SQLException|RuntimeException failure) {
++            if(commitStarted)type=net.william278.huskhomes.util.ValidationException.Type.STORAGE_UNCONFIRMED;
++            if(transaction&&c!=null)try{c.rollback();}catch(SQLException rollback){
++                type=net.william278.huskhomes.util.ValidationException.Type.STORAGE_UNCONFIRMED;
++                failure.addSuppressed(rollback);
++            }
++            plugin.log(Level.WARNING,"Direct saved-position write did not return a confirmed commit",failure);
++            throw new net.william278.huskhomes.util.ValidationException(type);
++        } finally {
++            if(c!=null)try{c.close();}catch(SQLException close){
++                plugin.log(Level.WARNING,"Direct saved-position connection close failed",close);
++            }
++        }
++    }
++
+     @Override
+     public void saveHome(@NotNull Home home) {
+         getHome(home.getUuid()).ifPresentOrElse(presentHome -> {
+@@ -1297,6 +1478,16 @@
+         }
+     }
+ 
++    /** Applies only to the explicit confirmed direct command, not legacy network-wide deletion. */
++    public List<UUID> deleteDirectWarps() {
++        if (!isLoaded() || !flavor.equals("mariadb") || plugin.getSettings().getCrossServer().isEnabled()
++                || plugin.getSettings().getEconomy().isEnabled())
++            throw new net.william278.huskhomes.util.ValidationException(
++                    net.william278.huskhomes.util.ValidationException.Type.STORAGE_REJECTED);
++        return DirectWarpBulk.delete(plugin.getServerName(),Migration.getLatestVersion(),this::format,this::getConnection,
++                failure -> plugin.log(Level.WARNING,"Direct bulk warp delete was not confirmed",failure));
++    }
++
+     @Override
+     public int deleteAllWarps() {
+         try (Connection connection = getConnection()) {
+@@ -1346,12 +1537,12 @@
+     }
+ 
+     @Override
+-    public void close() {
+-        if (dataSource != null) {
+-            if (!dataSource.isClosed()) {
+-                dataSource.close();
+-            }
+-        }
++    public synchronized void close() {
++        if (closed)return;
++        closed=true;
++        setLoaded(false);
++        var pool=dataSource;
++        if (pool!=null && !pool.isClosed()) pool.close();
+     }
+ 
+ }
+--- a/common/src/main/java/net/william278/huskhomes/manager/HomesManager.java
++++ b/common/src/main/java/net/william278/huskhomes/manager/HomesManager.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -235,14 +236,25 @@
+             plugin.editSavedUser(online, (SavedUser saved) -> saved.setHomeSlots(saved.getHomeSlots() + 1));
+         }
+ 
+-        final Home home = existingHome
+-                .map(existing -> {
++        final boolean checked=plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase
++                && !plugin.getSettings().getCrossServer().isEnabled()
++                && !plugin.getSettings().getEconomy().isEnabled();
++        final Home home = existingHome.map(existing -> {
++                    if(checked) {
++                        final PositionMeta meta=existing.getMeta().copy();
++                        meta.setName(name);
++                        return Home.from(position.getX(),position.getY(),position.getZ(),position.getYaw(),position.getPitch(),
++                                position.getWorld(),position.getServer(),meta,existing.getUuid(),owner,existing.isPublic());
++                    }
+                     existing.getMeta().setName(name);
+                     existing.update(position);
+                     return existing;
+-                })
+-                .orElse(Home.from(position, PositionMeta.create(name, ""), owner));
+-        plugin.getDatabase().saveHome(home);
++                }).orElseGet(()->Home.from(position,PositionMeta.create(name,""),owner));
++        if(checked) {
++            ((net.william278.huskhomes.database.MySqlDatabase)plugin.getDatabase()).saveDirectHome(home);
++        } else {
++            plugin.getDatabase().saveHome(home);
++        }
+         this.cacheHome(home, true);
+         return home;
+     }
+--- a/common/src/main/java/net/william278/huskhomes/manager/RequestsManager.java
++++ b/common/src/main/java/net/william278/huskhomes/manager/RequestsManager.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -30,6 +31,7 @@
+ import net.william278.huskhomes.user.SavedUser;
+ import net.william278.huskhomes.user.User;
+ import net.william278.huskhomes.util.TransactionResolver;
++import net.william278.huskhomes.trailhome.DirectWarmupMotion;
+ import org.jetbrains.annotations.NotNull;
+ 
+ import java.time.Instant;
+@@ -69,7 +71,16 @@
+      * @param recipient the {@link User} recipient of the request
+      */
+     public void addTeleportRequest(@NotNull TeleportRequest request, @NotNull User recipient) {
+-        this.requests.computeIfAbsent(recipient.getUuid(), uuid -> new ConcurrentLinkedDeque<>()).addFirst(request);
++        this.requests.compute(recipient.getUuid(),(uuid,queue)->{
++            if(queue==null)queue=new ConcurrentLinkedDeque<>();
++            if(request.directRequester()!=null){
++                var source=queue.stream().filter(old->old.directRequester()==request.directRequester()
++                    &&old.directRecipient()==request.directRecipient() && !old.hasExpired()).findFirst();
++                if(source.isPresent())return queue;
++            }
++            queue.addFirst(request);
++            return queue;
++        });
+     }
+ 
+     /**
+@@ -163,6 +174,12 @@
+             }
+             if (localTarget.get().isVanished()) {
+                 throw new IllegalArgumentException("Cannot send a teleport request to a vanished player");
++            }
++            if(type==TeleportRequest.Type.TPA && DirectWarmupMotion.enabled(plugin) && requester instanceof DirectWarmupMotion
++                    && localTarget.get() instanceof DirectWarmupMotion){
++                if(DirectWarmupMotion.capture(plugin,requester).isEmpty()||DirectWarmupMotion.capture(plugin,localTarget.get()).isEmpty())
++                    throw new IllegalArgumentException("Player not found");
++                request.bindDirectSessions(requester,localTarget.get());
+             }
+             plugin.fireEvent(plugin.getSendTeleportRequestEvent(requester, request),
+                     (event -> {
+@@ -208,7 +225,9 @@
+         // If the person already has an unexpired request of the same type by this player, don't bother sending another
+         final Optional<TeleportRequest> existingRequest = getTeleportRequest(request.getRequesterName(), recipient);
+         if (existingRequest.isPresent()) {
+-            if (existingRequest.get().getType() == request.getType() && !existingRequest.get().hasExpired()) {
++            if (existingRequest.get().getType() == request.getType() && !existingRequest.get().hasExpired()
++                    && (request.directRequester()==null || (existingRequest.get().directRequester()==request.directRequester()
++                        && existingRequest.get().directRecipient()==request.directRecipient()))) {
+                 return;
+             }
+         }
+@@ -292,8 +311,25 @@
+      */
+     private void handleRequestResponse(@NotNull TeleportRequest request, @NotNull OnlineUser recipient,
+                                        boolean accepted) {
+-        // Remove the request(s) from the sender from the recipient's queue
+-        removeTeleportRequest(request.getRequesterName(), recipient);
++        // A direct response can consume only the same queued object, once.
++        if(request.directRequester()!=null){
++            var consumed=new java.util.concurrent.atomic.AtomicBoolean(false);
++            this.requests.computeIfPresent(recipient.getUuid(),(uuid,queue)->{
++                if(request.directRecipient()==recipient)consumed.set(queue.removeIf(r->r==request));
++                return queue.isEmpty()?null:queue;
++            });
++            if(!consumed.get()){
++                recipient.sendMessage(net.kyori.adventure.text.Component.text("That request does not belong to your current session."));
++                return;
++            }
++            if(DirectWarmupMotion.capture(plugin,request.directRequester()).isEmpty()
++                    ||DirectWarmupMotion.capture(plugin,recipient).isEmpty()){
++                recipient.sendMessage(net.kyori.adventure.text.Component.text("The requester or recipient session is no longer active."));
++                return;
++            }
++        } else {
++            removeTeleportRequest(request.getRequesterName(), recipient);
++        }
+ 
+         // Check if the request has expired
+         if (request.hasExpired()) {
+@@ -304,6 +340,19 @@
+ 
+         // Fire event and send request response confirmation to the recipient
+         plugin.fireEvent(plugin.getReplyTeleportRequestEvent(recipient, request), (event -> {
++            if(request.directRequester()!=null){
++                final var destination=DirectWarmupMotion.capture(plugin,recipient);
++                if(destination.isEmpty()||DirectWarmupMotion.capture(plugin,request.directRequester()).isEmpty())return;
++                plugin.getLocales().getLocale("teleport_request_"+(accepted?"accepted":"declined")+"_confirmation",
++                    request.getRequesterName()).ifPresent(recipient::sendMessage);
++                plugin.getLocales().getLocale("teleport_request_"+(accepted?"accepted":"declined"),recipient.getName())
++                    .ifPresent(request.directRequester()::sendMessage);
++                if(accepted)Teleport.builder(plugin).teleporter(request.directRequester())
++                    .target(new DirectWarmupMotion.RequestTarget(recipient,
++                        plugin.getSettings().getGeneral().isStrictTpaRequests()?destination.get():null))
++                    .actions(TransactionResolver.Action.ACCEPT_TELEPORT_REQUEST).buildAndComplete(true);
++                return;
++            }
+             plugin.getLocales().getLocale(
+                     "teleport_request_" + (accepted ? "accepted" : "declined") + "_confirmation",
+                     request.getRequesterName()
+--- a/common/src/main/java/net/william278/huskhomes/manager/WarpsManager.java
++++ b/common/src/main/java/net/william278/huskhomes/manager/WarpsManager.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -120,14 +121,25 @@
+         // Validate the home name; throw an exception if invalid
+         plugin.validateName(name);
+ 
+-        final Warp warp = existingWarp
+-                .map(existing -> {
++        final boolean checked=plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase
++                && !plugin.getSettings().getCrossServer().isEnabled()
++                && !plugin.getSettings().getEconomy().isEnabled();
++        final Warp warp = existingWarp.map(existing -> {
++                    if(checked) {
++                        final PositionMeta meta=existing.getMeta().copy();
++                        meta.setName(name);
++                        return Warp.from(position.getX(),position.getY(),position.getZ(),position.getYaw(),position.getPitch(),
++                                position.getWorld(),position.getServer(),meta,existing.getUuid());
++                    }
+                     existing.getMeta().setName(name);
+                     existing.update(position);
+                     return existing;
+-                })
+-                .orElse(Warp.from(position, PositionMeta.create(name, "")));
+-        plugin.getDatabase().saveWarp(warp);
++                }).orElseGet(()->Warp.from(position,PositionMeta.create(name,"")));
++        if(checked) {
++            ((net.william278.huskhomes.database.MySqlDatabase)plugin.getDatabase()).saveDirectWarp(warp);
++        } else {
++            plugin.getDatabase().saveWarp(warp);
++        }
+         this.cacheWarp(warp, true);
+         return warp;
+     }
+@@ -149,6 +161,24 @@
+     public void deleteWarp(@NotNull Warp warp) {
+         plugin.getDatabase().deleteWarp(warp.getUuid());
+         this.unCacheWarp(warp.getUuid(), true);
++    }
++
++    public int deleteConfirmedDirectWarps() {
++        if (!(plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase db))
++            throw new ValidationException(ValidationException.Type.STORAGE_REJECTED);
++        final var committed=db.deleteDirectWarps();
++        if (committed.isEmpty())return 0;
++        final var ids=java.util.Set.copyOf(committed);
++        warps.removeIf(warp -> {
++            if(!ids.contains(warp.getUuid()))return false;
++            plugin.removeMappedWarp(warp);
++            return true;
++        });
++        plugin.getCommands().stream()
++                .filter(command -> command instanceof ListCommand)
++                .map(command -> (ListCommand)command)
++                .forEach(ListCommand::invalidateCaches);
++        return committed.size();
+     }
+ 
+     public int deleteAllWarps() {
+--- a/common/src/main/java/net/william278/huskhomes/teleport/Teleport.java
++++ b/common/src/main/java/net/william278/huskhomes/teleport/Teleport.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -32,6 +33,7 @@
+ import net.william278.huskhomes.position.Position;
+ import net.william278.huskhomes.user.OnlineUser;
+ import net.william278.huskhomes.util.TransactionResolver;
++import net.william278.huskhomes.trailhome.DirectWarmupMotion;
+ import org.jetbrains.annotations.NotNull;
+ 
+ import java.util.Arrays;
+@@ -91,6 +93,21 @@
+     }
+ 
+     private void executeLocal(@NotNull OnlineUser teleporter) throws TeleportationException {
++        if(target instanceof DirectWarmupMotion.RequestTarget requested){
++            if(!(teleporter instanceof DirectWarmupMotion motion)||teleporter!=executor||!DirectWarmupMotion.enabled(plugin))
++                throw new TeleportationException(TeleportationException.Type.TARGET_NOT_FOUND,plugin);
++            fireEvent(event->{
++                final Optional<Position> origin;
++                try {origin=motion.moveRequest(requested,directWarmupOrigin(),plugin.getSettings().getGeneral().isTeleportWarmupCancelOnMove());}
++                catch(TeleportationException refused){refused.displayMessage(teleporter);return;}
++                if(origin.isEmpty()){
++                    teleporter.sendMessage(net.kyori.adventure.text.Component.text("Teleport cancelled. The request or your starting position is no longer current."));
++                    return;
++                }
++                confirmDirectArrival(teleporter,origin.get());
++            });
++            return;
++        }
+         if (target instanceof Username username) {
+             final Optional<OnlineUser> localTarget = username.name().equals("@s")
+                     ? Optional.of(executor) : username.findLocally(plugin);
+@@ -121,6 +138,16 @@
+             throw new TeleportationException(TeleportationException.Type.TARGET_NOT_FOUND, plugin);
+         }
+ 
++        if (teleporter==executor && teleporter instanceof net.william278.huskhomes.trailhome.DirectSavedMotion motion
++                && !plugin.getSettings().getCrossServer().isEnabled()
++                && !plugin.getSettings().getEconomy().isEnabled()
++                && plugin.getDatabase() instanceof net.william278.huskhomes.database.MySqlDatabase
++                && (target instanceof net.william278.huskhomes.position.Warp
++                   || target instanceof net.william278.huskhomes.position.Home h && h.getOwner().getUuid().equals(teleporter.getUuid()))) {
++            executeDirectSaved(teleporter,(net.william278.huskhomes.position.SavedPosition)target,motion);
++            return;
++        }
++
+         fireEvent((event) -> {
+             performTransactions();
+             if (updateLastPosition && canReturnToWorld(teleporter)) {
+@@ -136,9 +163,56 @@
+                 return;
+             }
+ 
+-            plugin.getDatabase().setCurrentTeleport(teleporter, this);
++            if (!plugin.getDatabase().recordOutgoingTeleport(teleporter, this)) {
++                return;
++            }
+             plugin.getBroker().ifPresent(b -> ((PluginMessageBroker) b).changeServer(teleporter, target.getServer()));
+         });
++    }
++
++    private void executeDirectSaved(OnlineUser user, net.william278.huskhomes.position.SavedPosition expected,
++                                    net.william278.huskhomes.trailhome.DirectSavedMotion motion) {
++        fireEvent(event -> {
++            if (!plugin.getDatabase().isLoaded() || plugin.getOnlineUserMap().get(user.getUuid())!=user)return;
++            var stored = expected instanceof net.william278.huskhomes.position.Home
++                ? plugin.getDatabase().getHome(expected.getUuid())
++                    .filter(h->h.getOwner().getUuid().equals(user.getUuid())).map(h->(net.william278.huskhomes.position.SavedPosition)h)
++                : plugin.getDatabase().getWarp(expected.getUuid())
++                    .map(w->(net.william278.huskhomes.position.SavedPosition)w);
++            if(stored.isEmpty()||!sameSavedSnapshot(expected,stored.get())){
++                user.sendMessage(net.kyori.adventure.text.Component.text("That saved destination is unavailable. No teleport was made."));
++                return;
++            }
++            final Optional<Position> origin;
++            try { origin=expected instanceof net.william278.huskhomes.position.Warp && motion instanceof DirectWarmupMotion warm
++                    ?warm.moveWarmupSaved(expected,directWarmupOrigin(),plugin.getSettings().getGeneral().isTeleportWarmupCancelOnMove())
++                    :motion.moveAndObserveSaved(expected); }
++            catch(TeleportationException refused){refused.displayMessage(user);return;}
++            if(origin.isEmpty()){
++                user.sendMessage(net.kyori.adventure.text.Component.text("Could not confirm arrival at that destination."));
++                return;
++            }
++            confirmDirectArrival(user,origin.get());
++        });
++    }
++
++    protected Position directWarmupOrigin(){return null;}
++
++    private void confirmDirectArrival(OnlineUser user,Position origin){
++        performTransactions();
++        if(updateLastPosition && plugin.getSettings().getGeneral().getBackCommand().canReturnToWorld(origin.getWorld()))
++            plugin.getDatabase().setLastPosition(user,origin);
++        this.displayTeleportingComplete(user);
++        user.handleInvulnerability();
++    }
++
++    private boolean sameSavedSnapshot(net.william278.huskhomes.position.SavedPosition a,
++                                      net.william278.huskhomes.position.SavedPosition b){
++        return a.getUuid().equals(b.getUuid()) && a.getName().equals(b.getName())
++            && a.getServer().equals(plugin.getServerName()) && b.getServer().equals(a.getServer())
++            && a.getWorld().getUuid().equals(b.getWorld().getUuid()) && a.getWorld().getName().equals(b.getWorld().getName())
++            && Double.compare(a.getX(),b.getX())==0 && Double.compare(a.getY(),b.getY())==0 && Double.compare(a.getZ(),b.getZ())==0
++            && Float.compare(a.getYaw(),b.getYaw())==0 && Float.compare(a.getPitch(),b.getPitch())==0;
+     }
+ 
+     private void executeRemote() throws TeleportationException {
+--- a/common/src/main/java/net/william278/huskhomes/teleport/TeleportRequest.java
++++ b/common/src/main/java/net/william278/huskhomes/teleport/TeleportRequest.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -60,6 +61,18 @@
+     @Expose
+     @SerializedName("recipient_name")
+     private String recipientName;
++    @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
++    private transient OnlineUser directRequester;
++    @Getter(AccessLevel.NONE) @Setter(AccessLevel.NONE)
++    private transient OnlineUser directRecipient;
++
++    public void bindDirectSessions(OnlineUser requester,OnlineUser recipient) {
++        if(directRequester!=null||directRecipient!=null)throw new IllegalStateException("Session already bound");
++        directRequester=requester;directRecipient=recipient;
++    }
++    public OnlineUser directRequester(){return directRequester;}
++    public OnlineUser directRecipient(){return directRecipient;}
++
+ 
+     /**
+      * Create a teleport request.
+--- a/common/src/main/java/net/william278/huskhomes/teleport/TimedTeleport.java
++++ b/common/src/main/java/net/william278/huskhomes/teleport/TimedTeleport.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -27,6 +28,7 @@
+ import net.william278.huskhomes.user.OnlineUser;
+ import net.william278.huskhomes.util.Task;
+ import net.william278.huskhomes.util.TransactionResolver;
++import net.william278.huskhomes.trailhome.DirectWarmupMotion;
+ import org.jetbrains.annotations.NotNull;
+ 
+ import java.util.List;
+@@ -43,14 +45,33 @@
+     private final OnlineUser teleporter;
+     private final Position startLocation;
+     private final int warmupTime;
+-    private Task.Repeating task;
++    private volatile Task.Repeating task;
++    private final boolean direct;
++    private volatile Position directStart;
++    private int pollsUntilSecond;
++    private record Ownership(HuskHomes host,java.util.UUID user){}
++    private static final java.util.concurrent.ConcurrentHashMap<Ownership,TimedTeleport> DIRECT_OWNERS
++        = new java.util.concurrent.ConcurrentHashMap<>();
++    private Ownership ownership(){return new Ownership(plugin,teleporter.getUuid());}
++
++    /** Release only the countdown owned by the exact departing native wrapper. */
++    public static void retireDirectSession(HuskHomes host,OnlineUser departing) {
++        synchronized(host.getCurrentlyOnWarmup()){
++            var current=DIRECT_OWNERS.get(new Ownership(host,departing.getUuid()));
++            if(current!=null&&current.teleporter==departing)current.finishWarmup();
++        }
++    }
++
++    @Override protected Position directWarmupOrigin(){return directStart;}
+     private int timeLeft;
+ 
+     protected TimedTeleport(@NotNull OnlineUser executor, @NotNull OnlineUser teleporter, @NotNull Target target,
+                             @NotNull Type type, int warmupTime, boolean updateLastPosition,
+                             @NotNull List<TransactionResolver.Action> actions, @NotNull HuskHomes plugin) {
+         super(teleporter, executor, target, type, updateLastPosition, actions, plugin);
+-        this.startLocation = teleporter.getPosition();
++        this.direct=teleporter instanceof DirectWarmupMotion && DirectWarmupMotion.enabled(plugin)
++            && (target instanceof net.william278.huskhomes.position.Warp || target instanceof DirectWarmupMotion.RequestTarget);
++        this.startLocation = direct?null:teleporter.getPosition();
+         this.warmupTime = warmupTime;
+         this.timeLeft = Math.max(warmupTime, 0);
+         this.teleporter = teleporter;
+@@ -84,14 +105,26 @@
+     // Execute the warmup, fire the event, then execute the teleport if warmup completes normally
+     private void process() {
+         plugin.fireEvent(plugin.getTeleportWarmupEvent(this, timeLeft), (event) -> {
+-            plugin.getCurrentlyOnWarmup().add(teleporter.getUuid());
++            if(direct){
++                directStart=DirectWarmupMotion.capture(plugin,teleporter).orElse(null);
++                if(directStart==null)return;
++                synchronized(plugin.getCurrentlyOnWarmup()){
++                    var owner=DIRECT_OWNERS.get(ownership());
++                    if(owner!=null && owner.teleporter==teleporter || owner==null && plugin.isWarmingUp(teleporter.getUuid()))return;
++                    DIRECT_OWNERS.put(ownership(),this);
++                    plugin.getCurrentlyOnWarmup().add(teleporter.getUuid());
++                }
++            } else plugin.getCurrentlyOnWarmup().add(teleporter.getUuid());
+             plugin.getWarmupDamagedUsers().remove(teleporter.getUuid());
+             plugin.getLocales().getLocale("teleporting_warmup_start", Integer.toString(timeLeft))
+                     .ifPresent(teleporter::sendMessage);
+ 
+             // Run the warmup
+-            this.task = plugin.getRepeatingTask(this, 20L);
+-            this.task.run();
++            synchronized(plugin.getCurrentlyOnWarmup()){
++                if(direct&&DIRECT_OWNERS.get(ownership())!=this)return;
++                this.task=plugin.getRepeatingTask(this,direct?1L:20L);
++                this.task.run();
++            }
+         });
+     }
+ 
+@@ -103,6 +136,9 @@
+             return;
+         }
+ 
++        if(direct && pollsUntilSecond-->0)return;
++        if(direct)pollsUntilSecond=19;
++
+         // Display a countdown action bar message
+         if (timeLeft > 0) {
+             plugin.getSettings().getGeneral().getSoundEffects().get(Settings.SoundEffectAction.TELEPORTATION_WARMUP)
+@@ -131,9 +167,12 @@
+     }
+ 
+     private void finishWarmup() {
+-        task.cancel();
+-        plugin.getCurrentlyOnWarmup().remove(teleporter.getUuid());
+-        plugin.getWarmupDamagedUsers().remove(teleporter.getUuid());
++        synchronized(plugin.getCurrentlyOnWarmup()){
++            if(task!=null)task.cancel();
++            if(direct && !DIRECT_OWNERS.remove(ownership(),this))return;
++            plugin.getCurrentlyOnWarmup().remove(teleporter.getUuid());
++            plugin.getWarmupDamagedUsers().remove(teleporter.getUuid());
++        }
+     }
+ 
+     /**
+@@ -150,6 +189,23 @@
+      * @return {@code true} if the warmup was cancelled, {@code false} otherwise
+      */
+     private boolean shouldCancelWarmup() {
++        if(direct){
++            if(DIRECT_OWNERS.get(ownership())!=this)return true;
++            var current=DirectWarmupMotion.capture(plugin,teleporter);
++            if(current.isEmpty())return true;
++            if(!DirectWarmupMotion.validOrigin(directStart,current.get(),
++                    plugin.getSettings().getGeneral().isTeleportWarmupCancelOnMove())){
++                plugin.fireEvent(plugin.getTeleportWarmupCancelledEvent(this,warmupTime,timeLeft,
++                    ITeleportWarmupCancelledEvent.CancelReason.PLAYER_MOVE),null);
++                teleporter.sendMessage(Component.text("Teleportation cancelled. Your dimension or starting position changed."));
++                return true;
++            }
++            if(target instanceof DirectWarmupMotion.RequestTarget request
++                &&DirectWarmupMotion.capture(plugin,request.recipient()).isEmpty()){
++                teleporter.sendMessage(Component.text("Teleportation cancelled. The recipient session ended."));
++                return true;
++            }
++        }
+         // Cancel the timed teleport if the player takes damage
+         if (plugin.getSettings().getGeneral().isTeleportWarmupCancelOnDamage()
+                 && plugin.hasTakenWarmupDamage(teleporter.getUuid())) {
+@@ -165,7 +221,7 @@
+         }
+ 
+         // Cancel the timed teleport if the player moves
+-        if (hasTeleporterMoved() && plugin.getSettings().getGeneral().isTeleportWarmupCancelOnMove()) {
++        if (!direct && hasTeleporterMoved() && plugin.getSettings().getGeneral().isTeleportWarmupCancelOnMove()) {
+             plugin.fireEvent(plugin.getTeleportWarmupCancelledEvent(this, warmupTime,
+                     timeLeft, ITeleportWarmupCancelledEvent.CancelReason.PLAYER_MOVE), null);
+             plugin.getLocales().getLocale("teleporting_cancelled_movement")
+--- /dev/null
++++ b/common/src/main/java/net/william278/huskhomes/trailhome/DirectSavedMotion.java
+@@ -0,0 +1,12 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.trailhome;
++
++import net.william278.huskhomes.position.Location;
++import net.william278.huskhomes.position.Position;
++import java.util.Optional;
++
++/** A narrowly scoped native acknowledgement for one's own home or warp travel. */
++public interface DirectSavedMotion {
++    Optional<Position> captureSavedLocation();
++    Optional<Position> moveAndObserveSaved(Location destination);
++}
+--- /dev/null
++++ b/common/src/main/java/net/william278/huskhomes/trailhome/DirectWarmupMotion.java
+@@ -0,0 +1,36 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.trailhome;
++
++import java.util.Optional;
++import net.william278.huskhomes.HuskHomes;
++import net.william278.huskhomes.database.MySqlDatabase;
++import net.william278.huskhomes.position.Location;
++import net.william278.huskhomes.position.Position;
++import net.william278.huskhomes.teleport.Target;
++import net.william278.huskhomes.user.OnlineUser;
++
++/** Direct, local-only session and tick-bound saved/request travel. */
++public interface DirectWarmupMotion extends DirectSavedMotion {
++    record RequestTarget(OnlineUser recipient, Position strict) implements Target {}
++    Optional<Position> moveWarmupSaved(Location to, Position origin, boolean cancelOnMove);
++    Optional<Position> moveRequest(RequestTarget to, Position origin, boolean cancelOnMove);
++
++    static boolean enabled(HuskHomes host){
++        return !host.getSettings().getCrossServer().isEnabled()&&!host.getSettings().getEconomy().isEnabled()
++            &&host.getDatabase() instanceof MySqlDatabase;
++    }
++
++    static boolean validOrigin(Position start,Position now,boolean cancelOnMove){
++        if(start==null)return true;
++        if(!start.getServer().equals(now.getServer())||!start.getWorld().getUuid().equals(now.getWorld().getUuid())
++            ||!start.getWorld().getName().equals(now.getWorld().getName()))return false;
++        double moved=Math.abs(start.getX()-now.getX())+Math.abs(start.getY()-now.getY())+Math.abs(start.getZ()-now.getZ());
++        return !cancelOnMove || Double.isFinite(moved)&&moved<=0.1;
++    }
++
++    static Optional<Position> capture(HuskHomes host,OnlineUser user){
++        if(user==null||!(user instanceof DirectWarmupMotion motion)||host.getOnlineUserMap().get(user.getUuid())!=user)
++            return Optional.empty();
++        return motion.captureSavedLocation();
++    }
++}
+--- /dev/null
++++ b/common/src/main/java/net/william278/huskhomes/util/QuadFunction.java
+@@ -0,0 +1,35 @@
++/*
++ * Modified for Trailhome; derived from HuskHomes and licensed under Apache License 2.0.
++ *
++ *  Copyright (c) William278 <will27528@gmail.com>
++ *  Copyright (c) contributors
++ *
++ *  Licensed under the Apache License, Version 2.0 (the "License");
++ *  you may not use this file except in compliance with the License.
++ *  You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ *  Unless required by applicable law or agreed to in writing, software
++ *  distributed under the License is distributed on an "AS IS" BASIS,
++ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ *  See the License for the specific language governing permissions and
++ *  limitations under the License.
++ */
++
++package net.william278.huskhomes.util;
++
++
++import java.util.Objects;
++import java.util.function.Function;
++
++@FunctionalInterface
++public interface QuadFunction<T, U, V, W, R> {
++
++    default <X> QuadFunction<T, U, V, W, X> andThen(Function<? super R, ? extends X> after) {
++        Objects.requireNonNull(after);
++        return (t, u, v, w) -> after.apply(this.apply(t, u, v, w));
++    }
++
++    R apply(T var1, U var2, V var3, W var4);
++}
+--- a/common/src/main/java/net/william278/huskhomes/util/ValidationException.java
++++ b/common/src/main/java/net/william278/huskhomes/util/ValidationException.java
+@@ -1,3 +1,4 @@
++// Modified for the Trailhome native mod; see Trailhome/port/recovery/NOTICE for attribution.
+ /*
+  * This file is part of HuskHomes, licensed under the Apache License 2.0.
+  *
+@@ -38,6 +39,11 @@
+     public void dispatchHomeError(@NotNull CommandUser viewer, boolean other, @NotNull HuskHomes plugin,
+                                   @NotNull String... args) {
+         switch (type) {
++            case STORAGE_REJECTED -> viewer.sendMessage(net.kyori.adventure.text.Component.text(
++                    "The save failed. No destination was changed."));
++            case STORAGE_UNCONFIRMED -> viewer.sendMessage(net.kyori.adventure.text.Component.text(
++                    "The save could not be confirmed. Check the saved destination before retrying."));
++
+             case NOT_FOUND -> plugin.getLocales()
+                     .getLocale(other ? "error_home_invalid_other" : "error_home_invalid", args)
+                     .ifPresent(viewer::sendMessage);
+@@ -79,6 +85,11 @@
+ 
+     public void dispatchWarpError(@NotNull CommandUser viewer, @NotNull HuskHomes plugin, @NotNull String... args) {
+         switch (type) {
++            case STORAGE_REJECTED -> viewer.sendMessage(net.kyori.adventure.text.Component.text(
++                    "The save failed. No destination was changed."));
++            case STORAGE_UNCONFIRMED -> viewer.sendMessage(net.kyori.adventure.text.Component.text(
++                    "The save could not be confirmed. Check the saved destination before retrying."));
++
+             case NOT_FOUND -> plugin.getLocales()
+                     .getLocale("error_warp_invalid", args)
+                     .ifPresent(viewer::sendMessage);
+@@ -117,6 +128,8 @@
+         TRANSACTION_FAILED,
+         DESCRIPTION_INVALID_CHARACTERS,
+         DESCRIPTION_INVALID_LENGTH,
++        STORAGE_REJECTED,
++        STORAGE_UNCONFIRMED,
+     }
+ 
+ }

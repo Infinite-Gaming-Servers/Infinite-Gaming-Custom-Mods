@@ -1,0 +1,289 @@
+--- /dev/null
++++ b/trailhome/fabric121/src/main/java/net/william278/huskhomes/trailhome/FabricDirectSaved.java
+@@ -0,0 +1,104 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.trailhome;
++
++import net.minecraft.class_1937;
++import net.minecraft.class_2960;
++import net.minecraft.class_3218;
++import net.minecraft.class_5321;
++import net.minecraft.class_7924;
++import net.minecraft.server.MinecraftServer;
++import net.william278.huskhomes.HuskHomes;
++import net.william278.huskhomes.position.*;
++import net.william278.huskhomes.teleport.TeleportationException;
++import net.william278.huskhomes.user.FabricUser;
++
++import java.nio.charset.StandardCharsets;
++import java.util.Optional;
++import java.util.UUID;
++import java.util.concurrent.ExecutionException;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.function.Supplier;
++
++public final class FabricDirectSaved {
++    private FabricDirectSaved() {}
++
++    public static World world(class_1937 level){
++        var key=level.method_27983().method_29177();
++        var name=key.method_12836().equals("minecraft")?key.method_12832():key.toString();
++        return World.from(name,UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)),World.Environment.match(name));
++    }
++
++    public static class_3218 level(World expected,MinecraftServer server){
++        var key=class_2960.method_12829(expected.getName());
++        if(key==null)return null;
++        var found=server.method_3847(class_5321.method_29179(class_7924.field_41223,key));
++        if(found==null)return null;
++        var actual=world(found);
++        return actual.getName().equals(expected.getName())&&actual.getUuid().equals(expected.getUuid())?found:null;
++    }
++
++    public static Optional<Position> capture(FabricUser actor,HuskHomes host){
++        return onReadyTick(actor,host,()->Optional.of(actor.getPosition()));
++    }
++
++    public static Optional<Position> move(FabricUser actor, Location dst, HuskHomes host){
++        return moveWarm(actor,dst,null,false,host);
++    }
++
++    public static Optional<Position> moveWarm(FabricUser actor,Location dst,Position start,boolean cancelOnMove,HuskHomes host){
++        return onReadyTick(actor,host,()->moveNow(actor,dst,start,cancelOnMove,host));
++    }
++
++    public static Optional<Position> moveRequest(FabricUser actor,DirectWarmupMotion.RequestTarget request,
++                                                  Position start,boolean cancelOnMove,HuskHomes host){
++        return onReadyTick(actor,host,()->{
++            if(!(request.recipient() instanceof FabricUser recipient)||!ready(recipient,host)
++                ||recipient.getPlayer().method_51469().method_8503()!=actor.getPlayer().method_51469().method_8503())
++                return Optional.empty();
++            final var destination=request.strict()==null?recipient.getPosition():request.strict();
++            return moveNow(actor,destination,start,cancelOnMove,host);
++        });
++    }
++
++    private static Optional<Position> moveNow(FabricUser actor,Location dst,Position start,boolean cancelOnMove,HuskHomes host){
++        final var player=actor.getPlayer();
++        final var before=actor.getPosition();
++        if(!DirectWarmupMotion.validOrigin(start,before,cancelOnMove))return Optional.empty();
++        final var target=level(dst.getWorld(),player.method_51469().method_8503());
++        if(target==null)throw new TeleportationException(TeleportationException.Type.WORLD_NOT_FOUND,host);
++        if(!Double.isFinite(dst.getX())||!Double.isFinite(dst.getY())||!Double.isFinite(dst.getZ())||
++                !Float.isFinite(dst.getYaw())||!Float.isFinite(dst.getPitch()))
++            throw new TeleportationException(TeleportationException.Type.ILLEGAL_TARGET_COORDINATES,host);
++        player.method_14251(target,dst.getX(),dst.getY(),dst.getZ(),dst.getYaw(),dst.getPitch());
++        return player.method_51469()==target && Math.abs(dst.getX()-player.method_23317())<=1e-6
++                && Math.abs(dst.getY()-player.method_23318())<=1e-6 && Math.abs(dst.getZ()-player.method_23321())<=1e-6
++                && Math.abs(Math.IEEEremainder(dst.getYaw()-player.method_36454(),360))<=1e-4
++                && Math.abs(Math.IEEEremainder(dst.getPitch()-player.method_36455(),360))<=1e-4 ? Optional.of(before):Optional.empty();
++    }
++
++    private static boolean ready(FabricUser actor,HuskHomes host){
++        final var player=actor.getPlayer();
++        return host.getDatabase()!=null && host.getDatabase().isLoaded() &&host.getOnlineUserMap().get(actor.getUuid())==actor
++            &&actor.isValid()&&player.method_51469().method_18456().contains(player);
++    }
++
++    private static Optional<Position> onReadyTick(FabricUser actor,HuskHomes host,Supplier<Optional<Position>> action){
++        var player=actor.getPlayer();
++        var server=player.method_51469().method_8503();
++        final var live=new AtomicBoolean(true);
++        Supplier<Optional<Position>> next=()->{
++            if(!live.get()||!ready(actor,host))return Optional.empty();
++            return action.get();
++        };
++        if(server.method_18854())return next.get();
++        final var handoff=server.method_5385(next);
++        try {return handoff.get();}
++        catch(InterruptedException interrupted){
++            live.set(false);handoff.cancel(false);Thread.currentThread().interrupt();return Optional.empty();
++        }catch(ExecutionException failure){
++            if(failure.getCause() instanceof TeleportationException known)throw known;
++            host.log(java.util.logging.Level.WARNING,"Native saved-destination motion failed",failure.getCause());
++            return Optional.empty();
++        }
++    }
++}
+--- /dev/null
++++ b/trailhome/fabric121/src/main/java/net/william278/huskhomes/trailhome/FabricSpawnGate.java
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.trailhome;
++
++import net.minecraft.class_2338;
++import net.minecraft.server.MinecraftServer;
++import net.william278.huskhomes.position.Position;
++
++/** 1.21.1 native saved command destination is not every world's vanilla respawn anchor. */
++public final class FabricSpawnGate {
++    private FabricSpawnGate() {}
++
++    public static void updateVanilla(Position pos,MinecraftServer server){
++        if(server==null||pos==null||!server.method_18854()||!Double.isFinite(pos.getX())
++                ||!Double.isFinite(pos.getY())||!Double.isFinite(pos.getZ())||!Float.isFinite(pos.getYaw()))return;
++        var target=FabricDirectSaved.level(pos.getWorld(),server);
++        // ServerWorld's native setter emits a dimensionless global spawn packet. Only the genuine,
++        // canonical overworld owns that semantics; custom /spawn stays in the normal HuskHomes file.
++        if(target==null||target!=server.method_30002())return;
++        target.method_8554(class_2338.method_49637(pos.getX(),pos.getY(),pos.getZ()),pos.getYaw());
++    }
++}
+--- /dev/null
++++ b/trailhome/fabric121/tools/PatchFabricAdapter.java
+@@ -0,0 +1,72 @@
++import java.nio.file.*;
++import java.util.*;
++import org.objectweb.asm.*;
++
++public class PatchFabricAdapter {
++    static final String PKG="net/william278/huskhomes/";
++    static final String USR=PKG+"user/FabricUser";
++    static final String WORLD="L"+PKG+"position/World;";
++    static final String LOCATION="L"+PKG+"position/Location;";
++    static final String PLUGIN="L"+PKG+"HuskHomes;";
++    static final String LEVEL="Lnet/minecraft/class_3218;",WORLD_LEVEL="Lnet/minecraft/class_1937;";
++    static final String MC="Lnet/minecraft/server/MinecraftServer;";
++    static final String HELPER=PKG+"trailhome/FabricDirectSaved";
++    static final String MOTION=PKG+"trailhome/DirectSavedMotion";
++    static final String OPT="Ljava/util/Optional;";
++    private static void adapter(Path file,Path output)throws Exception{
++        var reader=new ClassReader(Files.readAllBytes(file));var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
++        final int[] seen={0};
++        reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
++            @Override public MethodVisitor visitMethod(int access,String name,String desc,String sig,String[] ex){
++                var m=super.visitMethod(access,name,desc,sig,ex);
++                if(!name.equals("adapt"))return m;
++                final String target;
++                if(desc.equals("("+WORLD+MC+")"+LEVEL))target="level";
++                else if(desc.equals("("+WORLD_LEVEL+")"+WORLD))target="world";
++                else return m;
++                seen[0]++;
++                m.visitCode();
++                m.visitVarInsn(Opcodes.ALOAD,0);
++                if(target.equals("level"))m.visitVarInsn(Opcodes.ALOAD,1);
++                m.visitMethodInsn(Opcodes.INVOKESTATIC,HELPER,target,desc,false);
++                m.visitInsn(Opcodes.ARETURN);m.visitMaxs(0,0);m.visitEnd();
++                return null;
++            }
++        },0);
++        if(seen[0]!=2)throw new IllegalStateException("Exact Fabric dimension adapter signatures missing");
++        Files.write(output,writer.toByteArray());
++    }
++    private static void actor(Path file,Path output)throws Exception{
++        var reader=new ClassReader(Files.readAllBytes(file));var writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
++        reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
++            @Override public void visit(int ver,int acc,String name,String sig,String superName,String[] interfaces){
++                if(!name.equals(USR)||Arrays.asList(interfaces).contains(MOTION))throw new IllegalArgumentException();
++                var list=new ArrayList<>(Arrays.asList(interfaces));list.add(MOTION);
++                super.visit(ver,acc,name,sig,superName,list.toArray(String[]::new));
++            }
++            @Override public void visitEnd(){
++                var m=super.visitMethod(Opcodes.ACC_PUBLIC,"moveAndObserveSaved","("+LOCATION+")"+OPT,null,null);
++                m.visitCode();
++                m.visitVarInsn(Opcodes.ALOAD,0);m.visitVarInsn(Opcodes.ALOAD,1);m.visitVarInsn(Opcodes.ALOAD,0);
++                m.visitFieldInsn(Opcodes.GETFIELD,USR,"plugin",PLUGIN);
++                m.visitMethodInsn(Opcodes.INVOKESTATIC,HELPER,"move","(L"+USR+";"+LOCATION+PLUGIN+")"+OPT,false);
++                m.visitInsn(Opcodes.ARETURN);m.visitMaxs(0,0);m.visitEnd();
++                var capture=super.visitMethod(Opcodes.ACC_PUBLIC,"captureSavedLocation","()"+OPT,null,null);
++                capture.visitCode();
++                capture.visitVarInsn(Opcodes.ALOAD,0);capture.visitVarInsn(Opcodes.ALOAD,0);
++                capture.visitFieldInsn(Opcodes.GETFIELD,USR,"plugin",PLUGIN);
++                capture.visitMethodInsn(Opcodes.INVOKESTATIC,HELPER,"capture","(L"+USR+";"+PLUGIN+")"+OPT,false);
++                capture.visitInsn(Opcodes.ARETURN);capture.visitMaxs(0,0);capture.visitEnd();
++                super.visitEnd();
++            }
++        },0);
++        Files.write(output,writer.toByteArray());
++    }
++    public static void main(String[] args)throws Exception{
++        if(args.length!=2)throw new IllegalArgumentException();
++        var input=Path.of(args[0]);var output=Path.of(args[1]);
++        Files.createDirectories(output.resolve(PKG+"user"));
++        adapter(input.resolve(PKG+"FabricHuskHomes$Adapter.class"),output.resolve(PKG+"FabricHuskHomes$Adapter.class"));
++        actor(input.resolve(USR+".class"),output.resolve(USR+".class"));
++    }
++}
+--- /dev/null
++++ b/trailhome/fabric121/tools/PatchSpawnDispatch.java
+@@ -0,0 +1,43 @@
++// SPDX-License-Identifier: Apache-2.0
++import java.nio.file.*;
++import java.util.List;
++import org.objectweb.asm.*;
++
++/** Pinned-hash, one-method-only projection of the already rebuilt proprietary-free Apache binary. */
++public final class PatchSpawnDispatch{
++    private static final String TARGET="net/william278/huskhomes/FabricHuskHomes";
++    private static final String DESC="(Lnet/william278/huskhomes/position/Position;)V";
++    private static final String SERVER="Lnet/minecraft/server/MinecraftServer;";
++    public static void main(String[] a)throws Exception{
++        var reader=new ClassReader(Files.readAllBytes(Path.of(a[0])));
++        if(!TARGET.equals(reader.getClassName()))throw new IllegalStateException("Unexpected native target");
++        var writer=new ClassWriter(reader,0);int[] hits={0,0};
++        reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
++            @Override public MethodVisitor visitMethod(int access,String name,String desc,String signature,String[] exceptions){
++                var w=super.visitMethod(access,name,desc,signature,exceptions);
++                if(!name.equals("setWorldSpawn")||!desc.equals(DESC))return w;
++                if(++hits[0]!=1||access!=Opcodes.ACC_PUBLIC)throw new IllegalStateException("Unexpected spawn dispatch binding");
++                return new MethodVisitor(Opcodes.ASM9){
++                    @Override public org.objectweb.asm.AnnotationVisitor visitAnnotation(String desc,boolean vis){return w.visitAnnotation(desc,vis);}
++                    @Override public org.objectweb.asm.AnnotationVisitor visitParameterAnnotation(int i,String desc,boolean vis){return w.visitParameterAnnotation(i,desc,vis);}
++                    @Override public void visitMethodInsn(int code,String owner,String name,String desc,boolean itf){
++                        if(owner.equals("net/minecraft/class_3218")&&name.equals("method_8554")&&desc.equals("(Lnet/minecraft/class_2338;F)V"))hits[1]++;
++                    }
++                    @Override public void visitEnd(){
++                        w.visitCode();
++                        w.visitVarInsn(Opcodes.ALOAD,1);
++                        w.visitVarInsn(Opcodes.ALOAD,0);
++                        w.visitFieldInsn(Opcodes.GETFIELD,TARGET,"minecraftServer",SERVER);
++                        w.visitMethodInsn(Opcodes.INVOKESTATIC,"net/william278/huskhomes/trailhome/FabricSpawnGate",
++                              "updateVanilla","(Lnet/william278/huskhomes/position/Position;"+SERVER+")V",false);
++                        w.visitInsn(Opcodes.RETURN);
++                        w.visitMaxs(2,2);
++                        w.visitEnd();
++                    }
++                };
++            }
++        },0);
++        if(!List.of(hits[0],hits[1]).equals(List.of(1,1)))throw new IllegalStateException("Expected exact original vanilla setter call");
++        var path=Path.of(a[1]);Files.createDirectories(path.getParent());Files.write(path,writer.toByteArray());
++    }
++}
+--- /dev/null
++++ b/trailhome/fabric121/tools/PatchWarmupActor.java
+@@ -0,0 +1,34 @@
++import java.nio.file.*;
++import org.objectweb.asm.*;
++public final class PatchWarmupActor {
++    static final String P="net/william278/huskhomes/";
++    static final String U=P+"user/FabricUser",HELPER=P+"trailhome/FabricDirectSaved";
++    static final String OLD=P+"trailhome/DirectSavedMotion",NEW=P+"trailhome/DirectWarmupMotion";
++    static final String POSITION="L"+P+"position/Position;",HOST="L"+P+"HuskHomes;",OPT="Ljava/util/Optional;";
++    public static void main(String[] args)throws Exception{
++        var r=new ClassReader(Files.readAllBytes(Path.of(args[0])));
++        var w=new ClassWriter(r,ClassWriter.COMPUTE_MAXS);
++        r.accept(new ClassVisitor(Opcodes.ASM9,w){
++            @Override public void visit(int ver,int acc,String name,String sig,String parent,String[] interfaces){
++                int n=0;if(!name.equals(U))throw new IllegalStateException(name);
++                for(int i=0;i<interfaces.length;i++)if(interfaces[i].equals(OLD)){interfaces[i]=NEW;n++;}
++                if(n!=1)throw new IllegalStateException("Expected exactly one saved motion interface");
++                super.visit(ver,acc,name,sig,parent,interfaces);
++            }
++            void add(String name,String type,String method){
++                var m=super.visitMethod(Opcodes.ACC_PUBLIC,name,"("+type+POSITION+"Z)"+OPT,null,null);
++                m.visitCode();m.visitVarInsn(Opcodes.ALOAD,0);m.visitVarInsn(Opcodes.ALOAD,1);
++                m.visitVarInsn(Opcodes.ALOAD,2);m.visitVarInsn(Opcodes.ILOAD,3);m.visitVarInsn(Opcodes.ALOAD,0);
++                m.visitFieldInsn(Opcodes.GETFIELD,U,"plugin",HOST);
++                m.visitMethodInsn(Opcodes.INVOKESTATIC,HELPER,method,"(L"+U+";"+type+POSITION+"Z"+HOST+")"+OPT,false);
++                m.visitInsn(Opcodes.ARETURN);m.visitMaxs(0,0);m.visitEnd();
++            }
++            @Override public void visitEnd(){
++                add("moveWarmupSaved","L"+P+"position/Location;","moveWarm");
++                add("moveRequest","L"+NEW+"$RequestTarget;","moveRequest");
++                super.visitEnd();
++            }
++        },0);
++        var file=Path.of(args[1]);Files.createDirectories(file.getParent());Files.write(file,w.toByteArray());
++    }
++}

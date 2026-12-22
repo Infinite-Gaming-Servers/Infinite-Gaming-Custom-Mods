@@ -1,0 +1,1493 @@
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/command/ForgeCommonCommandAdapter.java
+@@ -0,0 +1,97 @@
++/*
++ * This file is part of the Trailhome port of HuskHomes.
++ * Licensed under the Apache License, Version 2.0.
++ * Based on the Apache-2.0 HuskHomes FabricCommand by William278 and contributors.
++ */
++package net.william278.huskhomes.command;
++
++import com.mojang.brigadier.CommandDispatcher;
++import com.mojang.brigadier.arguments.StringArgumentType;
++import com.mojang.brigadier.builder.LiteralArgumentBuilder;
++import com.mojang.brigadier.suggestion.Suggestions;
++import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.commands.Commands;
++import net.minecraftforge.event.RegisterCommandsEvent;
++import net.william278.huskhomes.user.CommandUser;
++
++import java.util.Collection;
++import java.util.LinkedHashSet;
++import java.util.Objects;
++import java.util.function.Function;
++
++/**
++ * NeoForge 1.21.1 command-registration seam. The runtime owns source resolution
++ * and permission integration; an unresolved source never becomes a console.
++ */
++public final class ForgeCommonCommandAdapter {
++    private static final String ARGUMENTS = "input";
++
++    private final Function<CommandSourceStack,CommandUser> sourceUsers;
++
++    public ForgeCommonCommandAdapter(Function<CommandSourceStack,CommandUser> sourceUsers) {
++        this.sourceUsers = Objects.requireNonNull(sourceUsers);
++    }
++
++    public void register(RegisterCommandsEvent event, Collection<? extends Command> commands) {
++        register(event.getDispatcher(), commands);
++    }
++
++    // Kept as a separate entry for Brigadier compatibility tests.
++    void register(CommandDispatcher<CommandSourceStack> dispatcher, Collection<? extends Command> commands) {
++        for (Command command : commands) {
++            var aliases = new LinkedHashSet<>(command.getAliases());
++            aliases.add(command.getName());
++            for (String alias : aliases) {
++                if (!alias.matches("[a-z0-9_-]+")) {
++                    throw new IllegalArgumentException("Invalid HuskHomes command alias");
++                }
++                registerLiteral(dispatcher, "huskhomes:" + alias, command);
++                registerLiteral(dispatcher, alias, command);
++            }
++        }
++    }
++
++    private void registerLiteral(CommandDispatcher<CommandSourceStack> dispatcher, String name, Command command) {
++        if (dispatcher.getRoot().getChild(name) != null) {
++            // Do not merge an alias into a vanilla command or a different mod.
++            return;
++        }
++        LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal(name)
++                .requires(source -> allowed(source, command) != null)
++                .executes(ctx -> execute(ctx.getSource(), command, new String[0]));
++
++        if (!command.getRawUsage().isBlank()) {
++            node.then(Commands.argument(ARGUMENTS, StringArgumentType.greedyString())
++                    .executes(ctx -> execute(ctx.getSource(), command,
++                            StringArgumentType.getString(ctx, ARGUMENTS).split(" ")))
++                    .suggests((ctx, builder) -> {
++                        CommandUser user = allowed(ctx.getSource(), command);
++                        if (user == null || !(command instanceof TabCompletable tabs)) {
++                            return Suggestions.empty();
++                        }
++                        String raw = builder.getRemaining();
++                        int boundary = raw.lastIndexOf(' ');
++                        String prefix = boundary < 0 ? "" : raw.substring(0, boundary + 1);
++                        for (String suggestion : tabs.getSuggestions(user, raw.split(" ", -1))) {
++                            builder.suggest(prefix + suggestion);
++                        }
++                        return builder.buildFuture();
++                    }));
++        }
++        dispatcher.register(node);
++    }
++
++    private int execute(CommandSourceStack source, Command command, String[] args) {
++        CommandUser user = allowed(source, command);
++        if (user == null) return 0;
++        command.onExecuted(user, args);
++        return 1;
++    }
++
++    private CommandUser allowed(CommandSourceStack source, Command command) {
++        if (source == null) return null;
++        CommandUser user = sourceUsers.apply(source);
++        // Permission provider (including its operator default and explicit overrides) lives in runtime.
++        return user != null && user.hasPermission(command.getPermission()) ? user : null;
++    }
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/CommonEvents.java
+@@ -0,0 +1,547 @@
++// Apache-2.0; adapted from HuskHomes Fabric event callbacks by William278 and contributors.
++package net.william278.huskhomes.forge;
++
++import net.william278.huskhomes.event.*;
++import java.util.List;
++import java.util.function.BiFunction;
++import java.util.function.Function;
++import net.william278.huskhomes.position.Home;
++import net.william278.huskhomes.position.Position;
++import net.william278.huskhomes.position.Warp;
++import net.william278.huskhomes.teleport.Teleport;
++import net.william278.huskhomes.teleport.TeleportRequest;
++import net.william278.huskhomes.teleport.TimedTeleport;
++import net.william278.huskhomes.user.CommandUser;
++import net.william278.huskhomes.user.OnlineUser;
++import net.william278.huskhomes.user.User;
++import net.william278.huskhomes.util.QuadFunction;
++import org.apache.commons.lang3.function.TriFunction;
++import org.jetbrains.annotations.NotNull;
++import static net.william278.huskhomes.event.ITeleportWarmupCancelledEvent.CancelReason;
++
++final class CommonEvents {
++    static BiFunction<User, CommandUser, IDeleteAllHomesEvent> DeleteAllHomes = (owner, deleter) ->
++            new IDeleteAllHomesEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public User getHomeOwner() {
++                    return owner;
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getDeleter() {
++                    return deleter;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++            };
++
++    static Function<CommandUser, IDeleteAllWarpsEvent> DeleteAllWarps = (deleter) ->
++            new IDeleteAllWarpsEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public CommandUser getDeleter() {
++                    return deleter;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++            };
++
++    static QuadFunction<User, String, Position, CommandUser, IHomeCreateEvent> HomeCreate = (user, name, position, creator) ->
++            new IHomeCreateEvent() {
++                private boolean cancelled = false;
++                private String homeName = name;
++
++                @Override
++                @NotNull
++                public User getOwner() {
++                    return user;
++                }
++
++                @Override
++                @NotNull
++                public String getName() {
++                    return homeName;
++                }
++
++                @Override
++                public void setName(@NotNull String name) {
++                    this.homeName = name;
++                }
++
++                @Override
++                @NotNull
++                public Position getPosition() {
++                    return position;
++                }
++
++                @Override
++                public void setPosition(@NotNull Position position) {
++                }
++
++                @Override
++                public @NotNull CommandUser getCreator() {
++                    return creator;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++            };
++
++    static BiFunction<Home, CommandUser, IHomeDeleteEvent> HomeDelete = (home, deleter) ->
++            new IHomeDeleteEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public Home getHome() {
++                    return home;
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getDeleter() {
++                    return deleter;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static TriFunction<Home, Home, CommandUser, IHomeEditEvent> HomeEdit = (home, original, editor) ->
++            new IHomeEditEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public Home getHome() {
++                    return home;
++                }
++
++                @NotNull
++                @Override
++                public Home getOriginalHome() {
++                    return original;
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getEditor() {
++                    return editor;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static TriFunction<List<Home>, CommandUser, Boolean, IHomeListEvent> HomeList = (homes, viewer, publicHomes) ->
++            new IHomeListEvent() {
++                private boolean cancelled = false;
++                private List<Home> listHomes = homes;
++
++                @Override
++                @NotNull
++                public List<Home> getHomes() {
++                    return listHomes;
++                }
++
++                @Override
++                public void setHomes(@NotNull List<Home> homes) {
++                    this.listHomes = homes;
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getListViewer() {
++                    return viewer;
++                }
++
++                @Override
++                public boolean getIsPublicHomeList() {
++                    return publicHomes;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static Function<Teleport, IRandomTeleportEvent> RandomTeleport = (teleport) ->
++            new IRandomTeleportEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public Position getPosition() {
++                    return (Position) getTeleport().getTarget();
++                }
++
++                @Override
++                @NotNull
++                public Teleport getTeleport() {
++                    return teleport;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static BiFunction<OnlineUser, TeleportRequest, IReceiveTeleportRequestEvent> ReceiveTeleportRequest = (recipient, request) ->
++            new IReceiveTeleportRequestEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public OnlineUser getRecipient() {
++                    return recipient;
++                }
++
++                @Override
++                @NotNull
++                public TeleportRequest getRequest() {
++                    return request;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static BiFunction<OnlineUser, TeleportRequest, IReplyTeleportRequestEvent> ReplyTeleportRequest = (recipient, request) ->
++            new IReplyTeleportRequestEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public OnlineUser getRecipient() {
++                    return recipient;
++                }
++
++                @Override
++                @NotNull
++                public TeleportRequest getRequest() {
++                    return request;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static BiFunction<OnlineUser, TeleportRequest, ISendTeleportRequestEvent> SendTeleportRequest = (sender, request) ->
++            new ISendTeleportRequestEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public OnlineUser getSender() {
++                    return sender;
++                }
++
++                @Override
++                @NotNull
++                public TeleportRequest getRequest() {
++                    return request;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static Function<Teleport, ITeleportEvent> Teleport = (teleport) ->
++            new ITeleportEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public Teleport getTeleport() {
++                    return teleport;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static BiFunction<TimedTeleport, Integer, ITeleportWarmupEvent> TeleportWarmup = (timedTeleport, duration) ->
++            new ITeleportWarmupEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public TimedTeleport getTimedTeleport() {
++                    return timedTeleport;
++                }
++
++                @Override
++                public int getWarmupDuration() {
++                    return duration;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static QuadFunction<TimedTeleport, Integer, Integer, CancelReason, ITeleportWarmupCancelledEvent> TeleportWarmupCancelled =
++            (timedTeleport, duration, cancelledAfter, cancelReason) ->
++            new ITeleportWarmupCancelledEvent() {
++
++                @Override
++                @NotNull
++                public TimedTeleport getTimedTeleport() {
++                    return timedTeleport;
++                }
++
++                @Override
++                public int getWarmupDuration() {
++                    return duration;
++                }
++
++                @Override
++                public int cancelledAfter() {
++                    return cancelledAfter;
++                }
++
++                @Override
++                public @NotNull ITeleportWarmupCancelledEvent.CancelReason getCancelReason() {
++                    return cancelReason;
++                }
++
++            };
++
++    static TriFunction<String, Position, CommandUser, IWarpCreateEvent> WarpCreate = (name, position, creator) ->
++            new IWarpCreateEvent() {
++                private boolean cancelled = false;
++                private String homeName = name;
++
++                @Override
++                @NotNull
++                public String getName() {
++                    return homeName;
++                }
++
++                @Override
++                public void setName(@NotNull String name) {
++                    this.homeName = name;
++                }
++
++                @Override
++                @NotNull
++                public Position getPosition() {
++                    return position;
++                }
++
++                @Override
++                public void setPosition(@NotNull Position position) {
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getCreator() {
++                    return creator;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static BiFunction<Warp, CommandUser, IWarpDeleteEvent> WarpDelete = (warp, deleter) ->
++            new IWarpDeleteEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public Warp getWarp() {
++                    return warp;
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getDeleter() {
++                    return deleter;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static TriFunction<Warp, Warp, CommandUser, IWarpEditEvent> WarpEdit = (warp, original, editor) ->
++            new IWarpEditEvent() {
++                private boolean cancelled = false;
++
++                @Override
++                @NotNull
++                public Warp getWarp() {
++                    return warp;
++                }
++
++                @NotNull
++                @Override
++                public Warp getOriginalWarp() {
++                    return original;
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getEditor() {
++                    return editor;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++
++    static BiFunction<List<Warp>, CommandUser, IWarpListEvent> WarpList = (warps, viewer) ->
++            new IWarpListEvent() {
++                private boolean cancelled = false;
++                private List<Warp> listWarps = warps;
++
++                @Override
++                @NotNull
++                public List<Warp> getWarps() {
++                    return listWarps;
++                }
++
++                @Override
++                public void setWarps(@NotNull List<Warp> homes) {
++                    this.listWarps = homes;
++                }
++
++                @Override
++                @NotNull
++                public CommandUser getListViewer() {
++                    return viewer;
++                }
++
++                @Override
++                public void setCancelled(boolean cancelled) {
++                    this.cancelled = cancelled;
++                }
++
++                @Override
++                public boolean isCancelled() {
++                    return cancelled;
++                }
++
++            };
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/ForgeAudiences.java
+@@ -0,0 +1,74 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.forge;
++import net.kyori.adventure.audience.*;
++import net.kyori.adventure.key.Key;
++import net.kyori.adventure.platform.AudienceProvider;
++import net.kyori.adventure.text.Component;
++import net.kyori.adventure.text.flattener.ComponentFlattener;
++import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
++import net.kyori.adventure.title.TitlePart;
++import net.minecraft.network.protocol.game.*;
++import java.util.*;
++import java.util.function.Predicate;
++final class ForgeAudiences implements AudienceProvider {
++    private final TrailhomeForge120 host;
++    private volatile boolean closed;
++    ForgeAudiences(TrailhomeForge120 host){this.host=host;}
++    private net.minecraft.network.chat.Component toNative(Component message) {
++        return net.minecraft.network.chat.Component.Serializer.fromJson(
++            GsonComponentSerializer.gson().serialize(message));
++    }
++    private void post(Runnable send){
++        var server=host.getServer();
++        if(closed||server==null)return;
++        if(server.isSameThread())send.run();
++        else server.execute(()->{if(!closed && host.getServer()==server)send.run();});
++    }
++    @Override public Audience console(){return new Audience(){
++        @Override public void sendMessage(Component message){post(()->host.getServer().sendSystemMessage(toNative(message)));}
++    };}
++    @Override public Audience player(UUID id){
++        var captured=host.getOnlineUserMap().get(id);
++        if(!(captured instanceof ForgePlayer neo))return Audience.empty();
++        return new Audience(){
++            private void send(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> c){
++                post(()->{ if(host.getOnlineUserMap().get(id)==neo) c.accept(neo.player()); });
++            }
++            @Override public void sendMessage(Component message){send(p->p.sendSystemMessage(toNative(message)));}
++            @Override public void sendActionBar(Component message){send(p->p.displayClientMessage(toNative(message),true));}
++            @Override public <T>void sendTitlePart(TitlePart<T> part,T value){
++                if(part==TitlePart.TITLE)send(p->p.connection.send(new ClientboundSetTitleTextPacket(toNative((Component)value))));
++                else if(part==TitlePart.SUBTITLE)send(p->p.connection.send(new ClientboundSetSubtitleTextPacket(toNative((Component)value))));
++                else if(part==TitlePart.TIMES) {
++                    var t=(net.kyori.adventure.title.Title.Times)value;
++                    send(p->p.connection.send(new ClientboundSetTitlesAnimationPacket(
++                        (int)(t.fadeIn().toMillis()/50),(int)(t.stay().toMillis()/50),(int)(t.fadeOut().toMillis()/50))));
++                }
++            }
++            @Override public void playSound(net.kyori.adventure.sound.Sound sound,net.kyori.adventure.sound.Sound.Emitter emitter) {
++                send(p->{
++                    var idSound=net.minecraft.resources.ResourceLocation.tryParse(sound.name().asString());
++                    if(idSound==null)return;
++                    var vanilla=net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(idSound);
++                    if(vanilla==null)return;
++                    var source=net.minecraft.sounds.SoundSource.valueOf(switch(sound.source()) {
++                        case PLAYER -> "PLAYERS";case RECORD -> "RECORDS";case BLOCK -> "BLOCKS";
++                        default -> sound.source().name();
++                    });
++                    p.connection.send(new ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(vanilla),source,p.getX(),p.getY(),p.getZ(),sound.volume(),sound.pitch(),0L));
++                });
++            }
++        };
++    }
++    private Audience select(Predicate<ForgePlayer> filter){
++        return Audience.audience(host.getOnlineUserMap().values().stream().filter(ForgePlayer.class::isInstance)
++            .map(ForgePlayer.class::cast).filter(filter).map(p->player(p.getUuid())).toList());
++    }
++    @Override public Audience players(){return select(p->true);}
++    @Override public Audience all(){return Audience.audience(console(),players());}
++    @Override public Audience permission(String permission){return select(p->p.hasPermission(permission));}
++    @Override public Audience world(Key key){return select(p->host.onServer(()->p.player().serverLevel().dimension().location().toString().equals(key.asString())));}
++    @Override public Audience server(String name){return host.getServerName().equals(name)?all():Audience.empty();}
++    @Override public ComponentFlattener flattener(){return ComponentFlattener.basic();}
++    @Override public void close(){closed=true;}
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/ForgeEvents.java
+@@ -0,0 +1,126 @@
++// Apache-2.0; adapted from HuskHomes Fabric event callbacks by William278 and contributors.
++package net.william278.huskhomes.forge;
++
++import net.william278.huskhomes.event.*;
++import net.william278.huskhomes.position.Home;
++import net.william278.huskhomes.position.Position;
++import net.william278.huskhomes.position.Warp;
++import net.william278.huskhomes.teleport.Teleport;
++import net.william278.huskhomes.teleport.TeleportRequest;
++import net.william278.huskhomes.teleport.TimedTeleport;
++import net.william278.huskhomes.user.CommandUser;
++import net.william278.huskhomes.user.OnlineUser;
++import net.william278.huskhomes.user.User;
++import org.jetbrains.annotations.NotNull;
++import java.util.List;
++import static net.william278.huskhomes.event.ITeleportWarmupCancelledEvent.CancelReason;
++
++public interface ForgeEvents extends EventDispatcher {
++    @net.minecraftforge.eventbus.api.Cancelable
++    final class CommonHook extends net.minecraftforge.eventbus.api.Event {
++        private final Event event;
++        CommonHook(Event event) { this.event = event; }
++        public Event event() { return event; }
++    }
++    @Override default <T extends Event> boolean fireIsCancelled(T event) {
++        CommonHook hook = new CommonHook(event);
++        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(hook);
++        return hook.isCanceled() || event instanceof Cancellable cancellable && cancellable.isCancelled();
++    }
++    @Override
++    @NotNull
++    default ITeleportEvent getTeleportEvent(@NotNull Teleport teleport) {
++        return CommonEvents.Teleport.apply(teleport);
++    }
++
++    @Override
++    default @NotNull ITeleportWarmupEvent getTeleportWarmupEvent(@NotNull TimedTeleport teleport, int duration) {
++        return CommonEvents.TeleportWarmup.apply(teleport, duration);
++    }
++
++    @Override
++    @NotNull
++    default ITeleportWarmupCancelledEvent getTeleportWarmupCancelledEvent(@NotNull TimedTeleport teleport,
++                                                                                   int duration,
++                                                                                   int cancelledAfter,
++                                                                                   @NotNull CancelReason cancelReason) {
++        return CommonEvents.TeleportWarmupCancelled.apply(teleport, duration, cancelledAfter, cancelReason);
++    }
++
++    @Override
++    default @NotNull ISendTeleportRequestEvent getSendTeleportRequestEvent(@NotNull OnlineUser sender,
++                                                                           @NotNull TeleportRequest request) {
++        return CommonEvents.SendTeleportRequest.apply(sender, request);
++    }
++
++    @Override
++    default @NotNull IReceiveTeleportRequestEvent getReceiveTeleportRequestEvent(@NotNull OnlineUser recipient,
++                                                                                 @NotNull TeleportRequest request) {
++        return CommonEvents.ReceiveTeleportRequest.apply(recipient, request);
++    }
++
++    @Override
++    default @NotNull IReplyTeleportRequestEvent getReplyTeleportRequestEvent(@NotNull OnlineUser recipient,
++                                                                             @NotNull TeleportRequest request) {
++        return CommonEvents.ReplyTeleportRequest.apply(recipient, request);
++    }
++
++    @Override
++    default @NotNull IHomeCreateEvent getHomeCreateEvent(@NotNull User owner, @NotNull String name,
++                                                         @NotNull Position position, @NotNull CommandUser creator) {
++        return CommonEvents.HomeCreate.apply(owner, name, position, creator);
++    }
++
++    @Override
++    default @NotNull IHomeEditEvent getHomeEditEvent(@NotNull Home home, @NotNull Home original,
++                                                     @NotNull CommandUser editor) {
++        return CommonEvents.HomeEdit.apply(home, original, editor);
++    }
++
++    @Override
++    default @NotNull IHomeDeleteEvent getHomeDeleteEvent(@NotNull Home home, @NotNull CommandUser deleter) {
++        return CommonEvents.HomeDelete.apply(home, deleter);
++    }
++
++    @Override
++    default @NotNull IWarpCreateEvent getWarpCreateEvent(@NotNull String name, @NotNull Position position,
++                                                         @NotNull CommandUser creator) {
++        return CommonEvents.WarpCreate.apply(name, position, creator);
++    }
++
++    @Override
++    default @NotNull IWarpEditEvent getWarpEditEvent(@NotNull Warp warp, @NotNull Warp original,
++                                                     @NotNull CommandUser editor) {
++        return CommonEvents.WarpEdit.apply(warp, original, editor);
++    }
++
++    @Override
++    default @NotNull IWarpDeleteEvent getWarpDeleteEvent(@NotNull Warp warp, @NotNull CommandUser deleter) {
++        return CommonEvents.WarpDelete.apply(warp, deleter);
++    }
++
++    @Override
++    default @NotNull IHomeListEvent getViewHomeListEvent(@NotNull List<Home> homes, @NotNull CommandUser listViewer,
++                                                         boolean publicHomeList) {
++        return CommonEvents.HomeList.apply(homes, listViewer, publicHomeList);
++    }
++
++    @Override
++    default @NotNull IWarpListEvent getViewWarpListEvent(@NotNull List<Warp> homes, @NotNull CommandUser listViewer) {
++        return CommonEvents.WarpList.apply(homes, listViewer);
++    }
++
++    @Override
++    default @NotNull IDeleteAllHomesEvent getDeleteAllHomesEvent(@NotNull User user, @NotNull CommandUser deleter) {
++        return CommonEvents.DeleteAllHomes.apply(user, deleter);
++    }
++
++    @Override
++    default @NotNull IDeleteAllWarpsEvent getDeleteAllWarpsEvent(@NotNull CommandUser deleter) {
++        return CommonEvents.DeleteAllWarps.apply(deleter);
++    }
++
++    default IRandomTeleportEvent getRandomTeleportEvent(Teleport teleport) {
++        return CommonEvents.RandomTeleport.apply(teleport);
++    }
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/ForgeListener.java
+@@ -0,0 +1,54 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.forge;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraftforge.common.MinecraftForge;
++import net.minecraftforge.event.entity.living.LivingDamageEvent;
++import net.minecraftforge.event.entity.living.LivingDeathEvent;
++import net.minecraftforge.event.entity.player.PlayerEvent;
++import net.william278.huskhomes.listener.EventListener;
++import net.william278.huskhomes.teleport.TimedTeleport;
++
++final class ForgeListener extends EventListener {
++    private final TrailhomeForge120 host;
++    ForgeListener(TrailhomeForge120 host){super(host);this.host=host;}
++    @Override public void register(){
++        MinecraftForge.EVENT_BUS.addListener(this::join);
++        MinecraftForge.EVENT_BUS.addListener(this::quit);
++        MinecraftForge.EVENT_BUS.addListener(this::respawn);
++        MinecraftForge.EVENT_BUS.addListener(this::death);
++        MinecraftForge.EVENT_BUS.addListener(this::damage);
++    }
++    private void join(PlayerEvent.PlayerLoggedInEvent e) {
++        if(!host.isReady()||!(e.getEntity() instanceof ServerPlayer p))return;
++        var user=host.wrap(p);
++        var prior=host.getOnlineUserMap().put(p.getUUID(),user);
++        if(prior!=null)TimedTeleport.retireDirectSession(host,prior);
++        handlePlayerJoin(user);
++    }
++    private void quit(PlayerEvent.PlayerLoggedOutEvent e) {
++        if(!host.isReady()||!(e.getEntity() instanceof ServerPlayer p))return;
++        var user=host.getOnlineUserMap().get(p.getUUID());
++        if(user instanceof ForgePlayer neo&&neo.player()==p){
++            TimedTeleport.retireDirectSession(host,neo);
++            handlePlayerLeave(neo);
++        }
++    }
++    private void respawn(PlayerEvent.PlayerRespawnEvent e) {
++        if(!host.isReady()||!(e.getEntity() instanceof ServerPlayer p))return;
++        var user=host.wrap(p);
++        var prior=host.getOnlineUserMap().put(p.getUUID(),user);
++        if(prior!=null)TimedTeleport.retireDirectSession(host,prior);
++        handlePlayerRespawn(user);
++    }
++    private void death(LivingDeathEvent e) {
++        if(!host.isReady()||!(e.getEntity() instanceof ServerPlayer p))return;
++        var user=host.getOnlineUserMap().get(p.getUUID());
++        if(user instanceof ForgePlayer neo&&neo.player()==p) handlePlayerDeath(neo);
++    }
++    private void damage(LivingDamageEvent e) {
++        if(!host.isReady()||!(e.getEntity() instanceof ServerPlayer p)||e.getAmount()<=0||!host.isWarmingUp(p.getUUID()))return;
++        var user=host.getOnlineUserMap().get(p.getUUID());
++        if(user instanceof ForgePlayer current && current.player()==p && current.currentOnSavedTick(host.getServer()))
++            host.getWarmupDamagedUsers().add(p.getUUID());
++    }
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/ForgePlayer.java
+@@ -0,0 +1,186 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.forge;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.phys.Vec3;
++import net.william278.huskhomes.position.*;
++import net.william278.huskhomes.teleport.TeleportationException;
++import net.william278.huskhomes.trailhome.DirectWarmupMotion;
++import net.minecraft.server.MinecraftServer;
++import net.william278.huskhomes.user.OnlineUser;
++import java.util.*;
++import java.util.concurrent.CompletableFuture;
++
++final class ForgePlayer extends OnlineUser implements DirectWarmupMotion {
++    private final TrailhomeForge120 host;
++    private final ServerPlayer player;
++    private boolean invulnerabilityOwned;
++    private int invulnerabilityEpoch;
++    ForgePlayer(TrailhomeForge120 host, ServerPlayer player) {
++        super(player.getUUID(),player.getGameProfile().getName(),host);
++        this.host=host;this.player=player;
++    }
++    ServerPlayer player(){return player;}
++    private boolean current(){return host.isReady() && host.getOnlineUserMap().get(getUuid())==this;}
++    private boolean onRoster(){
++        var srv=host.getServer();
++        return current() && srv!=null && srv.isSameThread() && srv.getPlayerList().getPlayer(getUuid())==player && player.isAlive();
++    }
++    @Override public Position getPosition(){return host.onServer(()->Position.at(player.getX(),player.getY(),player.getZ(),
++        player.getYRot(),player.getXRot(),TrailhomeForge120.world(player.serverLevel()),host.getServerName()));}
++    @Override public Optional<Position> getBedSpawnPosition(){return host.onServer(()->{
++        var p=player.getRespawnPosition();
++        var level=host.getServer().getLevel(player.getRespawnDimension());
++        return p==null || level==null?Optional.empty():Optional.of(Position.at(p.getX(),p.getY(),p.getZ(),
++            player.getRespawnAngle(),0,TrailhomeForge120.world(level),host.getServerName()));
++    });}
++    @Override public double getHealth(){return host.onServer(()->(double)player.getHealth());}
++    @Override public boolean isPermissionSet(String permission){return explicitPermission(permission).isPresent();}
++    private Optional<Boolean> explicitPermission(String permission) {
++        if(!host.isDependencyAvailable("luckperms")) return Optional.empty();
++        var manager=net.luckperms.api.LuckPermsProvider.get().getUserManager();
++        var user=manager.getUser(getUuid());
++        if(user==null) return Optional.empty();
++        var result=user.getCachedData().getPermissionData().checkPermission(permission);
++        return result==net.luckperms.api.util.Tristate.UNDEFINED?Optional.empty():Optional.of(result.asBoolean());
++    }
++    @Override public boolean hasPermission(String permission) {
++        if(!current()) return false;
++        return explicitPermission(permission).orElseGet(()->{
++            if(host.isDependencyAvailable("luckperms")
++                    && net.luckperms.api.LuckPermsProvider.get().getUserManager().getUser(getUuid())==null) return false;
++            var requiresOp=host.getPermissionDefaults().get(permission);
++            return requiresOp!=null && (!requiresOp || host.onServer(()->player.hasPermissions(3)));
++        });
++    }
++    @Override public Map<String,Boolean> getPermissions(){
++        var out=new HashMap<String,Boolean>();
++        for(String p:host.getPermissionDefaults().keySet()) if(hasPermission(p))out.put(p,true);
++        for(String prefix:List.of("huskhomes.max_homes.","huskhomes.max_public_homes.")) {
++            for(int i=0;i<100;i++){ String p=prefix+i;
++                if(explicitPermission(p).orElse(false))out.put(p,true);
++            }
++        }
++        return Map.copyOf(out);
++    }
++    @Override public CompletableFuture<Void> dismount(){
++        if(host.getServer().isSameThread()) {
++            if(!onRoster()) return CompletableFuture.failedFuture(new IllegalStateException("Stale player"));
++            unmount();
++            return CompletableFuture.completedFuture(null);
++        }
++        return host.getServer().submit(()->{ if(!onRoster()) throw new IllegalStateException("Stale player");unmount(); });
++    }
++    private void unmount(){player.stopRiding();player.getPassengers().forEach(Entity::stopRiding);}
++    @Override public void teleportLocally(Location location,boolean async) throws TeleportationException {
++        if (!Double.isFinite(location.getX()) || !Double.isFinite(location.getY()) || !Double.isFinite(location.getZ()) || !Float.isFinite(location.getYaw()) || !Float.isFinite(location.getPitch()))
++            throw new TeleportationException(TeleportationException.Type.ILLEGAL_TARGET_COORDINATES,host);
++        var result=host.onServer(()->{
++            if(!onRoster() || host.getDatabase()==null || !host.getDatabase().isLoaded())return TeleportationException.Type.TELEPORTER_INVALID;
++            var world=host.level(location.getWorld());
++            if(world==null)return TeleportationException.Type.WORLD_NOT_FOUND;
++            if(!world.getWorldBorder().isWithinBounds(location.getX(),location.getZ()))
++                return TeleportationException.Type.ILLEGAL_TARGET_COORDINATES;
++            unmount();
++            player.fallDistance=0;
++            player.teleportTo(world,location.getX(),location.getY(),location.getZ(),location.getYaw(),location.getPitch());
++            return null;
++        });
++        if(result!=null)throw new TeleportationException(result,host);
++    }
++    @Override public Optional<Position> captureSavedLocation() {
++        return onSavedTick(()->Optional.of(snapshotSaved()));
++    }
++
++    @Override public Optional<Position> moveAndObserveSaved(Location destination) {
++        return moveWarmupSaved(destination,null,false);
++    }
++
++    @Override public Optional<Position> moveWarmupSaved(Location destination,Position start,boolean cancelOnMove) {
++        return onSavedTick(()->moveSavedNow(destination,start,cancelOnMove));
++    }
++
++    @Override public Optional<Position> moveRequest(RequestTarget request,Position start,boolean cancelOnMove) {
++        return onSavedTick(()->{
++            if(!(request.recipient() instanceof ForgePlayer recipient)||recipient.host!=host
++                ||!recipient.currentOnSavedTick(host.getServer()))return Optional.empty();
++            var destination=request.strict()==null?recipient.snapshotSaved():request.strict();
++            return moveSavedNow(destination,start,cancelOnMove);
++        });
++    }
++
++    private Optional<Position> moveSavedNow(Location destination,Position start,boolean cancelOnMove) {
++        var origin=snapshotSaved();
++        if(!DirectWarmupMotion.validOrigin(start,origin,cancelOnMove))return Optional.empty();
++        var target=host.savedLevel(destination.getWorld());
++        if(target==null)throw new TeleportationException(TeleportationException.Type.WORLD_NOT_FOUND,host);
++        if(!Double.isFinite(destination.getX())||!Double.isFinite(destination.getY())||!Double.isFinite(destination.getZ())
++                ||!Float.isFinite(destination.getYaw())||!Float.isFinite(destination.getPitch())
++                ||!target.getWorldBorder().isWithinBounds(destination.getX(),destination.getZ()))
++            throw new TeleportationException(TeleportationException.Type.ILLEGAL_TARGET_COORDINATES,host);
++        unmount();
++        player.fallDistance=0;
++        player.teleportTo(target,destination.getX(),destination.getY(),destination.getZ(),destination.getYaw(),destination.getPitch());
++        return player.serverLevel()==target && Math.abs(destination.getX()-player.getX())<=1e-6
++            && Math.abs(destination.getY()-player.getY())<=1e-6 && Math.abs(destination.getZ()-player.getZ())<=1e-6
++            && Math.abs(Math.IEEEremainder(destination.getYaw()-player.getYRot(),360))<=1e-4
++            && Math.abs(Math.IEEEremainder(destination.getPitch()-player.getXRot(),360))<=1e-4
++            ?Optional.of(origin):Optional.empty();
++    }
++
++    boolean currentOnSavedTick(MinecraftServer server) {
++        return server!=null && host.getServer()==server && server.isSameThread() && host.isReady()
++            && host.getDatabase()!=null && host.getDatabase().isLoaded() && current() && player.isAlive()
++            && server.getPlayerList().getPlayer(getUuid())==player && player.serverLevel().players().contains(player);
++    }
++
++    private Position snapshotSaved() {
++        return Position.at(player.getX(),player.getY(),player.getZ(),player.getYRot(),player.getXRot(),
++            TrailhomeForge120.world(player.serverLevel()),host.getServerName());
++    }
++
++    private Optional<Position> onSavedTick(java.util.function.Supplier<Optional<Position>> action) {
++        final var server=host.getServer();
++        if(server==null)return Optional.empty();
++        var pending=new java.util.concurrent.atomic.AtomicBoolean(true);
++        java.util.function.Supplier<Optional<Position>> execute=()->{
++            if(!pending.get()||!currentOnSavedTick(server))return Optional.empty();
++            return action.get();
++        };
++        if(server.isSameThread())return execute.get();
++        final var callback=server.submit(execute);
++        try{return callback.get();}
++        catch(InterruptedException interrupted){
++            pending.set(false);callback.cancel(false);Thread.currentThread().interrupt();return Optional.empty();
++        }catch(java.util.concurrent.ExecutionException failure){
++            if(failure.getCause() instanceof TeleportationException known)throw known;
++            host.log(java.util.logging.Level.WARNING,"Native saved-destination motion failed",failure.getCause());
++            return Optional.empty();
++        }
++    }
++
++    @Override public void sendPluginMessage(byte[] message){throw new UnsupportedOperationException("Proxy mode is disabled");}
++    @Override public boolean isMoving(){return host.onServer(()->player.getDeltaMovement().horizontalDistanceSqr()>0.0001);}
++    @Override public boolean isVanished(){return false;}
++    @Override public boolean hasInvulnerability(){return host.onServer(()->invulnerabilityOwned);}
++    @Override public void handleInvulnerability(){
++        var duration=20L*host.getSettings().getGeneral().getTeleportInvulnerabilityTime();
++        if(duration<=0)return;
++        host.onServer(()->{
++            if(!current())return null;
++            if(!player.isInvulnerable()) {
++                player.setInvulnerable(true);
++                invulnerabilityOwned=true;
++            }
++            if(invulnerabilityOwned) {
++                int epoch=++invulnerabilityEpoch;
++                host.runSyncDelayed(()->{if(epoch==invulnerabilityEpoch)removeInvulnerabilityIfPermitted();},this,duration);
++            }
++            return null;
++        });
++    }
++    @Override public void removeInvulnerabilityIfPermitted(){
++        host.onServer(()->{if(invulnerabilityOwned)player.setInvulnerable(false);invulnerabilityOwned=false;return null;});
++    }
++    @Override public boolean isValid(){return host.onServer(this::onRoster);}
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/ForgeTasks.java
+@@ -0,0 +1,75 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.forge;
++import net.william278.huskhomes.user.OnlineUser;
++import net.william278.huskhomes.util.Task;
++
++import java.util.concurrent.*;
++import java.util.concurrent.atomic.AtomicBoolean;
++
++final class ForgeTasks {
++    private static final int MAX_QUEUED=1024;
++    private final TrailhomeForge120 host;
++    private final ScheduledThreadPoolExecutor worker=new ScheduledThreadPoolExecutor(1, r->{
++        var t=new Thread(r,"trailhome-db"); t.setDaemon(true);return t;
++    });
++    private final java.util.PriorityQueue<Tick> ticks=new java.util.PriorityQueue<>();
++    private long clock, order;
++    private boolean closed;
++    private record Tick(long tick,long order,Runnable runnable) implements Comparable<Tick> {
++        public int compareTo(Tick b) {int c=Long.compare(tick,b.tick); return c==0 ? Long.compare(order,b.order) : c;}
++    }
++    ForgeTasks(TrailhomeForge120 host) {
++        this.host=host; worker.setRemoveOnCancelPolicy(true);
++        worker.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
++    }
++    private synchronized void schedule(Runnable r,long delay) {
++        if(closed) return;
++        if(ticks.size()>=MAX_QUEUED) throw new RejectedExecutionException("Trailhome tick queue full");
++        ticks.add(new Tick(clock+Math.max(1,delay),order++,r));
++    }
++    void tick() {
++        var run=new java.util.ArrayList<Runnable>();
++        synchronized(this) {
++            clock++;
++            while(!ticks.isEmpty() && ticks.peek().tick<=clock) run.add(ticks.remove().runnable);
++        }
++        for(var r:run) guarded(r);
++    }
++    private void guarded(Runnable r) {
++        try {r.run();} catch(RuntimeException e) {host.log(java.util.logging.Level.SEVERE,"Trailhome scheduled action failed",e);}
++    }
++    Task.Sync sync(Runnable r,OnlineUser owner,long delay) {
++        return new Task.Sync(host,r,delay) {
++            private final AtomicBoolean stopped=new AtomicBoolean();
++            @Override public void cancel(){stopped.set(true);}
++            @Override public void run(){schedule(()->{
++                if(!stopped.get() && (owner==null || host.getOnlineUserMap().get(owner.getUuid())==owner)) r.run();
++            },delay);}
++        };
++    }
++    Task.Async async(Runnable r,long delay) {
++        return new Task.Async(host,r,delay) {
++            private final AtomicBoolean stopped=new AtomicBoolean();
++            private volatile Future<?> handle;
++            @Override public void cancel(){stopped.set(true); if(handle!=null)handle.cancel(false);}
++            @Override public void run(){synchronized(ForgeTasks.this){
++                if(closed) throw new RejectedExecutionException("Trailhome is stopping");
++                if(worker.getQueue().size()>=MAX_QUEUED) throw new RejectedExecutionException("Trailhome DB queue full");
++                handle=worker.schedule(()->{if(!stopped.get())guarded(r);},Math.max(0,delay)*50L,TimeUnit.MILLISECONDS);
++            }}
++        };
++    }
++    Task.Repeating repeating(Runnable r,long delay) {
++        return new Task.Repeating(host,r,delay) {
++            private final AtomicBoolean stopped=new AtomicBoolean();
++            @Override public void cancel(){stopped.set(true);}
++            @Override public void run(){schedule(()->{
++                if(!stopped.get()) {
++                    r.run();
++                    run();
++                }
++            },delay);}
++        };
++    }
++    synchronized void close(){closed=true;ticks.clear();worker.shutdownNow();}
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/ForgeTrailhomeAPI.java
+@@ -0,0 +1,7 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.forge;
++import net.william278.huskhomes.api.BaseHuskHomesAPI;
++public final class ForgeTrailhomeAPI extends BaseHuskHomesAPI {
++    private ForgeTrailhomeAPI(TrailhomeForge120 host) { super(host); }
++    static void initialize(TrailhomeForge120 host) { instance=new ForgeTrailhomeAPI(host); }
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/SavedDimension.java
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.forge;
++
++import java.nio.charset.StandardCharsets;
++import java.util.UUID;
++import net.minecraft.resources.ResourceLocation;
++import net.william278.huskhomes.position.World;
++
++final class SavedDimension {
++    private SavedDimension() {}
++
++    static World world(ResourceLocation id) {
++        final String name=id.getNamespace().equals("minecraft")?id.getPath():id.toString();
++        return World.from(name,UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)),World.Environment.match(name));
++    }
++
++    static boolean matches(World expected,ResourceLocation id) {
++        final var actual=world(id);
++        return actual.getName().equals(expected.getName()) && actual.getUuid().equals(expected.getUuid());
++    }
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/java/net/william278/huskhomes/forge/TrailhomeForge120.java
+@@ -0,0 +1,253 @@
++// SPDX-License-Identifier: Apache-2.0
++package net.william278.huskhomes.forge;
++
++import com.mojang.logging.LogUtils;
++import lombok.Getter;
++import lombok.Setter;
++import net.kyori.adventure.platform.AudienceProvider;
++import net.minecraft.commands.CommandSourceStack;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.MinecraftServer;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraftforge.api.distmarker.Dist;
++import net.minecraftforge.fml.ModList;
++import net.minecraftforge.fml.common.Mod;
++import net.minecraftforge.fml.loading.FMLPaths;
++import net.minecraftforge.common.MinecraftForge;
++import net.minecraftforge.event.RegisterCommandsEvent;
++import net.minecraftforge.event.server.ServerStartingEvent;
++import net.minecraftforge.event.server.ServerStoppingEvent;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.fml.loading.FMLEnvironment;
++import net.minecraftforge.server.ServerLifecycleHooks;
++import net.william278.desertwell.util.Version;
++import net.william278.huskhomes.HuskHomes;
++import net.william278.huskhomes.command.Command;
++import net.william278.huskhomes.command.ForgeCommonCommandAdapter;
++import net.william278.huskhomes.config.*;
++import net.william278.huskhomes.database.Database;
++import net.william278.huskhomes.hook.Hook;
++import net.william278.huskhomes.listener.EventListener;
++import net.william278.huskhomes.manager.Manager;
++import net.william278.huskhomes.network.Broker;
++import net.william278.huskhomes.position.*;
++import net.william278.huskhomes.random.RandomTeleportEngine;
++import net.william278.huskhomes.user.*;
++import net.william278.huskhomes.util.*;
++import net.william278.toilet.Toilet;
++
++import java.io.InputStream;
++import java.net.URLDecoder;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Path;
++import java.util.*;
++import java.util.concurrent.*;
++import java.util.function.Supplier;
++import java.util.logging.Level;
++import java.util.stream.StreamSupport;
++
++@Getter
++@Mod("trailhome")
++public final class TrailhomeForge120 implements HuskHomes, ForgeEvents {
++    private static final org.slf4j.Logger LOG = LogUtils.getLogger();
++    private static volatile TrailhomeForge120 instance;
++    private final Map<UUID,OnlineUser> onlineUserMap = new ConcurrentHashMap<>();
++    private final Map<String,List<User>> globalUserList = new ConcurrentHashMap<>();
++    private final Set<SavedUser> savedUsers = ConcurrentHashMap.newKeySet();
++    private final Set<UUID> currentlyOnWarmup = ConcurrentHashMap.newKeySet();
++    private final Set<UUID> warmupDamagedUsers = ConcurrentHashMap.newKeySet();
++    private final Map<String,Boolean> permissionDefaults = new ConcurrentHashMap<>();
++    private final List<Command> commands = new ArrayList<>();
++    private final ForgeTasks tasks = new ForgeTasks(this);
++    private volatile MinecraftServer server;
++    private volatile boolean ready;
++    @Setter private Settings settings;
++    @Setter private Locales locales;
++    @Setter private Database database;
++    @Setter private Manager manager;
++    @Setter private RandomTeleportEngine randomTeleportEngine;
++    @Setter private Set<Hook> hooks = new HashSet<>();
++    @Setter private UnsafeBlocks unsafeBlocks;
++    @Setter private Server serverName;
++    @Setter private Spawn serverSpawn;
++    private ForgeAudiences audiences;
++
++    public TrailhomeForge120() {
++        if(FMLEnvironment.dist!=Dist.DEDICATED_SERVER)return;
++        instance = this;
++        load();
++        loadCommands();
++        MinecraftForge.EVENT_BUS.addListener(this::commands);
++        MinecraftForge.EVENT_BUS.addListener(this::starting);
++        MinecraftForge.EVENT_BUS.addListener(this::stopping);
++        MinecraftForge.EVENT_BUS.addListener(this::tick);
++        createListener().register();
++    }
++    public static TrailhomeForge120 instance() { return Objects.requireNonNull(instance); }
++    private void commands(RegisterCommandsEvent event) {
++        new ForgeCommonCommandAdapter(this::resolve).register(event,List.copyOf(commands));
++    }
++    private void starting(ServerStartingEvent event) {
++        this.server=event.getServer();
++        validateConfiguration();
++        this.audiences = new ForgeAudiences(this);
++        // Listener is registered once in the mod constructor, not per world.
++        enable();
++        ready=true;
++    }
++    private void stopping(ServerStoppingEvent event) {
++        if (server != event.getServer()) return;
++        ready=false;
++        onlineUserMap.values().forEach(user->net.william278.huskhomes.teleport.TimedTeleport.retireDirectSession(this,user));
++        cancelTasks();
++        shutdown();
++        if(audiences!=null) audiences.close();
++        onlineUserMap.clear();
++        savedUsers.clear();
++        currentlyOnWarmup.clear();
++        warmupDamagedUsers.clear();
++        server=null;
++    }
++    private void tick(TickEvent.ServerTickEvent event) {
++        if (event.phase==TickEvent.Phase.END && ServerLifecycleHooks.getCurrentServer()==server && ready) tasks.tick();
++    }
++
++    private void validateConfiguration() {
++        if(settings.getDatabase().getType()!=Database.Type.MARIADB)
++            throw new IllegalStateException("Trailhome Forge requires an explicit MariaDB configuration; no fallback");
++        if(settings.getCrossServer().isEnabled() || settings.getEconomy().isEnabled())
++            throw new IllegalStateException("This candidate cannot safely run cross-server routing or a paid economy");
++        var parameters=settings.getDatabase().getCredentials().getParameters();
++        if (parameters==null || !parameters.startsWith("?")) throw new IllegalStateException("MariaDB requires sslMode=verify-full");
++        Map<String,String> parsed=new HashMap<>();
++        for(String p:parameters.substring(1).split("&",-1)) {
++            var parts=p.split("=",2);
++            if(parts.length!=2) throw new IllegalStateException("Malformed MariaDB parameter");
++            var key=URLDecoder.decode(parts[0],StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
++            var value=URLDecoder.decode(parts[1],StandardCharsets.UTF_8);
++            if(!Set.of("sslmode","serversslcert","connecttimeout","sockettimeout").contains(key)
++                    || parsed.put(key,value)!=null) throw new IllegalStateException("Unsupported or repeated MariaDB parameter");
++        }
++        if (!"verify-full".equals(parsed.get("sslmode")))
++            throw new IllegalStateException("MariaDB requires sslMode=verify-full");
++    }
++
++    private CommandUser resolve(CommandSourceStack source) {
++        if(!ready || database==null || !database.isLoaded() || source.getServer()!=server) return null;
++        if(source.getPlayer()!=null) {
++            var user=onlineUserMap.get(source.getPlayer().getUUID());
++            return user instanceof ForgePlayer neo && neo.player()==source.getPlayer() ? neo : null;
++        }
++        // Only the actual console resolves to the unrestricted common console user.
++        return source.getEntity()==null && source.hasPermission(4) && source.getTextName().equals("Server")
++                ? getConsole() : null;
++    }
++    public ForgePlayer wrap(net.minecraft.server.level.ServerPlayer player) { return new ForgePlayer(this,player); }
++
++    @Override public void registerCommands(List<Command> list) {
++        commands.addAll(list);
++        for (Command c:list) {
++            permissionDefaults.put(c.getPermission(),c.isOperatorCommand());
++            permissionDefaults.putAll(c.getAdditionalPermissions());
++        }
++    }
++    @Override public void disablePlugin() { ready=false; throw new IllegalStateException("Trailhome failed to start safely; see earlier diagnostic"); }
++    @Override public void loadAPI() { ForgeTrailhomeAPI.initialize(this); }
++    @Override public void loadMetrics() { }
++    @Override public void loadListeners() { }
++    @Override public EventListener createListener() { return new ForgeListener(this); }
++    @Override public Optional<Broker> getBroker() { return Optional.empty(); }
++    @Override public void setBroker(Broker value) { if (value!=null) throw new UnsupportedOperationException("Network broker not implemented"); }
++    @Override public void setupPluginMessagingChannels() { throw new UnsupportedOperationException("Network broker not implemented"); }
++    @Override public void closeBroker() { }
++    @Override public void closeDatabase() { if(database!=null) database.close(); }
++    @Override public Optional<Spawn> getServerSpawn() {return Optional.ofNullable(serverSpawn);}
++    @Override public String getServerName() {return serverName==null ? "server" : serverName.getName();}
++    @Override public TrailhomeForge120 getPlugin() {return this;}
++    @Override public ConsoleUser getConsole(){return new ConsoleUser(getAudiences().console());}
++    @Override public OnlineUser getOnlineUser(UUID uuid){return Optional.ofNullable(onlineUserMap.get(uuid)).orElseThrow(()->new IllegalArgumentException("Player is not online"));}
++    @Override public void checkForUpdates(){ }
++    @Override public AudienceProvider getAudiences() {return Objects.requireNonNull(audiences);}
++    @Override public void loadSettings() {
++        var file=getConfigDirectory().resolve("config.yml");
++        var noLinks=java.nio.file.LinkOption.NOFOLLOW_LINKS;
++        if(!java.nio.file.Files.isRegularFile(file,noLinks))
++            throw new IllegalStateException("Provision a regular config/huskhomes/config.yml before starting Trailhome");
++        try(var in=java.nio.file.Files.newInputStream(file,noLinks)) {
++            setSettings(de.exlll.configlib.YamlConfigurations.read(in,Settings.class,
++                builder->builder.charset(StandardCharsets.UTF_8).setNameFormatter(de.exlll.configlib.NameFormatters.LOWER_UNDERSCORE)));
++            Home.setDelimiter(getSettings().getGeneral().getHomeDelimiter());
++        } catch(java.io.IOException e) { throw new IllegalStateException("Cannot read Trailhome configuration safely",e); }
++    }
++    @Override public Path getConfigDirectory() {return FMLPaths.CONFIGDIR.get().resolve("huskhomes");}
++    @Override public InputStream getResource(String name) {return getClass().getClassLoader().getResourceAsStream(name);}
++    @Override public Version getPluginVersion() {return Version.fromString("4.11.2-forge120-recovery");}
++    @Override public Version getMinecraftVersion() {return Version.fromString("1.20.1");}
++    @Override public String getServerType() {return "Forge 47.4.23";}
++    @Override public boolean isDependencyAvailable(String name) {return name.equalsIgnoreCase("luckperms")&&ModList.get().isLoaded("luckperms");}
++    @Override public Toilet getToilet() {throw new UnsupportedOperationException("External support dumps are disabled");}
++    @Override public String createDump(CommandUser user) {throw new UnsupportedOperationException("External support dumps are disabled");}
++    @Override public void log(Level level,String message,Throwable... failures) {
++        Throwable failure=failures.length==0?null:failures[0];
++        if(level.intValue()>=Level.SEVERE.intValue())LOG.error(message,failure);
++        else if(level.intValue()>=Level.WARNING.intValue())LOG.warn(message,failure);
++        else LOG.info(message,failure);
++    }
++    @Override public List<World> getWorlds() {
++        return onServer(()->StreamSupport.stream(server.getAllLevels().spliterator(),false).map(TrailhomeForge120::world).toList());
++    }
++    public static World world(ServerLevel level) {
++        return SavedDimension.world(level.dimension().location());
++    }
++    ServerLevel savedLevel(World expected) {
++        if(expected==null||server==null||!server.isSameThread())return null;
++        final var level=level(expected);
++        return level!=null&&SavedDimension.matches(expected,level.dimension().location())?level:null;
++    }
++    public ServerLevel level(World world) {
++        if(world==null||server==null||!server.isSameThread())return null;
++        var id=ResourceLocation.tryParse(world.getName());
++        if(id==null)return null;
++        var found=server.getLevel(ResourceKey.create(Registries.DIMENSION,id));
++        if(found==null||!world(found).getUuid().equals(world.getUuid())||!world(found).getName().equals(world.getName()))return null;
++        return found;
++    }
++    @Override public void setWorldSpawn(Position pos) {
++        onServer(()->{var level=level(pos.getWorld());
++            if(level==null) throw new IllegalArgumentException("Unknown configured spawn dimension");
++            if(level==server.overworld())level.setDefaultSpawnPos(BlockPos.containing(pos.getX(),pos.getY(),pos.getZ()),pos.getYaw());
++            return null;
++        });
++    }
++    public <T>T onServer(Supplier<T> op) {
++        var running=Objects.requireNonNull(server,"No active Trailhome server");
++        if(running.isSameThread()) return op.get();
++        return running.submit(op).join();
++    }
++    @Override public CompletableFuture<Optional<Location>> findSafeGroundLocation(Location origin) {
++        return server.submit(()->{
++            var level=level(origin.getWorld());
++            if(level==null) return Optional.empty();
++            var base=BlockPos.containing(origin.getX(),origin.getY(),origin.getZ());
++            for(int dy=0;dy<=4;dy++) for(int sign:new int[]{1,-1}) {
++                var p=base.offset(0,sign*dy,0);
++                if(p.getY()<=level.getMinBuildHeight() || p.getY()+1>=level.getMaxBuildHeight()
++                   || !level.getWorldBorder().isWithinBounds(p) || !level.hasChunkAt(p)) continue;
++                if(level.getBlockState(p.below()).isSolidRender(level,p.below())
++                   && level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()
++                   && level.getFluidState(p).isEmpty() && level.getFluidState(p.above()).isEmpty()
++                   && isBlockSafeForStanding(BuiltInRegistries.BLOCK.getKey(level.getBlockState(p.below()).getBlock()).toString()))
++                    return Optional.of(Location.at(p.getX()+.5,p.getY(),p.getZ()+.5,origin.getWorld()));
++            }
++            return Optional.empty();
++        });
++    }
++    @Override public Task.Sync getSyncTask(Runnable runnable, OnlineUser user,long delayTicks) { return tasks.sync(runnable,user,delayTicks); }
++    @Override public Task.Async getAsyncTask(Runnable runnable,long delayTicks) { return tasks.async(runnable,delayTicks); }
++    @Override public Task.Repeating getRepeatingTask(Runnable runnable,long repeatingTicks) { return tasks.repeating(runnable,repeatingTicks); }
++    @Override public void cancelTasks() { tasks.close(); }
++}
+--- /dev/null
++++ b/trailhome/forge120/src/main/resources/META-INF/mods.toml
+@@ -0,0 +1,20 @@
++modLoader="javafml"
++loaderVersion="[47,48)"
++license="Apache-2.0"
++[[mods]]
++modId="trailhome"
++version="4.11.2-forge120-recovery"
++displayName="Trailhome"
++description="Private Forge 1.20.1 Trailhome startup and MariaDB qualification."
++[[dependencies.trailhome]]
++modId="forge"
++mandatory=true
++versionRange="[47.4.23,48)"
++ordering="NONE"
++side="SERVER"
++[[dependencies.trailhome]]
++modId="minecraft"
++mandatory=true
++versionRange="[1.20.1,1.20.2)"
++ordering="NONE"
++side="SERVER"

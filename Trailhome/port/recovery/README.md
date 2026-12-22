@@ -1,0 +1,25 @@
+# Trailhome native source overlay
+
+This is the recovery source for Trailhome's MariaDB-backed server mod. The patches target [HuskHomes 4.11.2](https://github.com/WiIIiam278/HuskHomes/tree/e214eb17c6c45ea1388e62ce09eab447f876e328). They preserve the common code and independent loader adapters, rather than four copies of the same database and teleport logic.
+
+| Patch | Source |
+| --- | --- |
+| 01-common | MariaDB database provider and DDL, home/warp creation, direct saved positions, teleport requests and warmups, scoped warp directory, confirmed bulk deletion |
+| 02-forge119 | Forge 1.19.2 native commands, events, players, tasks and mod descriptor |
+| 03-forge120 | Forge 1.20.1 native commands, events, players, tasks and mod descriptor |
+| 04-neoforge121 | NeoForge 1.21.1 adapters, including custom-dimension spawn isolation |
+| 05-fabric121 | Fabric 1.21.1 intermediary-namespace saved-location and spawn helpers, with tools for wiring the pinned upstream adapter |
+
+## Reconstruct the source
+
+From a clean upstream checkout at the pinned commit, run:
+
+```sh
+python3 /path/to/Trailhome/port/recovery/apply.py
+```
+
+The helper checks the source revision, working tree and patch hashes before making changes. All paths stay in the upstream checkout. Do not apply the separate warp-directory increment on top: it is already included here. Original upstream code not changed by these patches stays in the upstream repository; native additions are under `trailhome/`.
+
+The common and native sources were compiled against the four target loader APIs: Forge 43.5.2 and 47.4.23 with Java 17 output; NeoForge 21.1.250 and Fabric 1.21.1 with Java 21. This is source recovery, not a standalone distribution build. It does not ship vendor inputs or replace upstream's packaging with a finished four-loader release pipeline. Compile checks are not a substitute for gameplay testing.
+
+See [NOTICE](NOTICE) and [LICENSE](LICENSE).
