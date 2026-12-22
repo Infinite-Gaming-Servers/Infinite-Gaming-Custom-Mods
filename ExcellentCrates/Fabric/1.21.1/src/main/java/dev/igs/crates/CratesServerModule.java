@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.class_2960;
 
-/** Sole server entrypoint. Opens no network/SQL service and registers no granting or mutating command. */
+/** Dedicated server entrypoint for previews, key management and opt-in ledger play. */
 public final class CratesServerModule implements DedicatedServerModInitializer {
     private static final class_2960 AFTER_DEFAULT=class_2960.method_60655("igs_crates","read_only_commands");
     private final FabricPreview browser=new FabricPreview();
