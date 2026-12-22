@@ -29,7 +29,7 @@ public final class NeoPreview {
         if (reader != null) reader.close();
         reader = new CatalogueReader();
         if (keys != null) keys.close();
-        keys = new KeyCommands<>(source -> allowed(source, CratePermission.KEYS),
+        keys = new KeyCommands<>(this::allowed,
             source -> source.getPlayer().getUUID(), NeoPreview::feedback, s::execute);
         UpstreamCatalogue view=UpstreamCatalogue.empty();
         try {
@@ -43,7 +43,7 @@ public final class NeoPreview {
         if (!register(d,this::permit,s -> allowed(s, CratePermission.STATUS),this::catalogue,(source,row)->present(source,row,PreviewMenu.View.REWARDS),
             (source,row)->present(source,row,PreviewMenu.View.MILESTONES))) return;
         var browse = d.getRoot().getChild("igscrates").getChild("browse");
-        KeyCommands.register(browse, source -> allowed(source, CratePermission.KEYS), () -> keys);
+        KeyCommands.register(browse, this::allowed, () -> keys);
         browse.addChild(literal("reload").requires(s -> allowed(s, CratePermission.RELOAD))
             .executes(ctx -> refresh(ctx.getSource(), CratePermission.RELOAD)).build());
         browse.addChild(literal("validate").requires(s -> allowed(s, CratePermission.VALIDATE))

@@ -7,7 +7,9 @@ import net.luckperms.api.util.Tristate;
 /** Only query loaded online users. Never perform storage lookups on the server thread. */
 enum CratePermission {
     RELOAD("igs.crates.admin.reload"),
-    KEYS("igs.crates.admin.keys"),
+    KEY_BALANCE("igs.crates.admin.keys.balance"),
+    KEY_GIVE("igs.crates.admin.keys.give"),
+    KEY_TAKE("igs.crates.admin.keys.take"),
     STATUS("igs.crates.admin.status"),
     VALIDATE("igs.crates.admin.validate");
 
@@ -16,6 +18,10 @@ enum CratePermission {
 
     CratePermission(String node) {
         this.node = node;
+    }
+
+    static CratePermission keyAction(int sign) {
+        return sign == 0 ? KEY_BALANCE : sign > 0 ? KEY_GIVE : KEY_TAKE;
     }
 
     boolean allows(UUID player, boolean operator, boolean installed) {
@@ -37,6 +43,8 @@ enum CratePermission {
             if (options.isEmpty()) return false;
             var data = user.getCachedData().getPermissionData(options.get());
             var decision = data.checkPermission(node);
+            if (decision == Tristate.UNDEFINED && node.startsWith("igs.crates.admin.keys."))
+                decision = data.checkPermission("igs.crates.admin.keys");
             if (decision == Tristate.UNDEFINED) decision = data.checkPermission(ADMIN);
             return decision == Tristate.UNDEFINED ? operator : decision == Tristate.TRUE;
         }
