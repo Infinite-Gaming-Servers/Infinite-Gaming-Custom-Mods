@@ -51,6 +51,11 @@ final class PricePreviewTest {
         var free = read("", new ArrayList<>());
         check("Missing price options leaves the original free preview", free.prices().isEmpty() && free.gate().isEmpty());
 
+        var physical = UpstreamCatalogue.parse(SETTINGS,Map.of("normal","Name: Physical\nVirtual: false\nItemData: {Provider: vanilla, Data: {DataVersion: 4556, Value: '{count:1,id:\"minecraft:tripwire_hook\"}'}}\n"),
+                Map.of("garden",source(SINGLE)),new ArrayList<UpstreamCatalogue.Picture>()::add)
+            .crate("garden").orElseThrow();
+        check("Imported physical key cannot become virtual payment",
+            physical.prices().getFirst().entries().getFirst().key().physical() && ConfiguredOffer.from(physical).isEmpty());
         var single = read(SINGLE, new ArrayList<>());
         check("Single virtual key still projects the same reward", ConfiguredOffer.from(single).orElseThrow()
             .describe("prize").orElseThrow().quantity() == 4 && single.gate().orElseThrow().key().id().equals("normal"));

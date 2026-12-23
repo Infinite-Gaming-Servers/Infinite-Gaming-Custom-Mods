@@ -79,7 +79,7 @@ final class PreviewMenu extends ChestMenu {
                 var option=crate.prices().get(start+slot);
                 var details=new ArrayList<String>();
                 details.add("All entries in this option are required:");
-                for(var e:option.entries())details.add(e.amount()+" x "+e.key().name()+" ["+e.key().id()+"]");
+                for(var e:option.entries())details.add(e.amount()+" x "+(e.key().physical()?"physical ":"")+e.key().name()+" ["+e.key().id()+"]");
                 details.add("Read-only. No balance check or payment.");
                 var icon=option.icon().map(p->p.nativeStack()).orElseGet(()->new ItemStack(Items.PAPER));
                 surface.setItem(slot,describe(icon,option.name(),details));
@@ -114,7 +114,7 @@ final class PreviewMenu extends ChestMenu {
             if(crate.prices().isEmpty())lore.add("Configured cost: none");
             else if(crate.prices().size()==1&&crate.prices().get(0).entries().size()==1){
                 var g=crate.prices().get(0).entries().get(0);
-                lore.add("Configured cost: "+g.amount()+" virtual key(s) of "+g.key().name());
+                lore.add("Configured cost: "+g.amount()+(g.key().physical()?" physical key of ":" virtual key(s) of ")+g.key().name());
             }else lore.add("Configured payment options: "+crate.prices().size()+" (see price details)");
             if(crate.cooldownSeconds()>0)lore.add("Configured cooldown: "+crate.cooldownSeconds()+"s");
             if(crate.openingLimit()>0)lore.add("Configured opening limit: "+crate.openingLimit());

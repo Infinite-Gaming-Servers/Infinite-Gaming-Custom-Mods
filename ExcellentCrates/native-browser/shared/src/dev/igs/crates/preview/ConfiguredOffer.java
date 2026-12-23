@@ -26,7 +26,7 @@ public final class ConfiguredOffer {
            ||c.openingLimit()<1||c.openingLimit()>99_999||c.cooldownSeconds()<1||c.cooldownSeconds()>2_592_000
            ||c.odds().isEmpty()||c.odds().size()>128)return Optional.empty();
         var gate=c.prices().get(0).entries().get(0);
-        if(gate.amount()!=1)return Optional.empty();
+        if(gate.key().physical()||gate.amount()!=1)return Optional.empty();
         var options=new ArrayList<Option>();
         for(var row:c.odds()){
             var r=row.reward();
