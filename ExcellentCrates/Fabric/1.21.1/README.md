@@ -8,17 +8,17 @@ Keep this disabled on production servers. The protected-save research route stay
 
 On an isolated authenticated dedicated server, configure the key service below. Have a migration account install `opening.sql` and `reconcile.sql` once after the voting key schema and `admin-keys.sql`. Grant the runtime account SELECT, INSERT and UPDATE on crate_order, crate_progress and crate_voucher. Reserve reconciliation access for a separate operator. Set `IGS_CRATES_PLAY=enabled` before startup. Grant `igs.crates.play` to participating players in LuckPerms. An explicit denial wins, an undefined node falls back to operator level 2, and staff grants do not implicitly grant play. Commands require a direct connected player.
 
-Use a new full UUID for each purchase or withdrawal. Reuse the same UUID on retry. The following commands assume a configured crate with one enabled price and a single virtual key cost entry.
+Use a new full UUID for each purchase or withdrawal. Reuse the same UUID on retry. For multiple enabled prices include the 1-based option number in preview order. A price may require up to four distinct keys. All entries are debited together.
 
 ```text
-/igscrates play open <crate> <request-uuid>
+/igscrates play open <crate> <request-uuid> [price]
 /igscrates play withdraw <key> <request-uuid>
-/igscrates play physical <crate> <request-uuid>
+/igscrates play physical <crate> <request-uuid> [price]
 /igscrates play inbox
 /igscrates play claim <request-uuid>
 ```
 
-Open spends the configured quantity. Withdraw converts one virtual key into a claimable, owner-bound tripwire hook. Claim it and hold it in your main hand for physical openings costing exactly one matching key. The server records one redemption per serial. Copies and stale hooks cannot buy another reward. This is a native voucher format. External physical key definitions, arbitrary hooks and alternate or compound prices are unsupported.
+Open spends the configured quantity. Withdraw converts one virtual key into a claimable, owner-bound tripwire hook. Claim it and hold it in your main hand to substitute it for the first entry costing one matching key. Other entries are charged to virtual balances. The server records one redemption per serial. Copies and stale hooks cannot buy another reward. This is a native voucher format. Arbitrary hooks are refused.
 
 Each purchase records the chosen stacks and any milestone before a claim. Limits use a fixed window from its first purchase, or a lifetime cap when no cooldown is configured. A bundle and its milestone must fit in 36 slots. Empty one slot per stack before claiming. A full inventory returns the claim to READY without inserting a partial bundle. Inbox lists up to ten outstanding requests. Retrying a completed purchase returns its prior state.
 
@@ -121,7 +121,7 @@ For consecutive item-currency purchases, [the repeat-opening fixture](qa/opening
 
 ## Virtual key regression test
 
-Use a disposable MariaDB instance with verified TLS. Create an empty voting key schema, apply `admin-keys.sql` and `opening.sql`, insert realm singleton `(1,'test')` and catalogue key `normal`. Configure the five IGS_CRATES environment variables for that test database only. This test creates balances and receipts. Discard the database after each run.
+Use a disposable MariaDB instance with verified TLS. Create an empty voting key schema, apply `admin-keys.sql` and `opening.sql`, insert realm singleton `(1,'test')` and catalogue keys `normal` and `bonus`. Configure the five IGS_CRATES environment variables for that test database only. This test creates balances and receipts. Discard the database after each run.
 
 Set CP to the built runtime module, Minecraft runtime libraries, SnakeYAML Engine and Brigadier JAR separated by the platform classpath separator. With JDK 21 on Unix run
 
