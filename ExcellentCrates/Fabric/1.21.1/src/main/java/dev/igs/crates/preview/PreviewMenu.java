@@ -82,7 +82,7 @@ final class PreviewMenu extends class_1707 {
         }else{
             if(crate.prices().size()==1&&crate.prices().getFirst().entries().size()==1){
                 var cost=crate.prices().getFirst().entries().getFirst();
-                lore.add("Configured cost: "+cost.amount()+" virtual key(s) of "+cost.key().name());
+                lore.add("Configured cost: "+cost.amount()+(cost.key().physical()?" physical key of ":" virtual key(s) of ")+cost.key().name());
             }else if(!crate.prices().isEmpty()){
                 lore.add("Configured payment options: "+crate.prices().size());
             }else if(crate.itemFee().isPresent()){
@@ -108,7 +108,7 @@ final class PreviewMenu extends class_1707 {
         for(var option:crate.prices()){
             var lore=new ArrayList<String>();
             lore.add("All entries in this option are required:");
-            for(var entry:option.entries())lore.add(entry.amount()+" x "+entry.key().name()+" ["+entry.key().id()+"]");
+            for(var entry:option.entries())lore.add(entry.amount()+" x "+(entry.key().physical()?"physical ":"")+entry.key().name()+" ["+entry.key().id()+"]");
             var icon=option.icon().map(p->p.nativeStack(registries)).orElseGet(()->new class_1799(class_1802.field_8407));
             surface.method_5447(slot++,describe(icon,option.name(),lore));
         }

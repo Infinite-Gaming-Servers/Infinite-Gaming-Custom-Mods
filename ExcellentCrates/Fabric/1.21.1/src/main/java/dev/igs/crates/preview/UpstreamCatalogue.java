@@ -29,7 +29,9 @@ final class UpstreamCatalogue {
             return value;
         }
     }
-    record Key(String id,String name){}
+    record Key(String id,String name,boolean physical){
+        Key(String id,String name){this(id,name,false);}
+    }
     record Gate(Key key,int amount){}
     record Price(String name,Optional<Picture> icon,List<Gate> entries){
         Price{entries=List.copyOf(entries);}
@@ -144,10 +146,14 @@ final class UpstreamCatalogue {
         var keys=new HashMap<String,Key>();
         sourceKeys.forEach((k,v)->{
             var m=fields(doc(v),"Name","Virtual","ItemData","ItemStackable");
-            require(bool(m.get("Virtual")),"PHYSICAL_KEY");
-            if(m.containsKey("ItemData"))picture(m.get("ItemData"),verify);
+            boolean physical=!bool(m.get("Virtual"));
+            if(physical) require(m.containsKey("ItemData"),"PHYSICAL_KEY");
+            if(m.containsKey("ItemData")){
+                var carrier=picture(m.get("ItemData"),verify);
+                if(physical) require(carrier.count()==1,"PHYSICAL_KEY");
+            }
             if(m.containsKey("ItemStackable"))bool(m.get("ItemStackable"));
-            keys.put(id(k),new Key(k,literal(m.get("Name"))));
+            keys.put(id(k),new Key(k,literal(m.get("Name")),physical));
         });
         var catalogue=new TreeMap<String,Crate>();
         sourceCrates.forEach((k,y)->catalogue.put(id(k),crate(k,doc(y),tier,keys,verify,milestoneSetting,currencies)));
@@ -238,6 +244,10 @@ final class UpstreamCatalogue {
                 require(key!=null,"UNRESOLVED_KEY");
                 require(seen.add(key.id()),"DUPLICATE_PRICE_KEY");
                 costs.add(new Gate(key,price.amount()));
+            }
+            if(enabled){
+                for(int i=0;i<costs.size();i++) if(costs.get(i).key().physical())
+                    require(i==0 && costs.get(i).amount()==1,"PHYSICAL_KEY");
             }
             if(enabled)prices.add(new Price(name,icon,costs));
         }

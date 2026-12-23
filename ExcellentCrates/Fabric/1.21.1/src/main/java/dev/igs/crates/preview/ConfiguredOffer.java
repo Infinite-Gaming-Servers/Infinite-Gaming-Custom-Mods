@@ -61,6 +61,7 @@ public final class ConfiguredOffer {
     }
     private static Optional<QuoteBasis> basis(UpstreamCatalogue.Crate c,boolean item){
         var fee=c.itemFee().orElse(null);var gate=c.gate().orElse(null);
+        if(gate!=null&&gate.key().physical())return Optional.empty();
         if((item?fee==null||gate!=null:gate==null||gate.amount()!=1)||c.cooldownSeconds()<1||c.cooldownSeconds()>2_592_000
                 ||c.openingLimit()<1||c.openingLimit()>99_999||c.milestones().visible()||c.odds().size()>128) return Optional.empty();
         var options=new ArrayList<Option>();
