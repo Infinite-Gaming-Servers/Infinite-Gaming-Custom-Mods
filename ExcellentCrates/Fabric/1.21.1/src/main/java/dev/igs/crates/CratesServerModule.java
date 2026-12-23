@@ -17,6 +17,8 @@ public final class CratesServerModule implements DedicatedServerModInitializer {
             FabricStart.recordStartup(s);
             browser.start(s);
         });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register(
+            (handler,sender,server) -> browser.recover(handler.field_14140));
         ServerLifecycleEvents.SERVER_STOPPING.register(browser::stop);
         CommandRegistrationCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE,AFTER_DEFAULT);
         CommandRegistrationCallback.EVENT.register(AFTER_DEFAULT,(d,r,env)->browser.registerCurrent(d));

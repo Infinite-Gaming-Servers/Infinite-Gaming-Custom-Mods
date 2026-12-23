@@ -106,6 +106,37 @@ final class KeyCommands<S> implements AutoCloseable {
         return 0;
     }
 
+    static final String RECEIPT = "igs.crates.claim.";
+
+    void recover(UUID player, java.util.Set<String> tags, Consumer<String> clear) {
+        var receipts = new java.util.HashMap<UUID,String>();
+        for (String tag : tags) {
+            if (!tag.startsWith(RECEIPT) || tag.length() != RECEIPT.length()+36) continue;
+            try {
+                UUID id = UUID.fromString(tag.substring(RECEIPT.length()));
+                if (tag.equals(RECEIPT+id)) receipts.put(id,tag);
+            } catch (IllegalArgumentException unrelated) { /* Leave unrelated tags alone. */ }
+        }
+        try {
+            worker.execute(() -> {
+                if (closed) return;
+                try {
+                    new OpeningLedger(connect()).recover(player,receipts.keySet());
+                    server.execute(() -> {
+                        if (!closed) receipts.values().forEach(clear);
+                    });
+                } catch (Exception | LinkageError failure) {
+                    release();
+                    System.getLogger("IGS Crates").log(System.Logger.Level.WARNING,
+                        "Claim recovery unavailable. Receipts retained for next login.");
+                }
+            });
+        } catch (RejectedExecutionException busy) {
+            System.getLogger("IGS Crates").log(System.Logger.Level.WARNING,
+                "Recovery queue full. Receipts retained for next login.");
+        }
+    }
+
     interface Operation<R> { R run(OpeningLedger ledger) throws Exception; }
 
     <R> int job(S source, Predicate<S> live, Operation<R> work, Consumer<R> done) {
