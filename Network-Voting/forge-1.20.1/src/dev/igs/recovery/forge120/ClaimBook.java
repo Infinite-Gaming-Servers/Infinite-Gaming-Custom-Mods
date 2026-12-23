@@ -11,6 +11,8 @@ final class ClaimBook<P,H> {
         final UUID owner;
         final P player;
         final H handler;
+        private long scheduled=-1,manualAt;
+        private int failures;
         private final AtomicBoolean active = new AtomicBoolean(true);
         private final AtomicBoolean running = new AtomicBoolean();
         Token(UUID owner,P player,H handler) { this.owner=owner;this.player=player;this.handler=handler; }
@@ -22,6 +24,43 @@ final class ClaimBook<P,H> {
     record Pending<P,H>(UUID owner,P player,H handler,long at) {}
     private final Map<UUID,Token<P,H>> active=new HashMap<>();
     private final Map<UUID,Pending<P,H>> pending=new HashMap<>();
+
+    // Game thread only. One scheduled check per live session, ordered by due tick.
+    private final NavigableMap<Long,LinkedHashSet<Token<P,H>>> checks=new TreeMap<>();
+
+    private void cancel(Token<P,H> token){
+        var bucket=checks.get(token.scheduled);
+        if(bucket!=null){
+            bucket.remove(token);
+            if(bucket.isEmpty())checks.remove(token.scheduled);
+        }
+        token.scheduled=-1;
+    }
+
+    boolean begin(Token<P,H> token,long tick,boolean manual){
+        if(active.get(token.owner)!=token || (manual&&tick<token.manualAt) || !token.start())return false;
+        cancel(token);
+        token.manualAt=tick+40;
+        return true;
+    }
+
+    void completed(Token<P,H> token,long tick,boolean retry,boolean more){
+        token.finish();
+        if(active.get(token.owner)!=token || !token.present())return;
+        cancel(token);
+        token.failures=retry?Math.min(token.failures+1,6):0;
+        long delay=retry?(40L << (token.failures-1)):more?20:1200;
+        long spread=more&&!retry?0:Math.floorMod(token.owner.hashCode(),40);
+        token.scheduled=tick+delay+spread;
+        checks.computeIfAbsent(token.scheduled,k->new LinkedHashSet<>()).add(token);
+    }
+
+    Token<P,H> poll(long tick){
+        if(checks.isEmpty()||checks.firstKey()>tick)return null;
+        var token=checks.firstEntry().getValue().iterator().next();
+        cancel(token);
+        return token;
+    }
 
     boolean join(UUID owner,P player,H handler,long tick) {
         if(owner==null||player==null||handler==null)return false;
@@ -60,11 +99,11 @@ final class ClaimBook<P,H> {
     }
     void clear(){
         for(var token:active.values())token.retire();
-        active.clear();pending.clear();
+        active.clear();pending.clear();checks.clear();
     }
     private void retire(UUID owner){
         var token=active.remove(owner);
-        if(token!=null)token.retire();
+        if(token!=null){cancel(token);token.retire();}
         pending.remove(owner);
     }
 }

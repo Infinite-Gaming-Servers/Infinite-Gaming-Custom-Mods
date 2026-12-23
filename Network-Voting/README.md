@@ -4,6 +4,10 @@ Direct, server-only voting for Forge, NeoForge and Fabric. The gateway accepts V
 
 This is a **source checkpoint**, not a production release. Verified packaging, replay and local test evidence do not establish delivery to a genuinely signed-in player or operation on separate hosts. No live configuration, credentials, JARs or game data are included.
 
+## Online delivery
+
+Players on a direct authenticated session can run `/claimvotekey`. The command accepts no target. An impersonated source cannot claim for someone else. Automatic checks begin after login and respawn. A delivered or parked vote schedules another check after 20 ticks to handle a backlog. Empty results schedule the next check in 1200–1239 ticks. Bridge failures and a full worker queue back off from 40 to 1280 ticks with up to 39 ticks of per-player spread. Manual checks have a 40-tick cooldown. The server dispatches at most two scheduled rechecks per tick. Only the current player and connection can receive the callback.
+
 ## Native claimant modules
 
 | Directory | Minecraft / loader | SDK variable |
@@ -13,7 +17,7 @@ This is a **source checkpoint**, not a production release. Verified packaging, r
 | neoforge-1.21.1 | 1.21.1 / NeoForge 21.1.250 | `NEO_SDK` |
 | fabric-1.21.1 | 1.21.1 / Fabric Loader 0.19.5, Fabric API 0.116.18 | `FABRIC_SDK` |
 
-For offline developer builds, set `JAVA_HOME` to JDK 21.0.13 and, for Forge, `JDK17` to JDK 17.0.19. Supply the prepared official SDK matching the relative paths and SHA-256 values in that module's `*-INPUTS.sha256`. Use Bash and GNU coreutils. From the module directory run `bash build.sh`, then `sha256sum -c EXPECTED.sha256`. Each build compiles twice and compares the candidates. Forge also remaps into its native runtime namespace. The checksums identify engineering candidates only.
+The current claimant checksums are from repeat builds with the available Java 21 compiler on Windows and official loader runtimes. The gateway runtime pins remain the original Linux operator pins. For the original offline build environment, set `JAVA_HOME` to JDK 21.0.13 and, for Forge, `JDK17` to JDK 17.0.19. Supply the prepared official SDK matching the relative paths and SHA-256 values in that module's `*-INPUTS.sha256`. Use Bash and GNU coreutils. From the module directory run `bash build.sh`, then `sha256sum -c EXPECTED.sha256`. Each build compiles twice and compares the candidates. Forge also remaps into its native runtime namespace. The checksums identify engineering candidates only.
 
 ## Gateway, bridge and MariaDB
 

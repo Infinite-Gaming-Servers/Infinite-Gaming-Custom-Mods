@@ -7,6 +7,33 @@ public final class ModelProof {
     private static final UUID B=UUID.randomUUID();
     private static void p(String label,boolean match){if(!match)throw new AssertionError(label);System.out.println("PASS M "+label);}
     public static void main(String[] args){
+        var queue=new ClaimBook<Object,Object>();
+        var user=new UUID(0,0);
+        var connection=new Object();
+        queue.join(user,new Object(),connection,0);
+        var t=queue.accept(queue.due(2).get(0),true,2);
+        p("initial check starts once",queue.begin(t,2,false)&&!queue.begin(t,3,true));
+        queue.completed(t,3,false,true);
+        p("backlog waits one second",queue.poll(22)==null&&queue.poll(23)==t&&queue.poll(23)==null);
+        p("automatic drain starts",queue.begin(t,23,false));
+        queue.completed(t,24,false,false);
+        p("manual cooldown applies after completed delivery",!queue.begin(t,25,true));
+        p("empty check waits one minute",queue.poll(1223)==null&&queue.poll(1224)==t);
+        for(int i=0;i<8;i++){
+            long now=2000L*(i+1);
+            long nextTick=now+(40L<<Math.min(i,5));
+            if(!queue.begin(t,now,false))throw new AssertionError();
+            queue.completed(t,now,true,false);
+            p("bounded retry "+i,queue.poll(nextTick-1)==null&&queue.poll(nextTick)==t);
+        }
+        queue.completed(t,20000,false,false);
+        p("manual claim cancels pending check",queue.begin(t,21000,true)&&queue.poll(21200)==null);
+        queue.completed(t,21201,true,false);
+        p("successful check reset retry delay",queue.poll(21241)==t);
+        queue.completed(t,21242,false,true);
+        queue.disconnect(user,connection);
+        queue.completed(t,21243,true,false);
+        p("late completion cannot reactivate disconnected player",queue.poll(Long.MAX_VALUE)==null);
         var q=new ClaimBook<Object,Object>();var old=new Object();var next=new Object();var handler=new Object();var other=new Object();
         p("unjoined or detached fixture has no claim token",q.current(A,old,handler)==null&&!q.respawn(A,old,next,handler,0));
         p("stock-hook staged join remains inert throughout one full tick",q.join(A,old,handler,0)&&q.due(1).isEmpty());

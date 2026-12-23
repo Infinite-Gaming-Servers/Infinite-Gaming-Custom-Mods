@@ -53,7 +53,8 @@ public final class FabricVoteClaims implements DedicatedServerModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment) ->
             dispatcher.register(LiteralArgumentBuilder.<class_2168>literal("claimvotekey").executes(context -> {
                 var source=context.getSource();
-                return command(source.method_9211(),source.method_44023()) ? 1 : 0;
+                var player=source.method_44023();
+                return player!=null&&source.method_36321(player)==source&&command(source.method_9211(),player) ? 1 : 0;
             })));
     }
 
@@ -140,6 +141,12 @@ public final class FabricVoteClaims implements DedicatedServerModInitializer {
             var token=s.book.accept(p,live(server,p.player(),p.handler()),s.tick);
             if(token!=null)submit(s,token,false);
         }
+        for(int budget=2;budget>0;budget--){
+            var token=s.book.poll(s.tick);
+            if(token==null)break;
+            if(live(server,token.player,token.handler))submit(s,token,false);
+            else s.book.disconnect(token.owner,token.handler);
+        }
     }
 
     private boolean command(MinecraftServer server,class_3222 player){
@@ -176,8 +183,8 @@ public final class FabricVoteClaims implements DedicatedServerModInitializer {
     }
 
     private boolean submit(Session s,ClaimBook.Token<class_3222,class_3244> token,boolean requested){
-        if(!token.start()){
-            if(requested)reply(token.player,"A vote claim is already being checked.");
+        if(!s.book.begin(token,s.tick,requested)){
+            if(requested)reply(token.player,"Please wait before checking vote keys again.");
             return false;
         }
         try{
@@ -188,13 +195,16 @@ public final class FabricVoteClaims implements DedicatedServerModInitializer {
                     result=s.client.deliver(token.owner);
                 }catch(InterruptedException interrupted){
                     Thread.currentThread().interrupt();
-                    return;
-                }catch(IOException unavailable){result=Result.RETRY;}
-                finally{token.finish();}
+                    result=Result.RETRY;
+                }catch(IOException | RuntimeException unavailable){result=Result.RETRY;}
                 var seen=result;
                 s.server.execute(()->{
-                    if(session!=s||s.book.current(token.owner,token.player,token.handler)!=token
-                            ||!live(s.server,token.player,token.handler))return;
+                    if(session!=s||s.book.current(token.owner,token.player,token.handler)!=token)return;
+                    if(!live(s.server,token.player,token.handler)){
+                        s.book.disconnect(token.owner,token.handler);
+                        return;
+                    }
+                    s.book.completed(token,s.tick,seen==Result.RETRY,seen==Result.DELIVERED||seen==Result.CONFLICT);
                     switch(seen){
                         case DELIVERED -> reply(token.player,"Your vote key was added to this server's Crates balance.");
                         case EMPTY -> {if(requested)reply(token.player,"No vote key is waiting on this server.");}
@@ -204,7 +214,7 @@ public final class FabricVoteClaims implements DedicatedServerModInitializer {
             });
             return true;
         }catch(RejectedExecutionException busy){
-            token.finish();
+            s.book.completed(token,s.tick,true,false);
             if(requested)reply(token.player,"Vote key service busy. Try again later.");
             return false;
         }

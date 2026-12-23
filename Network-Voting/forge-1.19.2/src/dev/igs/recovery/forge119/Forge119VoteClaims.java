@@ -78,7 +78,7 @@ public final class Forge119VoteClaims {
     private void commands(RegisterCommandsEvent e){
         e.getDispatcher().register(LiteralArgumentBuilder.<CommandSourceStack>literal("claimvotekey").executes(context->{
             var source=context.getSource();
-            return source.getEntity() instanceof ServerPlayer player&&command(source.getServer(),player)?1:0;
+            return source.getEntity() instanceof ServerPlayer player&&source.withSource(player)==source&&command(source.getServer(),player)?1:0;
         }));
     }
 
@@ -165,6 +165,12 @@ public final class Forge119VoteClaims {
             var token=s.book.accept(p,live(server,p.player(),p.handler()),s.tick);
             if(token!=null)submit(s,token,false);
         }
+        for(int budget=2;budget>0;budget--){
+            var token=s.book.poll(s.tick);
+            if(token==null)break;
+            if(live(server,token.player,token.handler))submit(s,token,false);
+            else s.book.disconnect(token.owner,token.handler);
+        }
     }
 
     private boolean command(MinecraftServer server,ServerPlayer player){
@@ -204,8 +210,8 @@ public final class Forge119VoteClaims {
     }
 
     private boolean submit(Session s,ClaimBook.Token<ServerPlayer,ServerGamePacketListenerImpl> token,boolean requested){
-        if(!token.start()){
-            if(requested)reply(token.player,"A vote claim is already being checked.");
+        if(!s.book.begin(token,s.tick,requested)){
+            if(requested)reply(token.player,"Please wait before checking vote keys again.");
             return false;
         }
         try{
@@ -216,13 +222,16 @@ public final class Forge119VoteClaims {
                     result=s.client.deliver(token.owner);
                 }catch(InterruptedException interrupted){
                     Thread.currentThread().interrupt();
-                    return;
-                }catch(IOException unavailable){result=Result.RETRY;}
-                finally{token.finish();}
+                    result=Result.RETRY;
+                }catch(IOException | RuntimeException unavailable){result=Result.RETRY;}
                 var seen=result;
                 s.server.execute(()->{
-                    if(session!=s||s.book.current(token.owner,token.player,token.handler)!=token
-                            ||!live(s.server,token.player,token.handler))return;
+                    if(session!=s||s.book.current(token.owner,token.player,token.handler)!=token)return;
+                    if(!live(s.server,token.player,token.handler)){
+                        s.book.disconnect(token.owner,token.handler);
+                        return;
+                    }
+                    s.book.completed(token,s.tick,seen==Result.RETRY,seen==Result.DELIVERED||seen==Result.CONFLICT);
                     switch(seen){
                         case DELIVERED -> reply(token.player,"Your vote key was added to this server's Crates balance.");
                         case EMPTY -> {if(requested)reply(token.player,"No vote key is waiting on this server.");}
@@ -232,7 +241,7 @@ public final class Forge119VoteClaims {
             });
             return true;
         }catch(RejectedExecutionException busy){
-            token.finish();
+            s.book.completed(token,s.tick,true,false);
             if(requested)reply(token.player,"Vote key service busy. Try again later.");
             return false;
         }
