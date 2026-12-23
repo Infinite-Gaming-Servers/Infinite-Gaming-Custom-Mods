@@ -136,8 +136,10 @@ public class KeyCheck {
             var gate = new UpstreamCatalogue.Gate(new UpstreamCatalogue.Key("normal","Normal"),1);
             var price = new UpstreamCatalogue.Price("One",Optional.empty(),List.of(gate));
             var steps = new UpstreamCatalogue.ConfiguredMilestones(true,List.of(new UpstreamCatalogue.Milestone(2,prize)));
+            var extra = new UpstreamCatalogue.Gate(new UpstreamCatalogue.Key("bonus","Bonus"),2);
+            var compound = new UpstreamCatalogue.Price("Double",Optional.empty(),List.of(gate,extra));
             var crate = new UpstreamCatalogue.Crate("test","Test",Optional.of(gate),0,0,
-                List.of(new UpstreamCatalogue.Odds(prize,1)),steps,Map.of("normal",1.0),Optional.empty(),List.of(price));
+                List.of(new UpstreamCatalogue.Odds(prize,1)),steps,Map.of("normal",1.0),Optional.empty(),List.of(price,compound));
             var ctor = UpstreamCatalogue.class.getDeclaredConstructor(Map.class);
             ctor.setAccessible(true);
             var catalogue = ctor.newInstance(Map.of("test",crate));
@@ -150,7 +152,7 @@ public class KeyCheck {
             UUID purchase = UUID.randomUUID();
             UUID physical = UUID.randomUUID();
             check(dispatcher,responses,"keys give " + admin + " normal 2 " + UUID.randomUUID(),"Balance after");
-            check(dispatcher,responses,"play open test " + purchase,"READY");
+            check(dispatcher,responses,"play open test " + purchase + " 1","READY");
             check(dispatcher,responses,"play claim " + purchase,"Delivery retained");
             check(dispatcher,responses,"play inbox",purchase.toString());
             space.set(true);
@@ -161,14 +163,27 @@ public class KeyCheck {
             check(dispatcher,responses,"play claim " + withdraw,"Delivered");
             String hook = "IGS Key normal " + items.remove().split("/")[2];
             held.set(hook);
-            check(dispatcher,responses,"play physical test " + physical,"READY");
+            check(dispatcher,responses,"play physical test " + physical + " 1","READY");
             assert held.get().isEmpty();
             held.set(hook);
-            check(dispatcher,responses,"play physical test " + UUID.randomUUID(),"Refused");
+            check(dispatcher,responses,"play physical test " + UUID.randomUUID() + " 1","Refused");
             check(dispatcher,responses,"play claim " + physical,"Delivered");
             assert items.remove().equals("minecraft:diamond/2,minecraft:diamond/2");
             check(dispatcher,responses,"play inbox","No pending");
             assert items.isEmpty();
+            var combined = UUID.randomUUID();
+            check(dispatcher,responses,"keys give " + admin + " normal 1 " + UUID.randomUUID(),"Balance after");
+            assert dispatcher.execute("play open test " + combined,"admin") == 0;
+            assert responses.remove().startsWith("Check the UUID");
+            check(dispatcher,responses,"play open test " + combined + " 2","Refused");
+            check(dispatcher,responses,"keys balance " + admin + " normal","Current balance: 1");
+            check(dispatcher,responses,"keys give " + admin + " bonus 2 " + UUID.randomUUID(),"Balance after");
+            check(dispatcher,responses,"play open test " + combined + " 2","READY");
+            check(dispatcher,responses,"play open test " + combined + " 2","READY");
+            check(dispatcher,responses,"play open test " + combined + " 1","Refused");
+            check(dispatcher,responses,"keys balance " + admin + " normal","Current balance: 0");
+            check(dispatcher,responses,"keys balance " + admin + " bonus","Current balance: 0");
+            System.out.println("PASS compound rollback, explicit choice and replay");
             System.out.println("PASS virtual and physical command flow, full inventory, milestone and copied key");
         }
         System.out.println("PASS command access, bounds, UUID, replay, debit and balance");

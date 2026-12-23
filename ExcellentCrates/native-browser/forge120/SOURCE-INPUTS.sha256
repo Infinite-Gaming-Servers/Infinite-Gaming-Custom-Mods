@@ -27,5 +27,5 @@ dac30b4405628e23e3bdbcc419e9e680b958b060c79cd91837247d4171181022  tests/dev/igs/
 cbc0335e04120685765e1a580b8c873bd8e10a7e2fb5e43c10645ceb283e6414  ../shared/src/dev/igs/crates/preview/CatalogueReader.java
 bbfc2756a6016d6cae2e0db6150c7feb6e354c914deb7714b861bbdab1033498  ../shared/src/dev/igs/crates/preview/KeyLedger.java
 2bfec399964e0a5c7a0fd47e4bde51f8862bb652129489e0f428388b7f943ddb  ../shared/src/dev/igs/crates/preview/KeyCommands.java
-ca3c9de89f3191acfa4b884f9c2666bc55398bc4c03e28d5a8f8f2df71073fc8  ../shared/src/dev/igs/crates/preview/OpeningLedger.java
-85659c2ce775dde4f9d4748a6bba0596e3fbee16a0596a6b066430cf731ef87b  ../shared/src/dev/igs/crates/preview/PlayCommands.java
+08252f8e6c3ef5da0bf12000c2a837af62ce34757251cbe8d616a8c402ea710a  ../shared/src/dev/igs/crates/preview/OpeningLedger.java
+d4238779c349032605c762a4159d69a4fca349f45c337191352d373ae0c648d0  ../shared/src/dev/igs/crates/preview/PlayCommands.java
