@@ -31,8 +31,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
        all(not any(bit in n.lower() for bit in ("fabric.mod","fixture","test","mixin","world","eula",".sql",".weights","dev/igs/recovery")) for n in names))
     browser_data=b"".join(z.read(n) for n in classes if not n.startswith(("dev/igs/crates/preview/KeyCommands", "dev/igs/crates/preview/KeyLedger", "dev/igs/crates/preview/OpeningLedger")))
     ck("only key and opening ledger service classes may reference JDBC", all(bit not in browser_data for bit in (b'jdbc:',b'java/sql',b'javax/sql',b'password')))
+    ck("only the server entrypoint registers login receipt recovery",
+       [n for n in classes if b'PlayerLoggedInEvent' in z.read(n)] == [owner] and b'recover' in z.read(owner))
     ck("no active native writer, authentication override or evidence provider registration",
-       all(bit not in data for bit in (b'PlayerDataStorage',b'PlayerLoggedInEvent',
+       all(bit not in data for bit in (b'PlayerDataStorage',
            b'PlayerInteractEvent',b'firePlayerSavingEvent',b'getDeclaredField',b'Unsafe',b'Runtime.halt')))
     ck("server package contains no authority/site implementation: only protected shape contract and pure declared odds/timers",
        'dev/igs/crates/policy/ProtectedSaveVerification.class' in names and

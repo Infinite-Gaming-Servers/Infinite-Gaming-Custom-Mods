@@ -22,6 +22,32 @@ public class KeyCheck {
         connect.setAccessible(true);
         try (var service = new KeyCommands<String>((s, permission) -> true, s -> admin, (s,t) -> {}, Runnable::run)) {
             KeyLedger keys = (KeyLedger)connect.invoke(service);
+            if (args.length > 0) {
+                var owner = UUID.fromString(args[1]);
+                var pending = UUID.fromString(args[2]);
+                var applied = UUID.fromString(args[3]);
+                var receipt = UUID.fromString(args[4]);
+                var recovery = new OpeningLedger(keys);
+                if (args[0].equals("stage")) {
+                    keys.apply(admin,owner,"normal",2,UUID.randomUUID());
+                    var offer = new OpeningLedger.Offer("restart","normal",1,0,0,n -> "minecraft:emerald/3");
+                    recovery.reserve(owner,pending,offer,null);
+                    recovery.reserve(owner,applied,offer,null);
+                    recovery.prepare(owner,pending,UUID.randomUUID());
+                    recovery.begin(owner,applied,receipt);
+                } else if (args[0].equals("recover")) {
+                    var cleared = new LinkedBlockingQueue<String>();
+                    String tag = KeyCommands.RECEIPT + receipt;
+                    service.recover(owner,Set.of(tag,"unrelated"),cleared::add);
+                    assert tag.equals(cleared.poll(15,TimeUnit.SECONDS));
+                    assert cleared.isEmpty();
+                    assert recovery.inbox(owner).equals(List.of(
+                        new OpeningLedger.Result(pending,"READY","minecraft:emerald/3")));
+                    assert keys.apply(admin,owner,"normal",0,null) == 0;
+                } else throw new IllegalArgumentException();
+                System.out.println("PASS restart phase " + args[0]);
+                return;
+            }
             assert keys.apply(admin,player,"normal",0,null) == 0;
             assert keys.apply(admin,player,"normal",3,request) == 3;
             assert keys.apply(admin,player,"normal",3,request) == 3;
@@ -79,6 +105,13 @@ public class KeyCheck {
                 throw new AssertionError("limit exceeded");
             } catch (IllegalArgumentException expected) {}
             assert keys.apply(admin,buyer,"normal",0,null) == 2;
+            var stale = UUID.randomUUID();
+            ledger.prepare(buyer,buy,stale);
+            assert new OpeningLedger(keys).recover(buyer,Set.of()) == 1;
+            try {
+                ledger.dispatch(buyer,buy,stale);
+                throw new AssertionError("stale dispatch");
+            } catch (IllegalArgumentException expected) {}
             var attempt = UUID.randomUUID();
             assert ledger.begin(buyer,buy,attempt).outcome().equals("diamond/1");
             try {
@@ -92,7 +125,12 @@ public class KeyCheck {
                 ledger.finish(buyer,buy,attempt,true);
                 throw new AssertionError("stale claim completion");
             } catch (IllegalArgumentException expected) {}
-            ledger.finish(buyer,buy,retry,true);
+            assert ledger.recover(buyer,Set.of(attempt)) == 0;
+            assert ledger.recover(player,Set.of(retry)) == 0;
+            assert ledger.recover(buyer,Set.of()) == 0;
+            assert new OpeningLedger(keys).recover(buyer,Set.of(retry)) == 1;
+            assert ledger.recover(buyer,Set.of(retry)) == 0;
+            System.out.println("PASS reservation recovery, stale dispatch, receipt ownership and confirmation");
             assert ledger.inbox(buyer).size() == 2;
             assert ledger.reserve(buyer,buy,offer,null).state().equals("DELIVERED");
             System.out.println("PASS opening rollback, replay, limits, voucher ownership, redemption and claim recovery");
@@ -149,7 +187,7 @@ public class KeyCheck {
             var space = new java.util.concurrent.atomic.AtomicBoolean(false);
             var items = new LinkedBlockingQueue<String>();
             new PlayCommands<String>(() -> service, () -> catalogue, "admin"::equals, s -> held.get(), s -> held.set(""),
-                (s,item) -> space.get() && items.add(item)).register(dispatcher.getRoot());
+                (s,item,receipt) -> receipt.startsWith(KeyCommands.RECEIPT) && space.get() && items.add(item)).register(dispatcher.getRoot());
             assert dispatcher.execute("play open test " + UUID.randomUUID() + " 3","admin") == 0;
             assert responses.remove().startsWith("Check the UUID");
             UUID withdraw = UUID.randomUUID();
