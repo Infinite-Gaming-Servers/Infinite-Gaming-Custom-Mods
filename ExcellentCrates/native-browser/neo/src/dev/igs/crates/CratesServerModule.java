@@ -28,6 +28,9 @@ public final class CratesServerModule {
             NeoStartup.recordStartup(e.getServer());
             browser.start(e.getServer());
         });
+        bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,e->{
+            if(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) browser.recover(player);
+        });
         bus.addListener(ServerStoppingEvent.class,e->browser.stop(e.getServer()));
     }
 }

@@ -17,10 +17,11 @@ final class PlayCommands<S> {
     private final Predicate<S> access;
     private final Function<S,String> held;
     private final Consumer<S> consume;
-    private final BiPredicate<S,String> deliver;
+    interface Delivery<S> { boolean apply(S source,String outcome,String receipt); }
+    private final Delivery<S> deliver;
 
     PlayCommands(Supplier<KeyCommands<S>> service, Supplier<UpstreamCatalogue> catalogue,
-                 Predicate<S> access, Function<S,String> held, Consumer<S> consume, BiPredicate<S,String> deliver) {
+                 Predicate<S> access, Function<S,String> held, Consumer<S> consume, Delivery<S> deliver) {
         this.service = service;
         this.catalogue = catalogue;
         this.access = access;
@@ -65,7 +66,7 @@ final class PlayCommands<S> {
             if (action.equals("claim")) {
                 UUID attempt = UUID.randomUUID();
                 return keys.job(source, ignored -> true, ledger -> ledger.begin(owner,request,attempt), result -> {
-                    boolean sent = live.test(source) && deliver.test(source,result.outcome());
+                    boolean sent = live.test(source) && deliver.apply(source,result.outcome(),KeyCommands.RECEIPT + attempt);
                     keys.job(source, live, ledger -> {
                         ledger.finish(owner,request,attempt,sent);
                         return sent;

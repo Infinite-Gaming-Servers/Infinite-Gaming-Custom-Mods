@@ -95,9 +95,21 @@ public final class FabricPreview {
         return stack.method_7964().getString();
     }
 
-    private boolean deliver(class_2168 source, String outcome) {
+    public void recover(class_3222 player) {
+        if (!"enabled".equals(System.getenv("IGS_CRATES_PLAY")) || !permitted(player)) return;
+        keys.recover(player.method_5667(),player.method_5752(),tag -> {
+            if (permitted(player)) player.method_5738(tag);
+        });
+    }
+
+    private boolean deliver(class_2168 source, String outcome, String receipt) {
         var inventory = source.method_44023().method_31548();
-        return grant(inventory, outcome, current.server().method_30611());
+        var player = source.method_44023();
+        if (player.method_5752().size() >= 1024 || player.method_5752().contains(receipt)) return false;
+        boolean delivered = grant(inventory, outcome, current.server().method_30611());
+        if (delivered && !player.method_5780(receipt))
+            throw new IllegalStateException("Could not record inventory receipt");
+        return delivered;
     }
 
     static boolean grant(class_1661 inventory, String outcome, class_7225.class_7874 registry) {

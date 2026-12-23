@@ -29,6 +29,9 @@ public final class CratesServerModule {
             ForgeStartup.recordStartup(e.getServer());
             browser.start(e.getServer());
         });
+        bus.addListener(EventPriority.NORMAL,false,net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,e->{
+            if(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) browser.recover(player);
+        });
         bus.addListener(EventPriority.NORMAL,false,ServerStoppingEvent.class,e->browser.stop(e.getServer()));
     }
     static void registerReadOnly(ForgePreview browser,RegisterCommandsEvent e){

@@ -36,6 +36,14 @@ CALL crate_import_unit(@realm, @legacy_unit_uuid, @owner_uuid, @key_id);
 
 A successful call creates one owner-bound voucher in the player's inbox. An identical retry returns the same order. Conflicting reassignment is refused. The original carrier is replaced by a serialized native hook. Copied key YAML accepts `Virtual: false` with supported single-unit vanilla ItemData. Use it as the first price entry with amount 1. It requires the physical command and may be followed by up to three virtual entries.
 
+### Automatic login recovery
+
+For upgrades from the original opening schema, stop all writers, back up the database and apply `upgrade-recovery.sql` once. Fresh installations use the updated `opening.sql`. Do not mix old and new writers. All servers sharing player data must use the same realm and key database.
+
+Every claim reserves its frozen order before dispatch. On authenticated login, a reservation that never dispatched returns to READY. A delayed worker cannot issue a recovered reservation. Inventory insertion records a unique attempt tag on the native player. Login recovery confirms an interrupted ISSUING order only when the player and saved attempt receipt match. It neither rerolls the reward nor inserts it again. Tag cleanup runs on the server thread after the recovery transaction commits. A failed database connection or a full queue defers recovery to a later login.
+
+The worker does not force a player save. Unconfirmed deliveries with no persisted receipt cannot safely be classified as lost, because items can move between players or containers. No timeout triggers a replacement.
+
 ### Recovery after interruption
 
 READY survives restart. Claim the original request. ISSUING means the worker reserved delivery but final acknowledgement is uncertain. DELIVERED means inventory insertion was acknowledged. A server crash before a player save can still lose that change. Never blindly retry an uncertain delivery or issue a replacement key.
@@ -48,7 +56,7 @@ FROM crate_order WHERE request_id = UNHEX(REPLACE(@request_uuid, '-', ''));
 CALL crate_resolve(@realm, @owner_uuid, @request_uuid, @attempt_uuid, @decision, @incident_reference);
 ```
 
-The procedure checks realm, owner, order and attempt and records the operator and evidence. Requeue restores the original frozen outcome without a reroll or another debit. A spent voucher remains spent. Reconciliation is manual because inventory and MariaDB have separate persistence boundaries.
+The procedure checks realm, owner, order and attempt and records the operator and evidence. Requeue restores the original frozen outcome without a reroll or another debit. A spent voucher remains spent. These exceptional cases require manual review because inventory and MariaDB have separate persistence boundaries.
 
 ## Virtual key administration
 
@@ -143,3 +151,12 @@ java -ea -cp "build/key-test:$CP" dev.igs.crates.preview.PermissionCheck
 ## Testing on hosts without symlink privileges
 
 Compile qa/UnixFixture.java separately with Jimfs 1.3.0 (SHA-256 82494408bb513f5512652e7b7f63d6f31f01eff57ce35c878644ffc2d25aee4f) and the SDK Guava library. Include both and the runner on the test classpath only. Run UnixFixture admission.PolicyProof and UnixFixture preview.DetachedBrowserProof <absolute-path-to-unix_args.txt> in separate JVMs. These runs use Unix filesystem semantics for the disposable fixture directory. They preserve the original assertions and leave the normal host-filesystem entry points intact.
+
+
+### Restart test for a disposable realm
+
+Use the KeyCheck classpath above. Generate four unique UUIDs for an owner, a pending request, an applied request and an attempt. Keep their order and values unchanged for both runs. With assertions enabled, invoke KeyCheck with `stage` and the four UUIDs, restart the disposable database, then invoke it in a fresh JVM with `recover` and those UUIDs. The fixture supplies a simulated native attempt tag. It verifies that the undelivered order returns to READY, the matching receipt completes only its own order and the original debit remains unchanged.
+
+### Authenticated staging checks
+
+Use two signed-in test players on an isolated online-mode server per loader. Verify explicit denial for the second player and access for the first. Import one retired unit twice and verify one voucher appears. Try the voucher as the wrong player, then redeem as its owner with a second virtual price entry. Verify no debit on insufficient funds, a single debit after replenishment and no second reward after replay. Fill inventory, claim, clear enough space and retry. Reconnect after a saved claim and verify the matching receipt disappears without a second grant. Preserve order IDs and before/after balances. Never use real balances for these tests.

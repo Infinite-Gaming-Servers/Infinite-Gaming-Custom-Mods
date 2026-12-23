@@ -4,7 +4,7 @@ ef5c5b158c2f4bcedc29369efb31aa67abe82ebedefc8dbfb9bcce029ee1c0ee  ../shared/test
 03f622ba289a4d3e855d7f10fab11833fb760314845fd52e7bc9a04dafa5262c  ../shared/tests/dev/igs/crates/preview/ContentsGridCases.java
 b5a285d23d445a9f5ec21579b6b211aa0fcbacfc0439775071deb5566c7d0fdb  resources/META-INF/jarjar/metadata.json
 4c4903cc32911b18e2c4ca0cf60311ab72f4aadd0960c1b7143ce0807abb7487  resources/META-INF/neoforge.mods.toml
-01d44fb6ba532dd9b603074f3d1a9c2641113df0ea76486d1735888eeb881d8d  src/dev/igs/crates/CratesServerModule.java
+327649a04b3f5e04c598306942dca2ea9c87226e55770c6c470b5f820d91b3ff  src/dev/igs/crates/CratesServerModule.java
 9d605a768f9f2cbddac1ea56ca49f8c469ca895d016389aff1e2daecefc11c93  src/dev/igs/crates/LaunchGuard.java
 82a9bef2b3021f781f835d89264d6bad42245b186ca5a6e6c87e743094bc75eb  src/dev/igs/crates/admission/NeoStartup.java
 2ed8dbd14143735141028f4b29aef27499178df6dc013dc04cc04c158921b262  src/dev/igs/crates/admission/OpeningPolicy.java
@@ -14,7 +14,7 @@ b5a285d23d445a9f5ec21579b6b211aa0fcbacfc0439775071deb5566c7d0fdb  resources/META
 770580d1b1bcf5359de70e7f9997aa57f1a972780b62bbffae193433033dde85  src/dev/igs/crates/policy/OpeningTiming.java
 75a8c51d699bd644226c57ce089e5cd016d3b3f25ae52951398c7f7a189702a6  src/dev/igs/crates/policy/ProtectedSaveVerification.java
 5d9775e70352dd22c9eba33e3be8b4604c75ccebf768dc7d2f53db26736a0749  src/dev/igs/crates/preview/NativeOfferSource.java
-398c1070982396e74e7ef1f863d8c156860a93de7c980296f8c3bb446ab6aae4  src/dev/igs/crates/preview/NeoPreview.java
+36cbf19a2a491b3a3a3d07d1dd54bbde66aa55276dc240730851056dd35e11e2  src/dev/igs/crates/preview/NeoPreview.java
 c5f39e3d8fbacd887833566c78f246d301b3feb2f2a179e7190168a398895bb6  src/dev/igs/crates/preview/PreviewMenu.java
 d8e3865d2085035507e52a08f4ea34f1e5063ea6bf035df0059219bf882ba335  src/dev/igs/crates/preview/UpstreamCatalogue.java
 9af170969f5a5cf2e675668975dd60be3672bc896205a1c6fecdb936e43c9ea3  tests/dev/igs/crates/DetachedEventsProof.java
@@ -26,6 +26,6 @@ a88c601bd064539daf8519074232df8cb928821a84884cf59a1c42e7214a6d50  tests/dev/igs/
 4148567f43ca18d1ef74ab2c04b92ec956b3bd199fa86e1ba2aa51f905ab0d2c  ../shared/src/dev/igs/crates/preview/CratePermission.java
 cbc0335e04120685765e1a580b8c873bd8e10a7e2fb5e43c10645ceb283e6414  ../shared/src/dev/igs/crates/preview/CatalogueReader.java
 bbfc2756a6016d6cae2e0db6150c7feb6e354c914deb7714b861bbdab1033498  ../shared/src/dev/igs/crates/preview/KeyLedger.java
-2bfec399964e0a5c7a0fd47e4bde51f8862bb652129489e0f428388b7f943ddb  ../shared/src/dev/igs/crates/preview/KeyCommands.java
-08252f8e6c3ef5da0bf12000c2a837af62ce34757251cbe8d616a8c402ea710a  ../shared/src/dev/igs/crates/preview/OpeningLedger.java
-a7f0049c56461003bd673f0b782e2ec18b00834d75ac4e2941e0bc4b40fdef52  ../shared/src/dev/igs/crates/preview/PlayCommands.java
+21257a3caea2c67adf90684b506594471ab94f3549de3b52ce57649abd1ac28a  ../shared/src/dev/igs/crates/preview/KeyCommands.java
+aa12d93f56ac7801f8c43afb0dc0a7c88bca39c70072d057ddbeeb8e4fe7d25c  ../shared/src/dev/igs/crates/preview/OpeningLedger.java
+520a85795a3d2530c2b5517f348b4225d62266ebb731538f6fbe5096d221af37  ../shared/src/dev/igs/crates/preview/PlayCommands.java

@@ -135,8 +135,44 @@ final class OpeningLedger {
     }
 
     Result begin(UUID player, UUID request, UUID attempt) throws SQLException {
+        prepare(player,request,attempt);
+        return dispatch(player,request,attempt);
+    }
+
+    void prepare(UUID player, UUID request, UUID attempt) throws SQLException {
+        keys.transaction(db -> {
+            try (var q = db.prepareStatement("UPDATE crate_order SET state='RESERVED',attempt=? WHERE request_id=? AND player=? AND state='READY'")) {
+                q.setBytes(1,bytes(attempt));
+                q.setBytes(2,bytes(request));
+                q.setBytes(3,bytes(player));
+                if (q.executeUpdate() != 1) throw new IllegalArgumentException("Not ready");
+            }
+            return null;
+        });
+    }
+
+    // A recovered reservation cannot dispatch later. Never infer non-delivery from an absent tag.
+    int recover(UUID player, Set<UUID> receipts) throws SQLException {
         return keys.transaction(db -> {
-            try (var q = db.prepareStatement("UPDATE crate_order SET state='ISSUING', attempt=? WHERE request_id=? AND player=? AND state='READY'")) {
+            int recovered;
+            try (var q = db.prepareStatement("UPDATE crate_order SET state='READY',attempt=NULL WHERE player=? AND state='RESERVED'")) {
+                q.setBytes(1,bytes(player));
+                recovered = q.executeUpdate();
+            }
+            try (var q = db.prepareStatement("UPDATE crate_order SET state='DELIVERED' WHERE player=? AND state='ISSUING' AND attempt=?")) {
+                q.setBytes(1,bytes(player));
+                for (UUID receipt : receipts) {
+                    q.setBytes(2,bytes(receipt));
+                    recovered += q.executeUpdate();
+                }
+            }
+            return recovered;
+        });
+    }
+
+    Result dispatch(UUID player, UUID request, UUID attempt) throws SQLException {
+        return keys.transaction(db -> {
+            try (var q = db.prepareStatement("UPDATE crate_order SET state='ISSUING' WHERE attempt=? AND request_id=? AND player=? AND state='RESERVED'")) {
                 q.setBytes(1, bytes(attempt));
                 q.setBytes(2, bytes(request));
                 q.setBytes(3, bytes(player));

@@ -100,9 +100,21 @@ public final class ForgePreview {
         return stack.getHoverName().getString();
     }
 
-    private boolean deliver(CommandSourceStack source, String outcome) {
+    public void recover(ServerPlayer player) {
+        if (!"enabled".equals(System.getenv("IGS_CRATES_PLAY")) || !permitted(player)) return;
+        keys.recover(player.getUUID(),player.getTags(),tag -> {
+            if (permitted(player)) player.removeTag(tag);
+        });
+    }
+
+    private boolean deliver(CommandSourceStack source, String outcome, String receipt) {
         var inventory = source.getPlayer().getInventory();
-        return grant(inventory, outcome);
+        var player = source.getPlayer();
+        if (player.getTags().size() >= 1024 || player.getTags().contains(receipt)) return false;
+        boolean delivered = grant(inventory, outcome);
+        if (delivered && !player.addTag(receipt))
+            throw new IllegalStateException("Could not record inventory receipt");
+        return delivered;
     }
 
     static boolean grant(net.minecraft.world.entity.player.Inventory inventory, String outcome) {
