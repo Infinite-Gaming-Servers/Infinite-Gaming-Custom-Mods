@@ -32,3 +32,7 @@ For the distinct service-level suite set `CHECK_OPERATOR_KIT=1` and `VOTE_ARTIFA
 ## Cross-role realm coverage
 
 From `Network-Voting`, run `python3 -I tests/test-operator-routes.py` as a non-root Linux user. Seventeen named CLI cases exercise the operator launcher's two route commands directly from source: destination coverage/deduplication, extra realms, sorted missing-realm diagnostics, network and schema mismatches, separate role directories, refreshed snapshots, bounded private views, maximum 128-realm topology and the explicit DB-host boundary. Fixtures are generated in a private temporary directory. No services, external endpoints, players, production credentials or game SDKs are used. These cases test configuration consistency, not live delivery.
+
+### Signed votes through each native client
+
+Build the gateway and all four candidates. Supply VOTE_VENDOR alongside the test-legacy-keys.sh prerequisites and run `CHECK_LOOPBACK=1 bash tests/test-legacy-keys.sh` on Linux. This mode creates a disposable client certificate, enrolls it in the real bridge and starts the V2 gateway on loopback. It sends the same signed provider vote on two connections, checks a different UUID receives nothing, requests delivery twice and verifies one exact balance change. Each JVM checks that BackendClient was loaded from the requested claimant JAR. The fixture uses generated UUIDs and exercises the transport without a signed-in game client.
