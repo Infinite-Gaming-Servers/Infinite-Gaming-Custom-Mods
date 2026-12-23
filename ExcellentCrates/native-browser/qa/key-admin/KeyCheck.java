@@ -137,8 +137,10 @@ public class KeyCheck {
             var price = new UpstreamCatalogue.Price("fee","One",Optional.empty(),List.of(gate));
             var steps = new UpstreamCatalogue.ConfiguredMilestones(true,List.of(new UpstreamCatalogue.Milestone(2,prize)));
             var extra = new UpstreamCatalogue.Gate(new UpstreamCatalogue.Key("bonus","Bonus"),2);
+            var physicalGate = new UpstreamCatalogue.Gate(new UpstreamCatalogue.Key("normal","Normal",true),1);
+            var physicalPrice = new UpstreamCatalogue.Price("legacy","Legacy",Optional.empty(),List.of(physicalGate));
             var compound = new UpstreamCatalogue.Price("double","Double",Optional.empty(),List.of(gate,extra));
-            var crate = new UpstreamCatalogue.Crate("test","Test",List.of(price,compound),0,0,
+            var crate = new UpstreamCatalogue.Crate("test","Test",List.of(price,compound,physicalPrice),0,0,
                 List.of(new UpstreamCatalogue.Odds(prize,1)),steps,Map.of("normal",1.0));
             var ctor = UpstreamCatalogue.class.getDeclaredConstructor(Map.class);
             ctor.setAccessible(true);
@@ -148,6 +150,8 @@ public class KeyCheck {
             var items = new LinkedBlockingQueue<String>();
             new PlayCommands<String>(() -> service, () -> catalogue, "admin"::equals, s -> held.get(), s -> held.set(""),
                 (s,item) -> space.get() && items.add(item)).register(dispatcher.getRoot());
+            assert dispatcher.execute("play open test " + UUID.randomUUID() + " 3","admin") == 0;
+            assert responses.remove().startsWith("Check the UUID");
             UUID withdraw = UUID.randomUUID();
             UUID purchase = UUID.randomUUID();
             UUID physical = UUID.randomUUID();
@@ -163,7 +167,7 @@ public class KeyCheck {
             check(dispatcher,responses,"play claim " + withdraw,"Delivered");
             String hook = "IGS Key normal " + items.remove().split("/")[2];
             held.set(hook);
-            check(dispatcher,responses,"play physical test " + physical + " 1","READY");
+            check(dispatcher,responses,"play physical test " + physical + " 3","READY");
             assert held.get().isEmpty();
             held.set(hook);
             check(dispatcher,responses,"play physical test " + UUID.randomUUID() + " 1","Refused");

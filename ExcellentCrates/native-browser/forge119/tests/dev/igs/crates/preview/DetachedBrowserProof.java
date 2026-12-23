@@ -214,6 +214,10 @@ public final class DetachedBrowserProof {
         ck("same approved native milestone thresholds, explicit repeat flag and no fallback for other crates",
             approved.milestones().repeats()&&approved.milestones().endpoints().stream().map(UpstreamCatalogue.Milestone::threshold).toList().equals(List.of(5,20))
             &&!table.crate("no_details_canary").orElseThrow().milestones().visible());
+        var physicalRow=one(nativeRegistry,BASE.replace("Amount: 2}","Amount: 1}"),"Name: Physical\nVirtual: false\nItemData: {Provider: vanilla, Data: {DataVersion: 4556, Value: '{count:1,id:\"minecraft:tripwire_hook\"}'}}\n")
+            .crate("harvest").orElseThrow();
+        ck("imported physical fee stays outside the virtual payment planner",
+            physicalRow.prices().get(0).entries().get(0).key().physical() && ConfiguredOffer.from(physicalRow).isEmpty());
         ck("unsupported physical key and actual item/currency costs never become zero-cost authoring",
             refuses(()->one(nativeRegistry,BASE,KEY.replace("true","false")),"PHYSICAL_KEY")
             &&refuses(()->one(nativeRegistry,BASE.replace("Type: key","Type: item"),KEY),"CURRENCY_OR_ITEM_COST")

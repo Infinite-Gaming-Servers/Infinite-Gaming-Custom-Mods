@@ -24,6 +24,18 @@ Open spends the configured quantity. Withdraw converts one virtual key into a cl
 
 Each purchase records the chosen stacks and any milestone before a claim. Limits use a fixed window from its first purchase, or a lifetime cap when no cooldown is configured. A bundle and its milestone must fit in 36 slots. Empty one slot per stack before claiming. A full inventory returns the claim to READY without inserting a partial bundle. Inbox lists up to ten outstanding requests. Retrying a completed purchase returns its prior state.
 
+### Legacy physical keys
+
+Import a trusted inventory export only after freezing transfers and retiring the corresponding legacy units. Give each unit a stable, unique UUID in that export. Retain that manifest for reruns. For example, a stack of three requires three different unit UUIDs. Never accept a client-provided manifest, a plain item name or a screenshot as proof of ownership.
+
+Install `import-physical.sql` once using the migration account. Register the key ID in the realm catalogue. For each unit bind the realm, original unit UUID, authenticated owner UUID and key ID to the following procedure on a dedicated migration connection. Keep execution rights away from the gameplay account.
+
+```sql
+CALL crate_import_unit(@realm, @legacy_unit_uuid, @owner_uuid, @key_id);
+```
+
+A successful call creates one owner-bound voucher in the player's inbox. An identical retry returns the same order. Conflicting reassignment is refused. The original carrier is replaced by a serialized native hook. Copied key YAML accepts `Virtual: false` with supported single-unit vanilla ItemData. Use it as the first price entry with amount 1. It requires the physical command and may be followed by up to three virtual entries.
+
 ### Recovery after interruption
 
 READY survives restart. Claim the original request. ISSUING means the worker reserved delivery but final acknowledgement is uncertain. DELIVERED means inventory insertion was acknowledged. A server crash before a player save can still lose that change. Never blindly retry an uncertain delivery or issue a replacement key.

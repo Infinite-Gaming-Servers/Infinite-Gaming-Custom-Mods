@@ -77,7 +77,7 @@ final class PlayCommands<S> {
             if (!id.matches("[a-z][a-z0-9_-]{0,31}")) throw new IllegalArgumentException();
             boolean withdraw = action.equals("withdraw");
             OpeningLedger.Offer offer = withdraw ? new OpeningLedger.Offer(null,id,1,0,0,null)
-                : offer(catalogue.get().crate(id).orElseThrow(IllegalArgumentException::new),option);
+                : offer(catalogue.get().crate(id).orElseThrow(IllegalArgumentException::new),option,action.equals("physical"));
             String name = action.equals("physical") ? held.apply(source) : "";
             UUID token = null;
             if (action.equals("physical")) {
@@ -98,7 +98,7 @@ final class PlayCommands<S> {
         }
     }
 
-    static OpeningLedger.Offer offer(UpstreamCatalogue.Crate crate, int option) {
+    static OpeningLedger.Offer offer(UpstreamCatalogue.Crate crate, int option, boolean physical) {
         var prices = crate.prices();
         if (option == 0 && prices.size() == 1) option = 1;
         if (option < 1 || option > prices.size() || crate.odds().isEmpty())
@@ -106,6 +106,7 @@ final class PlayCommands<S> {
         var entries = prices.get(option-1).entries();
         if (entries.isEmpty()) throw new IllegalArgumentException();
         var fee = entries.get(0);
+        if (fee.key().physical() && !physical) throw new IllegalArgumentException();
         Map<String,Integer> extras = new TreeMap<>();
         for (int i = 1; i < entries.size(); i++) {
             var entry = entries.get(i);
