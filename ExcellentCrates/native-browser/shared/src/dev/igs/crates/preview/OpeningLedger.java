@@ -11,7 +11,33 @@ final class OpeningLedger {
     OpeningLedger(KeyLedger keys) { this.keys = keys; }
 
     record Offer(String crate, String key, int amount, int cap, int seconds,
-                 java.util.function.LongFunction<String> roll) {}
+                 java.util.function.LongFunction<String> roll, Map<String,Integer> extras) {
+        Offer(String crate, String key, int amount, int cap, int seconds, java.util.function.LongFunction<String> roll) {
+            this(crate,key,amount,cap,seconds,roll,Map.of());
+        }
+
+        Offer {
+            extras = Map.copyOf(extras);
+            if (extras.size() > 3 || extras.containsKey(key) || (crate == null && !extras.isEmpty()))
+                throw new IllegalArgumentException();
+            extras.forEach((id,n) -> {
+                if (!id.matches("[a-z][a-z0-9_-]{0,31}") || n < 1 || n > 64) throw new IllegalArgumentException();
+            });
+        }
+
+        String operation(UUID voucher) {
+            if (crate == null) return "withdraw/" + key;
+            String original = "open/" + crate + "/" + key + "/" + amount + "/" + voucher;
+            if (extras.isEmpty()) return original;
+            String canonical = original + "/" + new TreeMap<>(extras);
+            try {
+                var digest = java.security.MessageDigest.getInstance("SHA-256");
+                return "compound/" + HexFormat.of().formatHex(digest.digest(canonical.getBytes(StandardCharsets.US_ASCII)));
+            } catch (java.security.NoSuchAlgorithmException impossible) {
+                throw new IllegalStateException(impossible);
+            }
+        }
+    }
     record Result(UUID request, String state, String outcome) {}
 
     private static byte[] bytes(UUID id) { return KeyLedger.bytes(id); }
@@ -26,8 +52,7 @@ final class OpeningLedger {
                 || !offer.key().matches("[a-z][a-z0-9_-]{0,31}")
                 || (issue && (voucher != null || offer.amount() != 1))
                 || (voucher != null && offer.amount() != 1)) throw new IllegalArgumentException();
-        String operation = issue ? "withdraw/" + offer.key() : "open/" + offer.crate() + "/" + offer.key()
-            + "/" + offer.amount() + "/" + voucher;
+        String operation = offer.operation(voucher);
         return keys.transaction(db -> {
             try (var q = db.prepareStatement("SELECT player,operation,state,outcome FROM crate_order WHERE request_id=? FOR UPDATE")) {
                 q.setBytes(1, bytes(request));
@@ -67,6 +92,8 @@ final class OpeningLedger {
                 }
             }
             if (voucher == null) keys.change(db, owner, offer.key(), -offer.amount());
+            for (var fee : new TreeMap<>(offer.extras()).entrySet())
+                keys.change(db, owner, fee.getKey(), -fee.getValue());
             UUID serial = issue ? UUID.randomUUID() : voucher;
             String outcome = issue ? "voucher/" + offer.key() + "/" + serial : offer.roll().apply(total + 1);
             if (outcome.isBlank() || outcome.length() > 4096 || !StandardCharsets.US_ASCII.newEncoder().canEncode(outcome))

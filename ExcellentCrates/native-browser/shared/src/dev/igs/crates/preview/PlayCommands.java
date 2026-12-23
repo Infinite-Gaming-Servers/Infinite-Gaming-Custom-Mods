@@ -31,11 +31,16 @@ final class PlayCommands<S> {
 
     void register(CommandNode<S> root) {
         var play = LiteralArgumentBuilder.<S>literal("play").requires(access);
-        play.then(LiteralArgumentBuilder.<S>literal("inbox").executes(c -> run(c, "inbox")));
+        play.then(LiteralArgumentBuilder.<S>literal("inbox").executes(c -> run(c, "inbox",0)));
         for (String action : List.of("open","physical","withdraw","claim")) {
             var command = LiteralArgumentBuilder.<S>literal(action);
             var request = RequiredArgumentBuilder.<S,String>argument("request", StringArgumentType.word())
-                .executes(c -> run(c, action));
+                .executes(c -> run(c, action,0));
+            if (action.equals("open") || action.equals("physical")) {
+                request.then(RequiredArgumentBuilder.<S,Integer>argument("price",
+                    com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,9))
+                    .executes(c -> run(c,action,c.getArgument("price",Integer.class))));
+            }
             if (action.equals("claim")) command.then(request);
             else command.then(RequiredArgumentBuilder.<S,String>argument("id", StringArgumentType.word()).then(request));
             play.then(command);
@@ -43,7 +48,7 @@ final class PlayCommands<S> {
         root.addChild(play.build());
     }
 
-    private int run(CommandContext<S> c, String action) {
+    private int run(CommandContext<S> c, String action, int option) {
         S source = c.getSource();
         if (!access.test(source)) return 0;
         var keys = service.get();
@@ -72,7 +77,7 @@ final class PlayCommands<S> {
             if (!id.matches("[a-z][a-z0-9_-]{0,31}")) throw new IllegalArgumentException();
             boolean withdraw = action.equals("withdraw");
             OpeningLedger.Offer offer = withdraw ? new OpeningLedger.Offer(null,id,1,0,0,null)
-                : offer(catalogue.get().crate(id).orElseThrow(IllegalArgumentException::new));
+                : offer(catalogue.get().crate(id).orElseThrow(IllegalArgumentException::new),option);
             String name = action.equals("physical") ? held.apply(source) : "";
             UUID token = null;
             if (action.equals("physical")) {
@@ -88,15 +93,24 @@ final class PlayCommands<S> {
                     + (result.state().equals("READY") ? " /igscrates play claim " + request : ""));
             });
         } catch (IllegalArgumentException invalid) {
-            keys.feedback.accept(source,"Check the UUID, approved crate, single key cost and held key.");
+            keys.feedback.accept(source,"Check the UUID, approved crate, price number and held key.");
             return 0;
         }
     }
 
-    static OpeningLedger.Offer offer(UpstreamCatalogue.Crate crate) {
-        if (crate.prices().size() != 1 || crate.prices().get(0).entries().size() != 1
-                || crate.odds().isEmpty()) throw new IllegalArgumentException();
-        var fee = crate.prices().get(0).entries().get(0);
+    static OpeningLedger.Offer offer(UpstreamCatalogue.Crate crate, int option) {
+        var prices = crate.prices();
+        if (option == 0 && prices.size() == 1) option = 1;
+        if (option < 1 || option > prices.size() || crate.odds().isEmpty())
+            throw new IllegalArgumentException();
+        var entries = prices.get(option-1).entries();
+        if (entries.isEmpty()) throw new IllegalArgumentException();
+        var fee = entries.get(0);
+        Map<String,Integer> extras = new TreeMap<>();
+        for (int i = 1; i < entries.size(); i++) {
+            var entry = entries.get(i);
+            if (extras.put(entry.key().id(),entry.amount()) != null) throw new IllegalArgumentException();
+        }
         var steps = crate.milestones();
         for (var row : crate.odds()) {
             int count = row.reward().contents().size();
@@ -121,6 +135,6 @@ final class PlayCommands<S> {
                 var result = new StringJoiner(",");
                 for (var item : items) result.add(item.item() + "/" + item.count());
                 return result.toString();
-            });
+            },extras);
     }
 }
