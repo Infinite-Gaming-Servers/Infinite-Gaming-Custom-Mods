@@ -1,38 +1,67 @@
 <div align="center">
 
-<a href="https://infinitegamingservers.com/"><img src="docs/assets/infinite-mark.png" width="120" alt="Infinite Gaming Servers"></a>
+<a href="https://infinitegamingservers.com/">
+  <img src="docs/assets/infinite-hero.jpg" alt="Infinite Gaming Servers" width="100%">
+</a>
 
 # Infinite Gaming Custom Mods
 
-**Minecraft tools for a connected server network.**<br>
-Maintained by **LastNahaj** for Infinite Gaming Servers.
+### Built for our servers. Designed for our players.
 
-[**Stable downloads**](#find-your-download) &nbsp;·&nbsp; [**Beta builds**](#beta-builds) &nbsp;·&nbsp; [**Operator guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/OPERATIONS.md)
+Minecraft development for the Infinite Gaming Servers network.<br>
+**Maintained by LastNahaj.**
+
+[**Website**](https://infinitegamingservers.com/) &nbsp;·&nbsp;
+[**Stable releases**](#find-your-download) &nbsp;·&nbsp;
+[**Beta projects**](#beta-builds) &nbsp;·&nbsp;
+[**Project guides**](#player-guides)
+
+<kbd>8 PROJECTS</kbd> &nbsp; <kbd>FORGE</kbd> &nbsp; <kbd>NEOFORGE</kbd> &nbsp; <kbd>FABRIC</kbd>
 
 </div>
 
-This repository is the directory for Infinite Gaming Servers' Minecraft projects. Each mod has its own **private repository** within the Infinite-Gaming-Servers organization, with its source, documentation and testing artifacts. The project links below require organization access; existing published stable downloads remain public.
+---
+
+> [!NOTE]
+> This is the central project directory. Development repositories are **private** and require access to the Infinite-Gaming-Servers organization. Existing stable release downloads are publicly available.
 
 <a name="compatibility"></a>
-## Find your download
-
-**[Infinite Communications](https://github.com/Infinite-Gaming-Servers/Infinite-Communications)** · [Bridge 1.6.8 + Chat 0.9.10](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10)
-
-Existing stable releases remain available in this repository so existing download links continue to work. Install Bridge on the server and Chat in the matching client profile. See the Communications repository for installation and loader-specific guides.
-
-| Minecraft target | Server | Client |
-| :--- | :--- | :--- |
-| **Forge 1.20.1** · Java 17 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.20.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.20.1-0.9.10.jar) |
-| **NeoForge 1.21.1** · Java 21 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-neoforge-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-neoforge-1.21.1-0.9.10.jar) |
-| **Fabric 1.21.1** · Java 21 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-fabric-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-fabric-1.21.1-0.9.10.jar) |
-| **Forge 1.19.2** · Java 17 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.19.2-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.19.2-0.9.10.jar) |
-
-Fabric requires Fabric API.
-
-<a name="mod-guides"></a>
-
 <a name="infinite-bridge"></a>
 <a name="infinite-chat"></a>
+
+## Stable release
+
+<a name="find-your-download"></a>
+<table>
+<tr>
+<td width="100%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications">Infinite Communications</a></h3>
+<p><kbd>STABLE</kbd> &nbsp; <kbd>Bridge 1.6.8</kbd> &nbsp; <kbd>Chat 0.9.10</kbd></p>
+<p>Network-wide Minecraft chat, Discord integration, account verification, moderation tools and a dedicated client chat experience. Bridge runs on the server; Chat runs on the client.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications"><strong>Project repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10"><strong>Public release</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt"><strong>SHA-256</strong></a></p>
+</td>
+</tr>
+</table>
+
+<details>
+<summary><strong>Download individual Communications JARs by loader</strong></summary>
+
+| Minecraft target | Java | Server | Client |
+| :--- | :---: | :--- | :--- |
+| **NeoForge 1.21.1** | Java 21 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-neoforge-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-neoforge-1.21.1-0.9.10.jar) |
+| **Forge 1.20.1** | Java 17 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.20.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.20.1-0.9.10.jar) |
+| **Fabric 1.21.1** | Java 21 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-fabric-1.21.1-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-fabric-1.21.1-0.9.10.jar) |
+| **Forge 1.19.2** | Java 17 | [Bridge JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.19.2-1.6.8.jar) | [Chat JAR](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.19.2-0.9.10.jar) |
+
+Fabric requires Fabric API. Install only the matching JAR for your Minecraft version.
+
+**Optional integrations:** [Forge 1.20.1 ChatPlus](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chatplus-forge-1.20.1-1.0.2.jar) · [Standalone Discord verifier](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-verifier-1.6.2.jar)
+
+</details>
+
+---
+
+<a name="mod-guides"></a>
 <a name="infinite-progression"></a>
 <a name="infinite-prism"></a>
 <a name="excellentcrates-native-port"></a>
@@ -42,32 +71,112 @@ Fabric requires Fabric API.
 
 ## Beta builds
 
-Each mod has its own private organization repository, with beta JARs, source packages and checksums. These are **server-testing builds**, not stable releases.
+Choose a project to explore its source, documentation, and server-testing downloads.
 
-| Project repository | Purpose | Beta files |
-| :--- | :--- | :--- |
-| [Infinite Prism](https://github.com/Infinite-Gaming-Servers/Infinite-Prism) | Server audit history, claim inspection and ClearLag | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta) |
-| [Infinite Progression](https://github.com/Infinite-Gaming-Servers/Infinite-Progression) | Playtime ranks and LuckPerms progression | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta) |
-| [Infinite Commerce](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce) | Economy, shop, auction and crate catalog | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta) |
-| [Infinite Holograms](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms) | Native text, item and block displays | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta) |
-| [Infinite Trailhome](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome) | Homes, warps and spawn management | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta) |
-| [Infinite Skillwork](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork) | Non-combat skill progression | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta) |
-| [Infinite Network Votifier](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier) | Network vote intake and duplicate protection | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta) |
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism">Infinite Prism</a></h3>
+<p><kbd>1.0.0-beta</kbd></p>
+<p>Server-side audit history, claim inspection, rollback review and integrated ClearLag.</p>
+<p><kbd>NeoForge 1.21.1</kbd></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism"><strong>Repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta"><strong>Beta files</strong></a></p>
+</td>
+<td width="50%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression">Infinite Progression</a></h3>
+<p><kbd>1.0.6-beta</kbd></p>
+<p>Playtime rank progression, LuckPerms integration and player rank guides.</p>
+<p><kbd>NeoForge 1.21.1</kbd></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression"><strong>Repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta"><strong>Beta files</strong></a></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce">Infinite Commerce</a></h3>
+<p><kbd>0.4.2-beta</kbd></p>
+<p>Economy, player shops, auctions and crate catalogs built for modded servers.</p>
+<p><kbd>NeoForge 1.21.1</kbd></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce"><strong>Repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta"><strong>Beta files</strong></a></p>
+</td>
+<td width="50%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms">Infinite Holograms</a></h3>
+<p><kbd>0.2.0 / 0.1.0-beta</kbd></p>
+<p>Native text, block and modded item displays, with animation support on selected loaders.</p>
+<p><kbd>NeoForge 1.21.1</kbd> <kbd>Forge 1.20.1</kbd> <kbd>Fabric 1.21.1</kbd></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms"><strong>Repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta"><strong>Beta files</strong></a></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome">Infinite Trailhome</a></h3>
+<p><kbd>0.1.0-beta</kbd></p>
+<p>Local homes, warps and spawn management for dedicated Minecraft servers.</p>
+<p><kbd>NeoForge 1.21.1</kbd> <kbd>Forge 1.20.1</kbd> <kbd>Fabric 1.21.1</kbd></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome"><strong>Repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta"><strong>Beta files</strong></a></p>
+</td>
+<td width="50%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork">Infinite Skillwork</a></h3>
+<p><kbd>0.1.0-beta</kbd></p>
+<p>Non-combat skill progression built around witnessed native gameplay events.</p>
+<p><kbd>NeoForge 1.21.1</kbd> <kbd>Forge 1.20.1</kbd> <kbd>Fabric 1.21.1</kbd></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork"><strong>Repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta"><strong>Beta files</strong></a></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier">Infinite Network Votifier</a></h3>
+<p><kbd>0.1.1-beta</kbd></p>
+<p>Authenticated network vote intake with durable duplicate protection.</p>
+<p><kbd>NeoForge 1.21.1</kbd> <kbd>Forge 1.20.1</kbd> <kbd>Fabric 1.21.1</kbd></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier"><strong>Repository</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta"><strong>Beta files</strong></a></p>
+</td>
+<td width="50%" valign="top">
+<h3>Testing &amp; verification</h3>
+<p><kbd>ISOLATED SERVER</kbd></p>
+<p>Check the individual project notes and SHA-256 manifest before installing. Live gameplay and production acceptance are separate from build validation.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/RELEASE-VERIFICATION.md"><strong>Release checklist</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/OPERATIONS.md"><strong>Operator guide</strong></a></p>
+</td>
+</tr>
+</table>
 
-The [legacy beta directory](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta) redirects to the individual private repositories. Beta JARs are not hosted on the hub.
+> [!IMPORTANT]
+> **Betas are for isolated server testing, not production releases.** Match the loader/version in each project's README; some features remain disabled until live testing is complete. No new Infinite client mod is required for these server-side betas.
+
+---
 
 ## Player guides
 
-- [Communications guides](https://github.com/Infinite-Gaming-Servers/Infinite-Communications)
-- [Progression guide](https://github.com/Infinite-Gaming-Servers/Infinite-Progression)
+| Guide | Where to go |
+| :--- | :--- |
+| Chat, Rooms and verification | [Communications documentation](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/Install.md) |
+| Playtime ranks and commands | [Progression documentation](https://github.com/Infinite-Gaming-Servers/Infinite-Progression) |
+| Claim inspection and cleanup | [Prism documentation](https://github.com/Infinite-Gaming-Servers/Infinite-Prism) |
 
 <a name="repository-map"></a>
 <a name="luckperms-and-operator-access"></a>
 
-## Verification and maintainers
+## Developer resources
 
-A passing build confirms packaging, not in-game behavior. See the [release checklist](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/RELEASE-VERIFICATION.md), [operator guide](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/OPERATIONS.md), and each repository's testing notes.
+<details>
+<summary><strong>Operator documentation, verification and archive links</strong></summary>
 
-The hub contains only directory documentation and branding. Existing published release URLs and Git history are preserved; all current mod development and beta files are in the individual private project repositories. Historical workflow references are preserved in each project while standalone CI is being configured.
+- [Network operator guide](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/OPERATIONS.md)
+- [Release verification checklist](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/RELEASE-VERIFICATION.md)
+- [Legacy beta directory redirect](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta)
+- [Existing public release archives](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases)
 
-Copyright © 2026 Infinite Gaming Servers for original work. Project-specific and third-party licenses still apply.
+Standalone project source, beta JARs and build documentation live in their respective private organization repositories. This hub preserves existing release links and historical commits.
+
+</details>
+
+---
+
+<div align="center">
+
+<a href="https://infinitegamingservers.com/"><img src="docs/assets/infinite-mark.png" width="90" alt="Infinite Gaming Servers"></a>
+
+**Infinite Gaming Servers**
+
+<sub>Copyright © 2026 Infinite Gaming Servers for original work. Project-specific and third-party licenses apply.</sub>
+
+</div>
