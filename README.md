@@ -198,6 +198,27 @@ Seven projects, each built for a different part of the network. Select a loader 
 
 ---
 
+## Release and testing status
+
+The public Communications release remains available. Our seven beta projects are distributed separately for controlled server testing, with exact loader-specific builds and verification notes.
+
+<details open>
+<summary><strong>Current release readiness</strong></summary>
+
+- [x] Eight standalone project repositories and usage guides.
+- [x] Fifteen beta JARs with published SHA-256 manifests.
+- [x] Isolated native server startup evidence for the distributed beta targets.
+- [ ] Authenticated player, modpack and feature-specific acceptance for the current beta candidates.
+- [ ] Production release qualification for the beta projects.
+
+See each project's **Setup &amp; usage** guide for the exact tested behavior, required dependencies and features still held. Production acceptance is not inferred from a successful server startup.
+
+<sub>In-game screenshots will be added after genuine client captures are verified. No simulated gameplay or placeholder images are used.</sub>
+
+</details>
+
+---
+
 ## Installation and verification
 
 For a fresh installation or upgrade, choose your exact Minecraft and loader version before downloading anything.
