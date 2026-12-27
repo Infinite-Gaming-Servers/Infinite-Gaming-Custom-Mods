@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "com.infinitegamingservers.progression.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["ConnectionAccess", "ResourcePackResponseMixin"],
-  "injectors": {"defaultRequire": 1}
-}

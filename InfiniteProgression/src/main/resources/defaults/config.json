@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "enabled": true,
-  "automatic": true,
-  "dryRun": true,
-  "silentLogin": true,
-  "intervalSeconds": 60
-}
