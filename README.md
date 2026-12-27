@@ -7,7 +7,7 @@
 **Minecraft tools for a connected server network.**<br>
 Network chat, playtime ranks, server moderation, rewards, travel, and skills. Maintained by **LastNahaj**.
 
-[**Download**](#find-your-download) &nbsp;·&nbsp; [**Explore the mods**](#mod-guides) &nbsp;·&nbsp; [**Player guides**](#player-guides) &nbsp;·&nbsp; [**Operator guide**](docs/OPERATIONS.md)
+[**Download**](#find-your-download) &nbsp;·&nbsp; [**Beta builds**](#beta-builds) &nbsp;·&nbsp; [**Explore the mods**](#mod-guides) &nbsp;·&nbsp; [**Player guides**](#player-guides) &nbsp;·&nbsp; [**Operator guide**](docs/OPERATIONS.md)
 
 </div>
 
@@ -33,15 +33,34 @@ Put **Bridge** in the server’s `mods/` folder and **Chat** in the player’s c
 
 | Project | Availability | Minecraft targets |
 | :--- | :--- | :--- |
-| [Infinite Progression](#infinite-progression) | **CI build only.** [GitHub Actions](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) | Forge 1.20.1; Fabric and NeoForge 1.21.1 |
-| [Infinite Prism](#infinite-prism) | **Test builds only.** | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Infinite Progression](#infinite-progression) | [Beta builds](#beta-builds) · [GitHub Actions](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/actions/workflows/infinite-progression.yml) | Forge 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Infinite Prism](#infinite-prism) | [Beta builds](#beta-builds) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
 | [ExcellentCrates native port](#excellentcrates-native-port) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
-| [Network Votifier](#network-votifier) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
-| [Trailhome](#trailhome) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
-| [Skillwork](#skillwork) | Not yet released | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Network Votifier](#network-votifier) | [Beta builds](#beta-builds) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Trailhome](#trailhome) | [Beta builds](#beta-builds) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
+| [Skillwork](#skillwork) | [Beta builds](#beta-builds) | Forge 1.19.2 and 1.20.1; Fabric and NeoForge 1.21.1 |
 
 > [!NOTE]
 > The new native ports target dedicated modded servers with MariaDB for persistent network data. No proxy server is required. For unreleased ports, the descriptions and versions below outline the intended features and compatibility targets.
+
+## Beta builds
+
+**[Browse all beta builds, source packages, and checksums](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta)**
+
+Beta builds are server-side testing releases, separate from stable downloads. Match the Minecraft and loader versions listed below and test them on a separate server before deploying to your live network. The beta index lists the current JAR availability, requirements, and known limitations for each project.
+
+| Project | Beta version | Minecraft / loader | Files |
+| :--- | :--- | :--- | :--- |
+| **Infinite Prism** | 1.0.0-beta | NeoForge 1.21.1 | [Browse](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta/Prism) |
+| **Infinite Progression** | 1.0.6-beta | NeoForge 1.21.1 | [Browse](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta/Progression) |
+| **Infinite Commerce** | 0.4.2-beta | NeoForge 1.21.1 | [Browse](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta/Commerce) |
+| **Infinite Holograms** | 0.2.0-beta / 0.1.0-beta (Forge) | NeoForge and Fabric 1.21.1; Forge 1.20.1 | [Browse](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta/Holograms) |
+| **Infinite Trailhome** | 0.1.0-beta | NeoForge and Fabric 1.21.1; Forge 1.20.1 | [Browse](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta/Trailhome) |
+| **Infinite Skillwork** | 0.1.0-beta | NeoForge and Fabric 1.21.1; Forge 1.20.1 | [Browse](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta/Skillwork) |
+| **Infinite Network Votifier** | 0.1.1-beta | NeoForge and Fabric 1.21.1; Forge 1.20.1 | [Browse](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta/Network-Votifier) |
+
+> [!IMPORTANT]
+> Beta builds are not production-approved. Some features remain disabled or require further in-game verification. Read the project-specific beta notes before installing.
 
 ## Mod guides
 
