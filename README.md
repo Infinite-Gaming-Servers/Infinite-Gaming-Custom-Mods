@@ -7,7 +7,7 @@
 **Minecraft tools for a connected server network.**<br>
 Maintained by **LastNahaj** for Infinite Gaming Servers.
 
-[**Stable downloads**](#find-your-download) &nbsp;·&nbsp; [**Beta builds**](#beta-builds) &nbsp;·&nbsp; [**Mod repositories**](#mod-guides) &nbsp;·&nbsp; [**Operator guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/OPERATIONS.md)
+[**Stable downloads**](#find-your-download) &nbsp;·&nbsp; [**Beta builds**](#beta-builds) &nbsp;·&nbsp; [**Operator guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/OPERATIONS.md)
 
 </div>
 
@@ -16,7 +16,7 @@ This repository is the directory for Infinite Gaming Servers' Minecraft projects
 <a name="compatibility"></a>
 ## Find your download
 
-**Infinite Communications** · [Bridge 1.6.8 + Chat 0.9.10](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10)
+**[Infinite Communications](https://github.com/Infinite-Gaming-Servers/Infinite-Communications)** · [Bridge 1.6.8 + Chat 0.9.10](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10)
 
 Existing stable releases remain available in this repository so existing download links continue to work. Install Bridge on the server and Chat in the matching client profile. See the Communications repository for installation and loader-specific guides.
 
@@ -40,32 +40,19 @@ Fabric requires Fabric API.
 <a name="trailhome"></a>
 <a name="skillwork"></a>
 
-## Mod repositories
-
-| Project | Purpose | Status |
-| :--- | :--- | :--- |
-| [Infinite Communications](https://github.com/Infinite-Gaming-Servers/Infinite-Communications) | Network Bridge, Discord integration, client Chat and moderation | Stable |
-| [Infinite Progression](https://github.com/Infinite-Gaming-Servers/Infinite-Progression) | Playtime ranks and LuckPerms progression | Beta |
-| [Infinite Prism](https://github.com/Infinite-Gaming-Servers/Infinite-Prism) | Server audit history, claim inspection and ClearLag | Beta |
-| [Infinite Commerce](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce) | Economy, shop, auction and crate catalog | Beta |
-| [Infinite Holograms](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms) | Native text, item and block displays | Beta |
-| [Infinite Trailhome](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome) | Homes, warps and spawn management | Beta |
-| [Infinite Skillwork](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork) | Non-combat skill progression | Beta |
-| [Infinite Network Votifier](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier) | Network vote intake and duplicate protection | Beta |
-
 ## Beta builds
 
-Each mod repository contains its own beta JARs, source packages, checksums, supported loaders and known limitations. These builds are for isolated server testing, not production releases. Check the individual project notes for disabled or unverified features.
+Each mod has its own private organization repository, with beta JARs, source packages and checksums. These are **server-testing builds**, not stable releases.
 
-| Project | Files |
-| :--- | :--- |
-| Infinite Prism | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta) |
-| Infinite Progression | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta) |
-| Infinite Commerce | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta) |
-| Infinite Holograms | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta) |
-| Infinite Trailhome | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta) |
-| Infinite Skillwork | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta) |
-| Infinite Network Votifier | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta) |
+| Project repository | Purpose | Beta files |
+| :--- | :--- | :--- |
+| [Infinite Prism](https://github.com/Infinite-Gaming-Servers/Infinite-Prism) | Server audit history, claim inspection and ClearLag | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta) |
+| [Infinite Progression](https://github.com/Infinite-Gaming-Servers/Infinite-Progression) | Playtime ranks and LuckPerms progression | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta) |
+| [Infinite Commerce](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce) | Economy, shop, auction and crate catalog | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta) |
+| [Infinite Holograms](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms) | Native text, item and block displays | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta) |
+| [Infinite Trailhome](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome) | Homes, warps and spawn management | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta) |
+| [Infinite Skillwork](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork) | Non-combat skill progression | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta) |
+| [Infinite Network Votifier](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier) | Network vote intake and duplicate protection | [Beta builds](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta) |
 
 The [legacy beta directory](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta) redirects to the individual private repositories. Beta JARs are not hosted on the hub.
 
