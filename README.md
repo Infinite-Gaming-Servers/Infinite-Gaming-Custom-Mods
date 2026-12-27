@@ -10,9 +10,9 @@
 Native Minecraft utilities built for Infinite Gaming Servers.
 
 <p>
-<a href="#stable-release"><img src="https://img.shields.io/badge/Stable%20downloads-B51F32?style=for-the-badge" alt="Stable downloads" height="28"></a> &nbsp;
-<a href="#beta-builds"><img src="https://img.shields.io/badge/Explore%20beta-B51F32?style=for-the-badge" alt="Explore beta" height="28"></a> &nbsp;
-<a href="#documentation"><img src="https://img.shields.io/badge/Documentation-24272D?style=for-the-badge" alt="Documentation" height="28"></a>
+<a href="#stable-release"><img src="docs/assets/badges/stable-downloads.png" alt="Stable downloads" width="150" height="28"></a> &nbsp;
+<a href="#beta-builds"><img src="docs/assets/badges/explore-beta.png" alt="Explore beta" width="111" height="28"></a> &nbsp;
+<a href="#documentation"><img src="docs/assets/badges/documentation.png" alt="Documentation" width="130" height="28"></a>
 </p>
 
 <strong>8 projects</strong> &nbsp;·&nbsp; <strong>15 beta builds</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong>
@@ -34,7 +34,7 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 <tr>
 <td colspan="2" valign="top">
 <sub><strong>NETWORK COMMUNICATION</strong></sub>
-<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications">Infinite Communications</a> &nbsp; <img src="https://img.shields.io/badge/STABLE-B51F32?style=flat-square" alt="STABLE" height="20"></h3>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications">Infinite Communications</a> &nbsp; <img src="docs/assets/badges/stable.png" alt="STABLE" width="56" height="20"></h3>
 <p>Connect Minecraft servers and Discord into one community. Cross-server chat, account verification, moderation, announcements and an optional dedicated client chat experience.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10"><strong>Public release</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/GUIDE.md"><strong>Setup &amp; usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt">SHA-256 checksums</a></p>
 </td>
@@ -43,14 +43,14 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 <td width="50%" valign="top">
 <a name="infinite-bridge"></a>
 <h4>Infinite Bridge</h4>
-<img src="https://img.shields.io/badge/SERVER-1.6.8-B51F32?style=flat-square&amp;labelColor=21262D" alt="SERVER 1.6.8" height="20">
+<img src="docs/assets/badges/server-1.6.8.png" alt="SERVER 1.6.8" width="96" height="20">
 <br>
 Discord relay, network chat, account verification and moderation.
 </td>
 <td width="50%" valign="top">
 <a name="infinite-chat"></a>
 <h4>Infinite Chat</h4>
-<img src="https://img.shields.io/badge/CLIENT-0.9.10-B51F32?style=flat-square&amp;labelColor=21262D" alt="CLIENT 0.9.10" height="20">
+<img src="docs/assets/badges/client-0.9.10.png" alt="CLIENT 0.9.10" width="100" height="20">
 <br>
 Conversation tabs, Rooms, themes and server selection.
 </td>
@@ -114,7 +114,7 @@ flowchart TB
 
 ## Beta builds
 
-<p><img src="https://img.shields.io/badge/BETA%20CATALOG-B51F32?style=flat-square" alt="BETA CATALOG" height="20"> &nbsp; <img src="https://img.shields.io/badge/SERVER--SIDE-24272D?style=flat-square" alt="SERVER-SIDE" height="20"> &nbsp; <img src="https://img.shields.io/badge/ORG%20ACCESS-24272D?style=flat-square" alt="ORG ACCESS" height="20"></p>
+<p><img src="docs/assets/badges/beta-catalog.png" alt="BETA CATALOG" width="97" height="20"> &nbsp; <img src="docs/assets/badges/server-side.png" alt="SERVER-SIDE" width="87" height="20"> &nbsp; <img src="docs/assets/badges/org-access.png" alt="ORG ACCESS" width="86" height="20"></p>
 
 Seven projects, each built for a different part of the network. Select a loader badge to open its exact beta JAR, or the usage guide to learn how to install and configure the mod.[^client]
 
@@ -128,7 +128,7 @@ Seven projects, each built for a different part of the network. Select a loader 
 <a name="infinite-prism"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism">Infinite Prism</a></h3>
 <p>Audit activity, inspect claims and review rollback candidates, with integrated ClearLag.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/Infinite-Prism-NeoForge-1.21.1-1.0.0-beta.jar"><img src="https://img.shields.io/badge/NeoForge-1.0.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="NeoForge 1.0.0" height="20"></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/Infinite-Prism-NeoForge-1.21.1-1.0.0-beta.jar"><img src="docs/assets/badges/neoforge-1.0.0.png" alt="NeoForge 1.0.0" width="106" height="20"></a></p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
 </td>
 <td width="50%" valign="top">
@@ -136,7 +136,7 @@ Seven projects, each built for a different part of the network. Select a loader 
 <a name="infinite-progression"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression">Infinite Progression</a></h3>
 <p>Connect playtime milestones to LuckPerms ranks and player benefits.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/Infinite-Progression-NeoForge-1.21.1-1.0.6-beta.jar"><img src="https://img.shields.io/badge/NeoForge-1.0.6-B51F32?style=flat-square&amp;labelColor=21262D" alt="NeoForge 1.0.6" height="20"></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/Infinite-Progression-NeoForge-1.21.1-1.0.6-beta.jar"><img src="docs/assets/badges/neoforge-1.0.6.png" alt="NeoForge 1.0.6" width="106" height="20"></a></p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
 </td>
 </tr>
@@ -147,7 +147,7 @@ Seven projects, each built for a different part of the network. Select a loader 
 <a name="infinite-commerce"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce">Infinite Commerce</a></h3>
 <p>Native currency ledger, shop and auction catalogs, crate previews and receipts.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/Infinite-Commerce-NeoForge-1.21.1-0.4.2-beta.jar"><img src="https://img.shields.io/badge/NeoForge-0.4.2-B51F32?style=flat-square&amp;labelColor=21262D" alt="NeoForge 0.4.2" height="20"></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/Infinite-Commerce-NeoForge-1.21.1-0.4.2-beta.jar"><img src="docs/assets/badges/neoforge-0.4.2.png" alt="NeoForge 0.4.2" width="109" height="20"></a></p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
 </td>
 <td width="50%" valign="top">
@@ -155,7 +155,7 @@ Seven projects, each built for a different part of the network. Select a loader 
 <a name="infinite-holograms"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms">Infinite Holograms</a></h3>
 <p>Create native text, item and block displays, with animation on supported loaders.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-NeoForge-1.21.1-0.2.0-beta.jar"><img src="https://img.shields.io/badge/NeoForge-0.2.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="NeoForge 0.2.0" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Forge-1.20.1-0.1.0-beta.jar"><img src="https://img.shields.io/badge/Forge-0.1.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="Forge 0.1.0" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Fabric-1.21.1-0.2.0-beta.jar"><img src="https://img.shields.io/badge/Fabric-0.2.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="Fabric 0.2.0" height="20"></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-NeoForge-1.21.1-0.2.0-beta.jar"><img src="docs/assets/badges/neoforge-0.2.0.png" alt="NeoForge 0.2.0" width="109" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Forge-1.20.1-0.1.0-beta.jar"><img src="docs/assets/badges/forge-0.1.0.png" alt="Forge 0.1.0" width="84" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Fabric-1.21.1-0.2.0-beta.jar"><img src="docs/assets/badges/fabric-0.2.0.png" alt="Fabric 0.2.0" width="90" height="20"></a></p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
 </td>
 </tr>
@@ -165,7 +165,7 @@ Seven projects, each built for a different part of the network. Select a loader 
 <a name="trailhome"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome">Infinite Trailhome</a></h3>
 <p>Manage personal homes, public warps and server spawn destinations.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-NeoForge-1.21.1-0.1.0-beta.jar"><img src="https://img.shields.io/badge/NeoForge-0.1.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="NeoForge 0.1.0" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Forge-1.20.1-0.1.0-beta.jar"><img src="https://img.shields.io/badge/Forge-0.1.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="Forge 0.1.0" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Fabric-1.21.1-0.1.0-beta.jar"><img src="https://img.shields.io/badge/Fabric-0.1.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="Fabric 0.1.0" height="20"></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-NeoForge-1.21.1-0.1.0-beta.jar"><img src="docs/assets/badges/neoforge-0.1.0.png" alt="NeoForge 0.1.0" width="106" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Forge-1.20.1-0.1.0-beta.jar"><img src="docs/assets/badges/forge-0.1.0.png" alt="Forge 0.1.0" width="84" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Fabric-1.21.1-0.1.0-beta.jar"><img src="docs/assets/badges/fabric-0.1.0.png" alt="Fabric 0.1.0" width="87" height="20"></a></p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
 </td>
 <td width="50%" valign="top">
@@ -173,7 +173,7 @@ Seven projects, each built for a different part of the network. Select a loader 
 <a name="skillwork"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork">Infinite Skillwork</a></h3>
 <p>Track eligible gameplay actions and build non-combat skill progression.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-NeoForge-1.21.1-0.1.0-beta.jar"><img src="https://img.shields.io/badge/NeoForge-0.1.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="NeoForge 0.1.0" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Forge-1.20.1-0.1.0-beta.jar"><img src="https://img.shields.io/badge/Forge-0.1.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="Forge 0.1.0" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Fabric-1.21.1-0.1.0-beta.jar"><img src="https://img.shields.io/badge/Fabric-0.1.0-B51F32?style=flat-square&amp;labelColor=21262D" alt="Fabric 0.1.0" height="20"></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-NeoForge-1.21.1-0.1.0-beta.jar"><img src="docs/assets/badges/neoforge-0.1.0.png" alt="NeoForge 0.1.0" width="106" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Forge-1.20.1-0.1.0-beta.jar"><img src="docs/assets/badges/forge-0.1.0.png" alt="Forge 0.1.0" width="84" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Fabric-1.21.1-0.1.0-beta.jar"><img src="docs/assets/badges/fabric-0.1.0.png" alt="Fabric 0.1.0" width="87" height="20"></a></p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
 </td>
 </tr>
@@ -183,7 +183,7 @@ Seven projects, each built for a different part of the network. Select a loader 
 <a name="network-votifier"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier">Infinite Network Votifier</a></h3>
 <p>Authenticate vote intake, keep durable vote receipts and prevent duplicate processing.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-NeoForge-1.21.1-0.1.1-beta.jar"><img src="https://img.shields.io/badge/NeoForge-0.1.1-B51F32?style=flat-square&amp;labelColor=21262D" alt="NeoForge 0.1.1" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Forge-1.20.1-0.1.1-beta.jar"><img src="https://img.shields.io/badge/Forge-0.1.1-B51F32?style=flat-square&amp;labelColor=21262D" alt="Forge 0.1.1" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Fabric-1.21.1-0.1.1-beta.jar"><img src="https://img.shields.io/badge/Fabric-0.1.1-B51F32?style=flat-square&amp;labelColor=21262D" alt="Fabric 0.1.1" height="20"></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-NeoForge-1.21.1-0.1.1-beta.jar"><img src="docs/assets/badges/neoforge-0.1.1.png" alt="NeoForge 0.1.1" width="102" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Forge-1.20.1-0.1.1-beta.jar"><img src="docs/assets/badges/forge-0.1.1.png" alt="Forge 0.1.1" width="81" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Fabric-1.21.1-0.1.1-beta.jar"><img src="docs/assets/badges/fabric-0.1.1.png" alt="Fabric 0.1.1" width="84" height="20"></a></p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
 </td>
 </tr>
