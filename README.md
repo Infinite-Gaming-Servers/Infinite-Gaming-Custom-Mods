@@ -1,3 +1,4 @@
+<a name="top"></a>
 <div align="center">
 
 <a href="https://infinitegamingservers.com/"><img src="docs/assets/infinite-mark.png" width="256" alt="Infinite Gaming Servers"></a>
@@ -10,18 +11,18 @@ An integrated collection of Minecraft utilities for the Infinite Gaming network.
 
 <kbd>8 PROJECTS</kbd> &nbsp; <kbd>15 BETA BUILDS</kbd> &nbsp; <kbd>3 MOD LOADERS</kbd>
 
-[**WEBSITE**](https://infinitegamingservers.com/) &nbsp; / &nbsp; [**STABLE RELEASE**](#stable-release) &nbsp; / &nbsp; [**BETA CATALOG**](#beta-builds) &nbsp; / &nbsp; [**HELP &amp; GUIDES**](#documentation)
+[**STABLE RELEASE**](#stable-release) &nbsp; · &nbsp; [**BETA CATALOG**](#beta-builds) &nbsp; · &nbsp; [**INSTALLATION**](#installation-and-verification) &nbsp; · &nbsp; [**GUIDES**](#documentation)
+
+<sub>[Infinite Gaming website](https://infinitegamingservers.com/) &nbsp; / &nbsp; [GitHub organization](https://github.com/Infinite-Gaming-Servers)</sub>
 
 </div>
 
 ---
 
 > [!NOTE]
-> **One directory. Eight independent projects.** Source and beta downloads require access to the Infinite-Gaming-Servers organization. The existing Communications release is public.
+> **Repository access:** the Communications release is public. The eight project repositories, their source, guides and beta files are restricted to authorized organization members.
 
 <a name="find-your-download"></a>
-<a name="infinite-bridge"></a>
-<a name="infinite-chat"></a>
 
 ## Stable release
 
@@ -35,11 +36,13 @@ An integrated collection of Minecraft utilities for the Infinite Gaming network.
 </tr>
 <tr>
 <td width="50%" valign="top">
+<a name="infinite-bridge"></a>
 <h4>Infinite Bridge &nbsp; <kbd>1.6.8</kbd></h4>
 <sub>SERVER</sub><br>
 Discord relay, network chat, account verification and moderation.
 </td>
 <td width="50%" valign="top">
+<a name="infinite-chat"></a>
 <h4>Infinite Chat &nbsp; <kbd>0.9.10</kbd></h4>
 <sub>CLIENT</sub><br>
 Conversation tabs, Rooms, themes and server selection.
@@ -47,7 +50,14 @@ Conversation tabs, Rooms, themes and server selection.
 </tr>
 </table>
 
-### Download by Minecraft version
+<a name="compatibility"></a>
+<a name="download-by-minecraft-version"></a>
+
+<details open>
+<summary><strong>Download by Minecraft version</strong></summary>
+
+Choose Bridge for the server and Chat for the optional client interface.
+
 
 | Minecraft | Loader | Java | Server | Client |
 | :---: | :--- | :---: | :---: | :---: |
@@ -55,6 +65,8 @@ Conversation tabs, Rooms, themes and server selection.
 | `1.21.1` | **Fabric** | 21 | [Bridge](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-fabric-1.21.1-1.6.8.jar) | [Chat](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-fabric-1.21.1-0.9.10.jar) |
 | `1.20.1` | **Forge** | 17 | [Bridge](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.20.1-1.6.8.jar) | [Chat](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.20.1-0.9.10.jar) |
 | `1.19.2` | **Forge** | 17 | [Bridge](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-bridge-forge-1.19.2-1.6.8.jar) | [Chat](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/infinite-communications-chat-forge-1.19.2-0.9.10.jar) |
+
+</details>
 
 <details>
 <summary><strong>Optional integrations and requirements</strong></summary>
@@ -67,22 +79,37 @@ Use the matching JAR for each side of the connection. See the [installation guid
 
 </details>
 
+<details>
+<summary><strong>How Infinite Communications connects a network</strong></summary>
+
+```mermaid
+flowchart TB
+    P["Minecraft player<br/>Optional Infinite Chat"]
+    A["Minecraft server A<br/>Infinite Bridge"]
+    B["Minecraft server B<br/>Infinite Bridge"]
+    DB[("Shared network database")]
+    D["Discord"]
+    P --> A
+    A <--> DB
+    B <--> DB
+    D <-->|Configured relay| A
+    classDef infinite fill:#981b2e,stroke:#d94b5f,color:#ffffff
+    class A,B infinite
+```
+
+*Conceptual deployment:* each participating server runs its own matching Bridge build with a shared database and table prefix. The configured Discord relay's primary selection depends on network configuration. Chat is optional for players. See the [complete Communications guide](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/GUIDE.md) for setup and known limitations.
+
+</details>
+
 ---
 
-<a name="compatibility"></a>
 <a name="mod-guides"></a>
-<a name="infinite-prism"></a>
-<a name="infinite-progression"></a>
-<a name="excellentcrates-native-port"></a>
-<a name="network-votifier"></a>
-<a name="trailhome"></a>
-<a name="skillwork"></a>
 
 ## Beta builds
 
 <kbd>SERVER-SIDE</kbd> &nbsp; <kbd>NO NEW CLIENT MODS</kbd> &nbsp; <kbd>ORGANIZATION ACCESS</kbd>
 
-Choose a project below. Every card links to its own repository, complete setup guide, and exact beta JARs.
+Select the project name for its repository, **Usage guide** for installation and commands, or a loader badge for the matching JAR. All seven beta projects are server-side.[^client]
 
 > [!IMPORTANT]
 > **Beta builds are for isolated server testing.** Keep unverified gameplay effects disabled. Each guide documents the actual working scope and remaining acceptance tests.
@@ -91,6 +118,7 @@ Choose a project below. Every card links to its own repository, complete setup g
 <tr>
 <td width="50%" valign="top">
 <sub><strong>ADMINISTRATION</strong></sub>
+<a name="infinite-prism"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism">Infinite Prism</a></h3>
 <p>Audit activity, inspect claims and review rollback candidates, with integrated ClearLag.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/Infinite-Prism-NeoForge-1.21.1-1.0.0-beta.jar"><kbd>NeoForge · 1.0.0</kbd></a></p>
@@ -98,6 +126,7 @@ Choose a project below. Every card links to its own repository, complete setup g
 </td>
 <td width="50%" valign="top">
 <sub><strong>RANKS &amp; PROGRESSION</strong></sub>
+<a name="infinite-progression"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression">Infinite Progression</a></h3>
 <p>Connect playtime milestones to LuckPerms ranks and player benefits.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/Infinite-Progression-NeoForge-1.21.1-1.0.6-beta.jar"><kbd>NeoForge · 1.0.6</kbd></a></p>
@@ -107,6 +136,8 @@ Choose a project below. Every card links to its own repository, complete setup g
 <tr>
 <td width="50%" valign="top">
 <sub><strong>ECONOMY</strong></sub>
+<a name="excellentcrates-native-port"></a>
+<a name="infinite-commerce"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce">Infinite Commerce</a></h3>
 <p>Native currency ledger, shop and auction catalogs, crate previews and receipts.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/Infinite-Commerce-NeoForge-1.21.1-0.4.2-beta.jar"><kbd>NeoForge · 0.4.2</kbd></a></p>
@@ -114,6 +145,7 @@ Choose a project below. Every card links to its own repository, complete setup g
 </td>
 <td width="50%" valign="top">
 <sub><strong>WORLD PRESENTATION</strong></sub>
+<a name="infinite-holograms"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms">Infinite Holograms</a></h3>
 <p>Create native text, item and block displays, with animation on supported loaders.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-NeoForge-1.21.1-0.2.0-beta.jar"><kbd>NeoForge · 0.2.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Forge-1.20.1-0.1.0-beta.jar"><kbd>Forge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Fabric-1.21.1-0.2.0-beta.jar"><kbd>Fabric · 0.2.0</kbd></a></p>
@@ -123,6 +155,7 @@ Choose a project below. Every card links to its own repository, complete setup g
 <tr>
 <td width="50%" valign="top">
 <sub><strong>TRAVEL</strong></sub>
+<a name="trailhome"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome">Infinite Trailhome</a></h3>
 <p>Manage personal homes, public warps and server spawn destinations.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-NeoForge-1.21.1-0.1.0-beta.jar"><kbd>NeoForge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Forge-1.20.1-0.1.0-beta.jar"><kbd>Forge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Fabric-1.21.1-0.1.0-beta.jar"><kbd>Fabric · 0.1.0</kbd></a></p>
@@ -130,6 +163,7 @@ Choose a project below. Every card links to its own repository, complete setup g
 </td>
 <td width="50%" valign="top">
 <sub><strong>PLAYER SKILLS</strong></sub>
+<a name="skillwork"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork">Infinite Skillwork</a></h3>
 <p>Track eligible gameplay actions and build non-combat skill progression.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-NeoForge-1.21.1-0.1.0-beta.jar"><kbd>NeoForge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Forge-1.20.1-0.1.0-beta.jar"><kbd>Forge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Fabric-1.21.1-0.1.0-beta.jar"><kbd>Fabric · 0.1.0</kbd></a></p>
@@ -139,6 +173,7 @@ Choose a project below. Every card links to its own repository, complete setup g
 <tr>
 <td colspan="2" valign="top">
 <sub><strong>VOTING</strong></sub>
+<a name="network-votifier"></a>
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier">Infinite Network Votifier</a></h3>
 <p>Authenticate vote intake, keep durable vote receipts and prevent duplicate processing.</p>
 <p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-NeoForge-1.21.1-0.1.1-beta.jar"><kbd>NeoForge · 0.1.1</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Forge-1.20.1-0.1.1-beta.jar"><kbd>Forge · 0.1.1</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Fabric-1.21.1-0.1.1-beta.jar"><kbd>Fabric · 0.1.1</kbd></a></p>
@@ -150,26 +185,69 @@ Choose a project below. Every card links to its own repository, complete setup g
 <div align="center">
 
 <sub><strong>Loader targets:</strong> NeoForge 1.21.1 · Forge 1.20.1 · Fabric 1.21.1</sub><br>
-<sub>Download badges link to the individual beta JARs. An unlisted loader has no published test JAR. Access is organization-only.</sub>
+<sub>Loader badges link to the individual beta JARs. An unlisted loader has no published test JAR.</sub>
 
 </div>
 
+---
+
+## Installation and verification
+
+For a fresh installation or upgrade, choose your exact Minecraft and loader version before downloading anything.
+
+| Minecraft | Loader used for beta testing | Java |
+| :---: | :--- | :---: |
+| `1.21.1` | NeoForge 21.1.248 | 21 |
+| `1.20.1` | Forge 47.4.26 | 17 |
+| `1.21.1` | Fabric Loader 0.19.5 + Fabric API | 21 |
+
+Prism and Progression require LuckPerms on their current NeoForge beta targets. The [individual usage guides](#beta-builds) describe the tested dependencies for each mod.
+
 <details>
-<summary><strong>Installation requirements and testing checklist</strong></summary>
+<summary><strong>Installation walkthrough</strong></summary>
 
-| Target | Required runtime |
-| :--- | :--- |
-| NeoForge 1.21.1 | Java 21 · NeoForge 21.1.248 |
-| Forge 1.20.1 | Java 17 · Forge 47.4.26 |
-| Fabric 1.21.1 | Java 21 · Fabric Loader 0.19.5 · Fabric API |
+1. **Prepare:** stop the isolated server and back up its world, configuration and any mod databases.
+2. **Choose:** use the correct JAR from the associated download link, not the source archive.
+3. **Verify:** check its checksum and the server's Java version.
+4. **Install:** place the JAR in the server's `mods/` folder. Infinite Chat is the separate optional Communications client component.
+5. **Test:** start the isolated instance and follow the project's guide before enabling real gameplay effects.
 
-- [ ] Match the Minecraft version and loader to the selected file.
-- [ ] Read the project's dependencies, configuration and limitations.
-- [ ] Compare the artifact with its published checksums.
-- [ ] Back up the test instance and use a separate database where applicable.
-- [ ] Confirm startup, permissions and actual gameplay before enabling production use.
+</details>
 
-Prism and Progression require LuckPerms on their current NeoForge beta test targets. Do not treat successful server startup as acceptance of player or world changes.
+<details>
+<summary><strong>Verify a downloaded file (Linux / Windows)</strong></summary>
+
+Replace `downloaded-file.jar` with the actual file name. Compare the complete resulting hash to that project's published SHA-256 list.
+
+**Linux**
+
+```bash
+java -version
+sha256sum ./downloaded-file.jar
+```
+
+**Windows PowerShell**
+
+```powershell
+java -version
+Get-FileHash .\downloaded-file.jar -Algorithm SHA256
+```
+
+<sub>Checksums confirm artifact identity, not production gameplay acceptance.</sub>
+
+</details>
+
+<details>
+<summary><strong>Server acceptance checklist</strong></summary>
+
+Use this checklist for a disposable test instance, not the live network.
+
+- [ ] Match Minecraft, loader, Java and all required dependencies.
+- [ ] Verify the exact artifact against the published checksum.
+- [ ] Confirm server startup and clean restart without errors.
+- [ ] Check permissions, configuration reload and actual authorized gameplay as applicable.
+- [ ] Verify persistence, backup and rollback procedures.
+- [ ] Verify disabled/held features remain off until independently accepted.
 
 </details>
 
@@ -205,7 +283,7 @@ Prism and Progression require LuckPerms on their current NeoForge beta test targ
 <details>
 <summary><strong>Repository organization and legacy links</strong></summary>
 
-Each guide is maintained alongside the corresponding mod. Project source, build instructions and beta artifacts are maintained independently under the [Infinite-Gaming-Servers organization](https://github.com/Infinite-Gaming-Servers). This public directory preserves existing stable download links and historical commits.
+Each guide is maintained alongside its corresponding mod. Project source, build instructions and beta artifacts are maintained independently under the [Infinite-Gaming-Servers organization](https://github.com/Infinite-Gaming-Servers). This public directory preserves existing stable download links and historical commits.
 
 - [Legacy beta directory redirect](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta)
 - [Public release archive](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases)
@@ -216,10 +294,16 @@ Each guide is maintained alongside the corresponding mod. Project source, build 
 
 <div align="center">
 
+<a href="#top"><img src="docs/assets/infinite-mark.png" width="96" alt="Infinite Gaming Servers"></a>
+
 **INFINITE GAMING SERVERS**
 
 Maintained by **LastNahaj** &nbsp; · &nbsp; [Infinite Gaming](https://infinitegamingservers.com/)
 
 <sub>Copyright © 2026 Infinite Gaming Servers for original work. Project-specific and third-party licenses apply.</sub>
 
+[Back to top](#top)
+
 </div>
+
+[^client]: No additional Infinite client mod is required for these betas. Clients must still match their server's normal Minecraft, loader and modpack requirements; real-client acceptance remains separate.
