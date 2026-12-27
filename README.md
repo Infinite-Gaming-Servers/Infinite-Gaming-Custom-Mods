@@ -8,9 +8,9 @@
 
 Server utilities, network integration and player-facing systems for modded Minecraft.
 
-<kbd>8 PROJECTS</kbd> &nbsp; <kbd>15 BETA BUILDS</kbd> &nbsp; <kbd>3 LOADERS</kbd>
+<kbd>1 STABLE PROJECT</kbd> &nbsp; <kbd>7 BETA PROJECTS</kbd> &nbsp; <kbd>15 BETA BUILDS</kbd>
 
-[**WEBSITE**](https://infinitegamingservers.com/) &nbsp; / &nbsp; [**DOWNLOADS**](#stable-release) &nbsp; / &nbsp; [**BETA CATALOG**](#beta-builds) &nbsp; / &nbsp; [**DOCUMENTATION**](#documentation)
+[**WEBSITE**](https://infinitegamingservers.com/) &nbsp; / &nbsp; [**STABLE RELEASE**](#stable-release) &nbsp; / &nbsp; [**BETA CATALOG**](#beta-builds) &nbsp; / &nbsp; [**HELP &amp; GUIDES**](#documentation)
 
 </div>
 
@@ -27,17 +27,22 @@ Server utilities, network integration and player-facing systems for modded Minec
 
 <table>
 <tr>
-<td width="100%" valign="top">
-
+<td colspan="2" valign="top">
 <h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications">Infinite Communications</a> &nbsp; <kbd>STABLE</kbd></h3>
-<p>Connect Minecraft servers and Discord into one community. Cross-server chat, account verification, moderation, announcements and an optional dedicated client chat interface.</p>
-<table>
-<tr>
-<td width="50%" valign="top"><strong>Bridge</strong> &nbsp; <kbd>1.6.8</kbd><br><sub>SERVER</sub><br>Discord relay, network chat, verification and moderation.</td>
-<td width="50%" valign="top"><strong>Chat</strong> &nbsp; <kbd>0.9.10</kbd><br><sub>CLIENT</sub><br>Conversation tabs, Rooms, themes and server selection.</td>
+<p>Connect Minecraft servers and Discord into one community. Cross-server chat, account verification, moderation, announcements and an optional dedicated client chat experience.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10"><strong>Public release</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/GUIDE.md"><strong>Setup &amp; usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt">SHA-256 checksums</a></p>
+</td>
 </tr>
-</table>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/tag/bridge-1.6.8-chat-0.9.10"><strong>View public release</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/Install.md">Installation guide</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases/download/bridge-1.6.8-chat-0.9.10/SHA256SUMS.txt">SHA-256 checksums</a></p>
+<tr>
+<td width="50%" valign="top">
+<h4>Infinite Bridge &nbsp; <kbd>1.6.8</kbd></h4>
+<sub>SERVER</sub><br>
+Discord relay, network chat, account verification and moderation.
+</td>
+<td width="50%" valign="top">
+<h4>Infinite Chat &nbsp; <kbd>0.9.10</kbd></h4>
+<sub>CLIENT</sub><br>
+Conversation tabs, Rooms, themes and server selection.
 </td>
 </tr>
 </table>
@@ -77,22 +82,22 @@ Use the matching JAR for each side of the connection. See the [installation guid
 
 <kbd>SERVER-SIDE</kbd> &nbsp; <kbd>NO NEW CLIENT MODS</kbd> &nbsp; <kbd>ORGANIZATION ACCESS</kbd>
 
-Seven standalone projects. The version columns show **available beta JARs**, not planned support. Select the project name for its repository, or open its beta files directly.
-
-| Project | Purpose | NeoForge<br><sub>1.21.1</sub> | Forge<br><sub>1.20.1</sub> | Fabric<br><sub>1.21.1</sub> | Downloads |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **[Infinite Prism](https://github.com/Infinite-Gaming-Servers/Infinite-Prism)**<br><sub>Server administration</sub> | Audit history, claim inspection, rollback previews and integrated ClearLag. | `1.0.0` | &mdash; | &mdash; | [Beta files](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta)<br>[Setup notes](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/README.md) |
-| **[Infinite Progression](https://github.com/Infinite-Gaming-Servers/Infinite-Progression)**<br><sub>Player ranks</sub> | Playtime tracking, LuckPerms rank progression and rank guides. | `1.0.6` | &mdash; | &mdash; | [Beta files](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta)<br>[Setup notes](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/README.md) |
-| **[Infinite Commerce](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce)**<br><sub>Economy</sub> | Economy, player shops, auction house and crate catalog foundation. | `0.4.2` | &mdash; | &mdash; | [Beta files](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta)<br>[Setup notes](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/README.md) |
-| **[Infinite Holograms](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms)**<br><sub>World presentation</sub> | Native text, item and block displays; animation on supported builds. | `0.2.0` | `0.1.0` | `0.2.0` | [Beta files](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta)<br>[Setup notes](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/README.md) |
-| **[Infinite Trailhome](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome)**<br><sub>Travel</sub> | Player homes, server warps and spawn management. | `0.1.0` | `0.1.0` | `0.1.0` | [Beta files](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta)<br>[Setup notes](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/README.md) |
-| **[Infinite Skillwork](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork)**<br><sub>Skills</sub> | Progression for non-combat gameplay and witnessed skill events. | `0.1.0` | `0.1.0` | `0.1.0` | [Beta files](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta)<br>[Setup notes](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/README.md) |
-| **[Infinite Network Votifier](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier)**<br><sub>Voting</sub> | Authenticated vote intake and durable duplicate protection. | `0.1.1` | `0.1.1` | `0.1.1` | [Beta files](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta)<br>[Setup notes](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/README.md) |
-
-<sub>All versions in this catalog have the <code>-beta</code> suffix. A dash means no server-test JAR is available in the linked beta catalog for that target. Available builds do not guarantee every planned feature is enabled.</sub>
+Seven server-side projects are available for isolated testing. Select a project name to open its repository, **Guide** for actual commands and installation instructions, or a version number to open its specific JAR.
 
 > [!IMPORTANT]
-> These are **server-testing builds**, not production releases. Keep unverified gameplay effects disabled. Read each project's setup notes before installing on an isolated server.
+> These are **beta builds, not production releases.** Keep unverified gameplay effects disabled. Each guide describes what the current build actually supports and what remains untested.
+
+| Project | Learn &amp; verify | NeoForge<br><sub>1.21.1</sub> | Forge<br><sub>1.20.1</sub> | Fabric<br><sub>1.21.1</sub> |
+| :--- | :--- | :---: | :---: | :---: |
+| **[Infinite Prism](https://github.com/Infinite-Gaming-Servers/Infinite-Prism)**<br><sub>Administration · Audit history, claims, rollback previews and ClearLag.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/SHA256SUMS) | [1.0.0](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/Infinite-Prism-NeoForge-1.21.1-1.0.0-beta.jar) | &mdash; | &mdash; |
+| **[Infinite Progression](https://github.com/Infinite-Gaming-Servers/Infinite-Progression)**<br><sub>Progression · Playtime ranks, LuckPerms promotions and rank guides.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/SHA256SUMS) | [1.0.6](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/Infinite-Progression-NeoForge-1.21.1-1.0.6-beta.jar) | &mdash; | &mdash; |
+| **[Infinite Commerce](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce)**<br><sub>Economy · Currency ledger, shops, auction and crate catalogs.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/SHA256SUMS) | [0.4.2](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/Infinite-Commerce-NeoForge-1.21.1-0.4.2-beta.jar) | &mdash; | &mdash; |
+| **[Infinite Holograms](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms)**<br><sub>Presentation · Text, item and block displays; animation where supported.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/SHA256SUMS) | [0.2.0](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-NeoForge-1.21.1-0.2.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Forge-1.20.1-0.1.0-beta.jar) | [0.2.0](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Fabric-1.21.1-0.2.0-beta.jar) |
+| **[Infinite Trailhome](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome)**<br><sub>Travel · Homes, warps and spawn management.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/SHA256SUMS) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-NeoForge-1.21.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Forge-1.20.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Fabric-1.21.1-0.1.0-beta.jar) |
+| **[Infinite Skillwork](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork)**<br><sub>Skills · Non-combat skill progression and native gameplay events.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/SHA256SUMS) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-NeoForge-1.21.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Forge-1.20.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Fabric-1.21.1-0.1.0-beta.jar) |
+| **[Infinite Network Votifier](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier)**<br><sub>Voting · Authenticated vote intake and duplicate protection.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/SHA256SUMS) | [0.1.1](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-NeoForge-1.21.1-0.1.1-beta.jar) | [0.1.1](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Forge-1.20.1-0.1.1-beta.jar) | [0.1.1](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Fabric-1.21.1-0.1.1-beta.jar) |
+
+<sub>Every linked version is a <code>-beta.jar</code>. Dashes mean no test JAR is available for that target in this catalog. All beta resources are organization-only.</sub>
 
 <details>
 <summary><strong>Installation requirements and testing checklist</strong></summary>
@@ -124,15 +129,15 @@ Prism and Progression require LuckPerms on their current NeoForge beta test targ
 <table>
 <tr>
 <td width="50%" valign="top">
-<h3>For players</h3>
+<h3>Player resources</h3>
 <ul>
-<li><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/Install.md">Chat installation and account verification</a></li>
+<li><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/GUIDE.md">Communications setup, usage and verification</a></li>
 <li><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/neoforge/chat/README.md">Chat controls and Rooms</a></li>
-<li><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression">Ranks, playtime and benefits</a></li>
+<li><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/GUIDE.md">Ranks, playtime and benefits</a></li>
 </ul>
 </td>
 <td width="50%" valign="top">
-<h3>For server operators</h3>
+<h3>Server administration</h3>
 <ul>
 <li><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/OPERATIONS.md">Network operations</a></li>
 <li><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/hub-reference/RELEASE-VERIFICATION.md">Release verification checklist</a></li>
@@ -145,7 +150,7 @@ Prism and Progression require LuckPerms on their current NeoForge beta test targ
 <details>
 <summary><strong>Repository organization and legacy links</strong></summary>
 
-Project source, build instructions and beta artifacts are maintained independently under the [Infinite-Gaming-Servers organization](https://github.com/Infinite-Gaming-Servers). This public directory preserves existing stable download links and historical commits.
+Each guide is maintained alongside the corresponding mod. Project source, build instructions and beta artifacts are maintained independently under the [Infinite-Gaming-Servers organization](https://github.com/Infinite-Gaming-Servers). This public directory preserves existing stable download links and historical commits.
 
 - [Legacy beta directory redirect](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/tree/beta/server-mods/beta)
 - [Public release archive](https://github.com/Infinite-Gaming-Servers/Infinite-Gaming-Custom-Mods/releases)
