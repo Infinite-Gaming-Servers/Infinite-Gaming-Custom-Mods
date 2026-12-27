@@ -15,7 +15,7 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 <a href="#documentation"><img src="docs/assets/badges/documentation.png" alt="Documentation" width="130" height="28"></a>
 </p>
 
-<strong>8 projects</strong> &nbsp;·&nbsp; <strong>15 beta builds</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong>
+<strong>8 projects</strong> &nbsp;·&nbsp; <strong>17 current beta builds</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong>
 
 <sub>[Website](https://infinitegamingservers.com/) &nbsp; / &nbsp; [Installation &amp; verification](#installation-and-verification) &nbsp; / &nbsp; [GitHub organization](https://github.com/Infinite-Gaming-Servers)</sub>
 
@@ -116,10 +116,32 @@ flowchart TB
 
 <p><img src="docs/assets/badges/beta-catalog.png" alt="BETA CATALOG" width="97" height="20"> &nbsp; <img src="docs/assets/badges/server-side.png" alt="SERVER-SIDE" width="87" height="20"> &nbsp; <img src="docs/assets/badges/org-access.png" alt="ORG ACCESS" width="86" height="20"></p>
 
-Seven projects, each built for a different part of the network. Select a loader badge to open its exact beta JAR, or the usage guide to learn how to install and configure the mod.[^client]
+Seven projects, each built for a different part of the network. Select the current beta for exact downloads, or the usage guide to learn how to install and configure each mod.[^client]
 
 > [!IMPORTANT]
 > **Server testing only.** Each usage guide documents the supported features and outstanding acceptance tests. Keep unverified gameplay effects disabled.
+
+### Current beta candidates
+
+**December 27, 2026** · 17 exact loader-specific beta builds, available to authorized organization members. Each project has the current artifacts, checksums, source references and testing notes. The four larger artifacts include verified split-download assembly instructions.
+
+| Project | Version | Loader | Downloads |
+| :--- | :---: | :--- | :--- |
+| [**Infinite Prism**](https://github.com/Infinite-Gaming-Servers/Infinite-Prism) | `1.0.0` | NeoForge | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta/current) |
+| [**Infinite Progression**](https://github.com/Infinite-Gaming-Servers/Infinite-Progression) | `1.0.6 / 1.0.7` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta/current) |
+| [**Infinite Commerce**](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce) | `0.4.7` | NeoForge | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta/current) |
+| [**Infinite Holograms**](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms) | `0.2.1` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta/current) |
+| [**Infinite Trailhome**](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome) | `0.1.2` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta/current) |
+| [**Infinite Skillwork**](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork) | `0.1.2` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta/current) |
+| [**Infinite Network Votifier**](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier) | `0.1.3` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta/current) |
+
+> [!IMPORTANT]
+> The exact seven NeoForge candidates passed ten joint isolated dedicated-server startup, selected console, persistence and shutdown cycles. The five updated Forge and five Fabric candidates passed detached build/regression qualification. Authenticated player testing and production acceptance remain outstanding on all loaders. Do not enable unverified effects on production.
+
+<details>
+<summary><strong>Previous beta downloads (15 archived builds)</strong></summary>
+
+The following badges retain the original published beta files for reference. They are not the current candidate set.
 
 <table>
 <tr>
@@ -192,22 +214,26 @@ Seven projects, each built for a different part of the network. Select a loader 
 <div align="center">
 
 <sub><strong>Loader targets:</strong> NeoForge 1.21.1 · Forge 1.20.1 · Fabric 1.21.1</sub><br>
-<sub>Loader badges link to the individual beta JARs. An unlisted loader has no published test JAR.</sub>
+<sub>Loader badges in this archive link to the original published beta JARs.</sub>
 
 </div>
+
+</details>
 
 ---
 
 ## Release and testing status
 
-The public Communications release remains available. Our seven beta projects are distributed separately for controlled server testing, with exact loader-specific builds and verification notes.
+The public Communications release remains available. Seven private beta projects are maintained separately for controlled server testing; the current set and earlier downloads are clearly labeled.
 
 <details open>
 <summary><strong>Current release readiness</strong></summary>
 
 - [x] Eight standalone project repositories and usage guides.
-- [x] Fifteen beta JARs with published SHA-256 manifests.
-- [x] Isolated native server startup evidence for the distributed beta targets.
+- [x] Seventeen current beta artifacts with SHA-256 manifests; fifteen previous builds retained.
+- [x] Ten joint isolated NeoForge startup/persistence/shutdown cycles for all seven exact current candidates.
+- [x] Updated Forge and Fabric utility candidates passed detached builds and regression checks.
+- [ ] Native startup and integration acceptance of exact new Forge and Fabric builds.
 - [ ] Authenticated player, modpack and feature-specific acceptance for the current beta candidates.
 - [ ] Production release qualification for the beta projects.
 
