@@ -6,9 +6,9 @@
 
 **Built by Infinite. Built for our community.**
 
-Server utilities, network integration and player-facing systems for modded Minecraft.
+An integrated collection of Minecraft utilities for the Infinite Gaming network.
 
-<kbd>1 STABLE PROJECT</kbd> &nbsp; <kbd>7 BETA PROJECTS</kbd> &nbsp; <kbd>15 BETA BUILDS</kbd>
+<kbd>8 PROJECTS</kbd> &nbsp; <kbd>15 BETA BUILDS</kbd> &nbsp; <kbd>3 MOD LOADERS</kbd>
 
 [**WEBSITE**](https://infinitegamingservers.com/) &nbsp; / &nbsp; [**STABLE RELEASE**](#stable-release) &nbsp; / &nbsp; [**BETA CATALOG**](#beta-builds) &nbsp; / &nbsp; [**HELP &amp; GUIDES**](#documentation)
 
@@ -82,22 +82,77 @@ Use the matching JAR for each side of the connection. See the [installation guid
 
 <kbd>SERVER-SIDE</kbd> &nbsp; <kbd>NO NEW CLIENT MODS</kbd> &nbsp; <kbd>ORGANIZATION ACCESS</kbd>
 
-Seven server-side projects are available for isolated testing. Select a project name to open its repository, **Guide** for actual commands and installation instructions, or a version number to open its specific JAR.
+Choose a project below. Every card links to its own repository, complete setup guide, and exact beta JARs.
 
 > [!IMPORTANT]
-> These are **beta builds, not production releases.** Keep unverified gameplay effects disabled. Each guide describes what the current build actually supports and what remains untested.
+> **Beta builds are for isolated server testing.** Keep unverified gameplay effects disabled. Each guide documents the actual working scope and remaining acceptance tests.
 
-| Project | Learn &amp; verify | NeoForge<br><sub>1.21.1</sub> | Forge<br><sub>1.20.1</sub> | Fabric<br><sub>1.21.1</sub> |
-| :--- | :--- | :---: | :---: | :---: |
-| **[Infinite Prism](https://github.com/Infinite-Gaming-Servers/Infinite-Prism)**<br><sub>Administration · Audit history, claims, rollback previews and ClearLag.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/SHA256SUMS) | [1.0.0](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/Infinite-Prism-NeoForge-1.21.1-1.0.0-beta.jar) | &mdash; | &mdash; |
-| **[Infinite Progression](https://github.com/Infinite-Gaming-Servers/Infinite-Progression)**<br><sub>Progression · Playtime ranks, LuckPerms promotions and rank guides.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/SHA256SUMS) | [1.0.6](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/Infinite-Progression-NeoForge-1.21.1-1.0.6-beta.jar) | &mdash; | &mdash; |
-| **[Infinite Commerce](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce)**<br><sub>Economy · Currency ledger, shops, auction and crate catalogs.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/SHA256SUMS) | [0.4.2](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/Infinite-Commerce-NeoForge-1.21.1-0.4.2-beta.jar) | &mdash; | &mdash; |
-| **[Infinite Holograms](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms)**<br><sub>Presentation · Text, item and block displays; animation where supported.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/SHA256SUMS) | [0.2.0](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-NeoForge-1.21.1-0.2.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Forge-1.20.1-0.1.0-beta.jar) | [0.2.0](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Fabric-1.21.1-0.2.0-beta.jar) |
-| **[Infinite Trailhome](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome)**<br><sub>Travel · Homes, warps and spawn management.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/SHA256SUMS) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-NeoForge-1.21.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Forge-1.20.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Fabric-1.21.1-0.1.0-beta.jar) |
-| **[Infinite Skillwork](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork)**<br><sub>Skills · Non-combat skill progression and native gameplay events.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/SHA256SUMS) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-NeoForge-1.21.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Forge-1.20.1-0.1.0-beta.jar) | [0.1.0](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Fabric-1.21.1-0.1.0-beta.jar) |
-| **[Infinite Network Votifier](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier)**<br><sub>Voting · Authenticated vote intake and duplicate protection.</sub> | [**Guide**](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/GUIDE.md)<br>[Files](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta) · [SHA-256](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/SHA256SUMS) | [0.1.1](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-NeoForge-1.21.1-0.1.1-beta.jar) | [0.1.1](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Forge-1.20.1-0.1.1-beta.jar) | [0.1.1](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Fabric-1.21.1-0.1.1-beta.jar) |
+<table>
+<tr>
+<td width="50%" valign="top">
+<sub><strong>ADMINISTRATION</strong></sub>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism">Infinite Prism</a></h3>
+<p>Audit activity, inspect claims and review rollback candidates, with integrated ClearLag.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/Infinite-Prism-NeoForge-1.21.1-1.0.0-beta.jar"><kbd>NeoForge · 1.0.0</kbd></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/GUIDE.md"><strong>Usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta">All files</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/beta/SHA256SUMS">Checksums</a></p>
+</td>
+<td width="50%" valign="top">
+<sub><strong>RANKS &amp; PROGRESSION</strong></sub>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression">Infinite Progression</a></h3>
+<p>Connect playtime milestones to LuckPerms ranks and player benefits.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/Infinite-Progression-NeoForge-1.21.1-1.0.6-beta.jar"><kbd>NeoForge · 1.0.6</kbd></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/GUIDE.md"><strong>Usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta">All files</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/beta/SHA256SUMS">Checksums</a></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<sub><strong>ECONOMY</strong></sub>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce">Infinite Commerce</a></h3>
+<p>Native currency ledger, shop and auction catalogs, crate previews and receipts.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/Infinite-Commerce-NeoForge-1.21.1-0.4.2-beta.jar"><kbd>NeoForge · 0.4.2</kbd></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/GUIDE.md"><strong>Usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta">All files</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/beta/SHA256SUMS">Checksums</a></p>
+</td>
+<td width="50%" valign="top">
+<sub><strong>WORLD PRESENTATION</strong></sub>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms">Infinite Holograms</a></h3>
+<p>Create native text, item and block displays, with animation on supported loaders.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-NeoForge-1.21.1-0.2.0-beta.jar"><kbd>NeoForge · 0.2.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Forge-1.20.1-0.1.0-beta.jar"><kbd>Forge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/Infinite-Holograms-Fabric-1.21.1-0.2.0-beta.jar"><kbd>Fabric · 0.2.0</kbd></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/GUIDE.md"><strong>Usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta">All files</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/beta/SHA256SUMS">Checksums</a></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<sub><strong>TRAVEL</strong></sub>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome">Infinite Trailhome</a></h3>
+<p>Manage personal homes, public warps and server spawn destinations.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-NeoForge-1.21.1-0.1.0-beta.jar"><kbd>NeoForge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Forge-1.20.1-0.1.0-beta.jar"><kbd>Forge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Fabric-1.21.1-0.1.0-beta.jar"><kbd>Fabric · 0.1.0</kbd></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/GUIDE.md"><strong>Usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta">All files</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/SHA256SUMS">Checksums</a></p>
+</td>
+<td width="50%" valign="top">
+<sub><strong>PLAYER SKILLS</strong></sub>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork">Infinite Skillwork</a></h3>
+<p>Track eligible gameplay actions and build non-combat skill progression.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-NeoForge-1.21.1-0.1.0-beta.jar"><kbd>NeoForge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Forge-1.20.1-0.1.0-beta.jar"><kbd>Forge · 0.1.0</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/Infinite-Skillwork-Fabric-1.21.1-0.1.0-beta.jar"><kbd>Fabric · 0.1.0</kbd></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/GUIDE.md"><strong>Usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta">All files</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/beta/SHA256SUMS">Checksums</a></p>
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+<sub><strong>VOTING</strong></sub>
+<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier">Infinite Network Votifier</a></h3>
+<p>Authenticate vote intake, keep durable vote receipts and prevent duplicate processing.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-NeoForge-1.21.1-0.1.1-beta.jar"><kbd>NeoForge · 0.1.1</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Forge-1.20.1-0.1.1-beta.jar"><kbd>Forge · 0.1.1</kbd></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/Infinite-Network-Votifier-Fabric-1.21.1-0.1.1-beta.jar"><kbd>Fabric · 0.1.1</kbd></a></p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/GUIDE.md"><strong>Usage guide</strong></a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta">All files</a> &nbsp;·&nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/beta/SHA256SUMS">Checksums</a></p>
+</td>
+</tr>
+</table>
 
-<sub>Every linked version is a <code>-beta.jar</code>. Dashes mean no test JAR is available for that target in this catalog. All beta resources are organization-only.</sub>
+<div align="center">
+
+<sub><strong>Loader targets:</strong> NeoForge 1.21.1 · Forge 1.20.1 · Fabric 1.21.1</sub><br>
+<sub>Download badges link to the individual beta JARs. An unlisted loader has no published test JAR. Access is organization-only.</sub>
+
+</div>
 
 <details>
 <summary><strong>Installation requirements and testing checklist</strong></summary>
