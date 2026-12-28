@@ -15,7 +15,7 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 <a href="#documentation"><img src="docs/assets/badges/documentation.png" alt="Documentation" width="130" height="28"></a>
 </p>
 
-<strong>8 projects</strong> &nbsp;·&nbsp; <strong>17 current beta builds</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong>
+<strong>8 projects</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong> &nbsp;·&nbsp; <strong>Verified beta checkpoints</strong>
 
 <sub>[Website](https://infinitegamingservers.com/) &nbsp; / &nbsp; [Installation &amp; verification](#installation-and-verification) &nbsp; / &nbsp; [GitHub organization](https://github.com/Infinite-Gaming-Servers)</sub>
 
@@ -24,7 +24,7 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 ---
 
 > [!NOTE]
-> **Repository access:** the Communications release is public. The eight project repositories, their source, guides and beta files are restricted to authorized organization members.
+> **Repository access:** the Communications release is public. The project repositories, source, guides and beta files are restricted to authorized organization members. Infinite Essentials includes the former standalone travel module; its source is currently checkpointed in the historical repository.
 
 <a name="find-your-download"></a>
 
@@ -125,23 +125,23 @@ Seven projects, each built for a different part of the network. Select the curre
 
 ### Current beta candidates
 
-**December 27, 2026** · 17 exact loader-specific beta builds, available to authorized organization members. Each project has the current artifacts, checksums, source references and testing notes. The four larger artifacts include verified split-download assembly instructions.
+**December 28, 2026** · Select the loader-specific beta or private engineering checkpoint. New work uses Minecraft-independent common modules and narrow loader bridges; status distinguishes actual artifacts from source-only work. Larger existing artifacts include verified split-download instructions.
 
 | Project | Version | Loader | Downloads |
 | :--- | :---: | :--- | :--- |
 | [**Infinite Prism**](https://github.com/Infinite-Gaming-Servers/Infinite-Prism) | `1.0.0` | NeoForge | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/tree/main/beta/current) |
-| [**Infinite Progression**](https://github.com/Infinite-Gaming-Servers/Infinite-Progression) | `1.0.6 / 1.0.7` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta/current) |
+| [**Infinite Progression**](https://github.com/Infinite-Gaming-Servers/Infinite-Progression) | `1.0.8` | NeoForge 21.1.248+ · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/tree/main/beta/current) |
 | [**Infinite Commerce**](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce) | `0.4.7` | NeoForge | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/tree/main/beta/current) |
-| [**Infinite Holograms**](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms) | `0.2.1` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/main/beta/current) |
-| [**Infinite Trailhome**](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome) | `0.1.2` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta/current) |
-| [**Infinite Skillwork**](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork) | `0.1.2` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta/current) |
+| [**Infinite Holograms**](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms) | `0.2.2` candidate | NeoForge · Forge · Fabric | [Forge/Fabric qualification](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/tree/cd3b402c2c7fffba2c221238153ef29e7164338e/candidates/permissions-0.2.2/crossloader) |
+| **Infinite Essentials** | `0.1.7` unified development checkpoint | NeoForge · Forge · Fabric | [Unified source checkpoint](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/76453540582dafb9a9a58f85a84415e2132d1130/historical/infinite-essentials-unified-0.1.7) |
+| [**Infinite Skillwork**](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork) | `0.1.3` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/tree/main/beta/current) |
 | [**Infinite Network Votifier**](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier) | `0.1.3` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta/current) |
 
 > [!IMPORTANT]
-> The exact seven NeoForge candidates passed ten joint isolated dedicated-server startup, selected console, persistence and shutdown cycles. The five updated Forge and five Fabric candidates passed detached build/regression qualification. Authenticated player testing and production acceptance remain outstanding on all loaders. Do not enable unverified effects on production.
+> Earlier exact NeoForge candidates passed ten joint startup/persistence/shutdown cycles. Newer candidates have individual receipts: universal Progression 1.0.8 compiled on .248/.250/.264/.268 with 5,640 detached checks; Forge/Fabric Progression and Skillwork exact candidate sums are in their repos. Full new dedicated-server and authenticated-player acceptance remains outstanding. No unverified effect should be enabled in production.
 
 <details>
-<summary><strong>Previous beta downloads (15 archived builds)</strong></summary>
+<summary><strong>Historical beta downloads</strong></summary>
 
 The following badges retain the original published beta files for reference. They are not the current candidate set.
 
@@ -185,12 +185,12 @@ The following badges retain the original published beta files for reference. The
 </tr>
 <tr>
 <td width="50%" valign="top">
-<sub><strong>TRAVEL</strong></sub>
+<sub><strong>SERVER UTILITIES</strong></sub>
 <a name="trailhome"></a>
-<h3><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome">Infinite Trailhome</a></h3>
-<p>Manage personal homes, public warps and server spawn destinations.</p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-NeoForge-1.21.1-0.1.0-beta.jar"><img src="docs/assets/badges/neoforge-0.1.0.png" alt="NeoForge 0.1.0" width="106" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Forge-1.20.1-0.1.0-beta.jar"><img src="docs/assets/badges/forge-0.1.0.png" alt="Forge 0.1.0" width="84" height="20"></a> <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/Infinite-Trailhome-Fabric-1.21.1-0.1.0-beta.jar"><img src="docs/assets/badges/fabric-0.1.0.png" alt="Fabric 0.1.0" width="87" height="20"></a></p>
-<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/GUIDE.md"><strong>Setup &amp; usage</strong></a> <sub>&nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/main/beta">Files</a> &nbsp; / &nbsp; <a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/beta/SHA256SUMS">Checksums</a></sub></p>
+<a name="essentials"></a>
+<h3>Infinite Essentials</h3>
+<p>Unified server commands, homes, warps, spawn, RTP, teleport requests and utility features. The former standalone travel module is integrated into Essentials, not a separate install.</p>
+<p><a href="https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/tree/76453540582dafb9a9a58f85a84415e2132d1130/historical/infinite-essentials-unified-0.1.7"><strong>Unified source checkpoint (historical repository)</strong></a></p>
 </td>
 <td width="50%" valign="top">
 <sub><strong>PLAYER SKILLS</strong></sub>
