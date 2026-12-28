@@ -112,6 +112,8 @@ flowchart TB
 
 <a name="mod-guides"></a>
 
+[**Engineering architecture & development conventions**](docs/ARCHITECTURE.md)
+
 ## Beta builds
 
 <p><img src="docs/assets/badges/beta-catalog.png" alt="BETA CATALOG" width="97" height="20"> &nbsp; <img src="docs/assets/badges/server-side.png" alt="SERVER-SIDE" width="87" height="20"> &nbsp; <img src="docs/assets/badges/org-access.png" alt="ORG ACCESS" width="86" height="20"></p>
