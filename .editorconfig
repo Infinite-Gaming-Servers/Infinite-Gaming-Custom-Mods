@@ -1,0 +1,27 @@
+# Infinite Gaming Servers first-party source formatting.
+# Do not reformat generated, vendored, archived or localization files.
+# See docs/ARCHITECTURE.md in Infinite-Gaming-Custom-Mods for naming and design rules.
+root = true
+
+[**/com/{infinitegamingservers,infinitecommunications}/**.{java,kt}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[**/{build.gradle,settings.gradle,build.gradle.kts,settings.gradle.kts}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[**/tools/**.py]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+# Keep Windows batch scripts compatible with their existing line-ending rules.
