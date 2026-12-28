@@ -78,6 +78,23 @@ References: [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conve
 
 Use the lowest **actually supported** loader dependency floor for a Minecraft release (for example NeoForge `[21.1.248,)`), not an exact patch-version lock by default. Pin the Minecraft version or compatible patch line. One loader JAR is not interchangeable with another. Compile and test each actual in-use loader/runtime (NeoForge .248/.250/.264/.268). Do not widen a dependency range just to suppress a loader error: verify native method/field descriptors, loader metadata, data/registry compatibility and regression behavior. Future versions allowed by metadata remain **untested** until qualified. If a version genuinely requires a different adapter, use a verified factory or a separate artifact; do not disguise incompatibility.
 
+## Shared offline verification
+
+The organization repository contains a reusable [common artifact boundary checker](../tools/architecture/check_common_boundary.py). Each project should run it against the compiled common artifact, its verified common-only dependencies and each assembled native artifact. This requires Python 3 and the matching JDK, with no network access.
+
+```sh
+python tools/architecture/check_common_boundary.py \
+  --jdeps /path/to/jdk17/bin/jdeps --java 17 \
+  --common /path/to/common.jar \
+  --dependency /path/to/verified-common-dependency.jar \
+  --artifact /path/to/forge.jar \
+  --artifact /path/to/fabric.jar \
+  --artifact /path/to/neoforge.jar
+python -m unittest discover -s tools/architecture
+```
+
+Repeat the dependency and artifact arguments for each relevant file. Do not include Minecraft jars on the common-only classpath. The check rejects native class references, unresolved dependencies, a classfile above the JVM floor, duplicate archive entries and missing/differing embedded common classes or Kotlin module metadata. It complements, rather than substitutes for, source review, runtime and loader-specific tests. It cannot establish behavior implemented via reflection or dynamic service loading. The checker passed ten regression cycles (90 test executions) and verified the actual common artifact embedded byte-for-byte across all six Progression 1.0.9 target builds.
+
 ## Release gates
 
 1. Common module builds independently with an empty game classpath. Enforce the boundary with dependency inspection and a native-free test suite.
