@@ -2,6 +2,8 @@
 
 Our mods support multiple incompatible Minecraft runtimes. A loader is a delivery bridge, not an excuse to duplicate gameplay rules.
 
+[Verified source checkpoint index](FACTORY-STATUS.md) · [Shared EditorConfig](../.editorconfig)
+
 ## Required module boundary
 
 - `common/`: Minecraft-independent implementation. Domain models, business rules, configuration validation, permission decisions, storage contracts and state transitions. This module must compile and test without Minecraft, Brigadier or loader libraries on its classpath. Use Java 17-compatible code for shared Forge 1.20.1 targets unless a deliberate supported module requires a later JVM.
