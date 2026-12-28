@@ -43,6 +43,8 @@ A native `NeoForgePlayerFactory` binds a real `MinecraftServer`, obtains the cur
 - Write first-party source comments and engineering documentation in English. Preserve third-party license, attribution and translated user-facing language resources.
 - Use descriptive names, small reviewable responsibilities, clear error messages, and normal formatting. Consistency, readability and maintainability matter more than mechanically applying every design pattern.
 
+See the [compiled Kotlin factory reference](../examples/kotlin-factory-reference/README.md) for a real common service and mapped NeoForge adapter with ten pure fixture runs and four verified compiler targets. This is developer source, not a packaged mod.
+
 ## Common source layout and composition
 
 Use the same logical module layout in every private project. Existing source trees may retain compatible physical names until moved under a tested migration; do not copy whole gameplay implementations into each loader.
