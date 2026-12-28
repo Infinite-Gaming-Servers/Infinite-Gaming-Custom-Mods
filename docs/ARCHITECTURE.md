@@ -36,6 +36,7 @@ A native `NeoForgePlayerFactory` binds a real `MinecraftServer`, obtains the cur
 - Package names: lowercase. Keep published mod IDs, configuration keys, network IDs and commands backward-compatible unless a documented migration is necessary.
 - TypeScript: PascalCase types/components, camelCase values/functions, uppercase constants when their usage warrants it. Be consistent in a given module.
 - Choose Java or Kotlin deliberately. Existing tested Java remains valid; Kotlin JVM common modules may use Java interop. Avoid gratuitous mixed conventions or a mandatory new runtime dependency merely for syntax. Pin the JVM target and package the Kotlin runtime only when required.
+- Write first-party source comments and engineering documentation in English. Preserve third-party license, attribution and translated user-facing language resources.
 - Use descriptive names, small reviewable responsibilities, clear error messages, and normal formatting. Consistency, readability and maintainability matter more than mechanically applying every design pattern.
 
 ## Loader versions and artifacts
