@@ -246,7 +246,6 @@ The factory-based shared architecture is the standard for current and future IGS
 <details>
 <summary><strong>Research and future projects</strong></summary>
 
-- **Infinite Sovereignty:** planned Tensura Nations and Adventurer Guild gameplay, original menu and integration with existing progression systems.
 - **BlueMap modded compatibility:** research into reliable modded block model/texture and dimension map support.
 - **Server-side custom content:** research into shared resource-pack, native inventory and display presentation techniques for existing IGS projects.
 
