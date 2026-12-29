@@ -15,7 +15,7 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 <a href="#documentation"><img src="docs/assets/badges/documentation.png" alt="Documentation" width="130" height="28"></a>
 </p>
 
-<strong>10 project repositories</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong> &nbsp;·&nbsp; <strong>Verified beta checkpoints</strong>
+<strong>11 project repositories</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong> &nbsp;·&nbsp; <strong>Verified beta checkpoints</strong>
 
 <sub>[Website](https://infinitegamingservers.com/) &nbsp; / &nbsp; [Installation &amp; verification](#installation-and-verification) &nbsp; / &nbsp; [GitHub organization](https://github.com/Infinite-Gaming-Servers)</sub>
 
@@ -241,12 +241,12 @@ The factory-based shared architecture is the standard for current and future IGS
 | **Infinite Skillwork** | Witnessed non-combat skill progression and modded gameplay compatibility | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | **Infinite Network Votifier** | Verified vote receipts, duplicate protection and reviewed rewards | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | [**Infinite Enchanting**](https://github.com/Infinite-Gaming-Servers/InfiniteEnchanting) | Dependency-aware server-side enchantments and native compatibility | [Status](https://github.com/Infinite-Gaming-Servers/InfiniteEnchanting/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| [**Infinite BlueMap Compatibility**](https://github.com/Infinite-Gaming-Servers/Infinite-BlueMap-Compatibility) | Modded block and dimension rendering, resource compatibility research; no release | [Research](https://github.com/Infinite-Gaming-Servers/Infinite-BlueMap-Compatibility/blob/main/README.md) |
 | [**Infinite Axiom compatibility**](https://github.com/Infinite-Gaming-Servers/Infinite-Axiom) | Private cross-loader helper and compatibility research; not a complete editor release | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Axiom/blob/main/docs/DEVELOPMENT-STATUS.md) |
 
 <details>
 <summary><strong>Research and future projects</strong></summary>
 
-- **BlueMap modded compatibility:** research into reliable modded block model/texture and dimension map support.
 - **Server-side custom content:** research into shared resource-pack, native inventory and display presentation techniques for existing IGS projects.
 
 These are research/design directions, not downloadable builds.
@@ -257,12 +257,12 @@ These are research/design directions, not downloadable builds.
 
 ## Release and testing status
 
-The public Communications release remains available. Seven private beta projects are maintained separately for controlled server testing, with two additional specialist development projects. Current downloads, candidate checkpoints and research remain distinct.
+The public Communications release remains available. Seven private beta projects are maintained separately for controlled server testing, with three additional specialist development projects. Current downloads, candidate checkpoints and research remain distinct.
 
 <details open>
 <summary><strong>Current release readiness</strong></summary>
 
-- [x] Eight core project repositories and usage guides; two specialist development repositories.
+- [x] Eight core project repositories and usage guides; three specialist development repositories.
 - [x] Seventeen current beta artifacts with SHA-256 manifests; fifteen previous builds retained.
 - [x] Ten joint isolated NeoForge startup/persistence/shutdown cycles for the earlier exact seven-mod candidate set.
 - [x] Updated Forge and Fabric utility candidates passed detached builds and regression checks.
