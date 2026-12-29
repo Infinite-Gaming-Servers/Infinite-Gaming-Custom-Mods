@@ -15,7 +15,7 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 <a href="#documentation"><img src="docs/assets/badges/documentation.png" alt="Documentation" width="130" height="28"></a>
 </p>
 
-<strong>8 projects</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong> &nbsp;·&nbsp; <strong>Verified beta checkpoints</strong>
+<strong>10 project repositories</strong> &nbsp;·&nbsp; <strong>3 mod loaders</strong> &nbsp;·&nbsp; <strong>Verified beta checkpoints</strong>
 
 <sub>[Website](https://infinitegamingservers.com/) &nbsp; / &nbsp; [Installation &amp; verification](#installation-and-verification) &nbsp; / &nbsp; [GitHub organization](https://github.com/Infinite-Gaming-Servers)</sub>
 
@@ -24,7 +24,7 @@ Native Minecraft utilities built for Infinite Gaming Servers.
 ---
 
 > [!NOTE]
-> **Repository access:** the Communications release is public. The project repositories, source, guides and beta files are restricted to authorized organization members. Infinite Essentials includes the former standalone travel module; its source is currently checkpointed in the historical repository.
+> **Repository access:** the Communications release and this directory are public. The project repositories, source, guides and beta files are restricted to authorized organization members. Infinite Essentials includes the former standalone travel module; its source is currently checkpointed in the historical repository.
 
 <a name="find-your-download"></a>
 
@@ -125,7 +125,7 @@ Seven projects, each built for a different part of the network. Select the curre
 
 ### Current beta candidates
 
-**December 28, 2026** · Select the loader-specific beta or private engineering checkpoint. New work uses Minecraft-independent common modules and narrow loader bridges; status distinguishes actual artifacts from source-only work. Larger existing artifacts include verified split-download instructions.
+**December 29, 2026** · Select the loader-specific beta or private engineering checkpoint. New work uses Minecraft-independent common modules and narrow loader bridges; status distinguishes actual artifacts from source-only work. Larger existing artifacts include verified split-download instructions.
 
 | Project | Version | Loader | Downloads |
 | :--- | :---: | :--- | :--- |
@@ -138,7 +138,7 @@ Seven projects, each built for a different part of the network. Select the curre
 | [**Infinite Network Votifier**](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier) | `0.1.3` | NeoForge · Forge · Fabric | [Current beta](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/tree/main/beta/current) |
 
 > [!IMPORTANT]
-> Earlier exact NeoForge candidates passed ten joint startup/persistence/shutdown cycles. Newer candidates have individual receipts: universal Progression 1.0.8 compiled on .248/.250/.264/.268 with 5,640 detached checks; Forge/Fabric Progression and Skillwork exact candidate sums are in their repos. Full new dedicated-server and authenticated-player acceptance remains outstanding. No unverified effect should be enabled in production.
+> Earlier exact NeoForge candidate set passed ten joint startup/persistence/shutdown cycles. Newer candidates have individual receipts: universal Progression 1.0.8 compiled on .248/.250/.264/.268 with 5,640 detached checks; Forge/Fabric Progression and Skillwork exact candidate sums are in their repos. Full new dedicated-server and authenticated-player acceptance remains outstanding. No unverified effect should be enabled in production.
 
 <details>
 <summary><strong>Historical beta downloads</strong></summary>
@@ -224,16 +224,48 @@ The following badges retain the original published beta files for reference. The
 
 ---
 
+## Development roadmap
+
+<kbd>PROJECT STATUS</kbd> &nbsp; <kbd>ORGANIZATION ACCESS</kbd>
+
+The factory-based shared architecture is the standard for current and future IGS projects. Common logic is Minecraft-independent, loader-specific bridges remain thin, and the exact supported versions are qualified separately. The development notes below are private to authorized organization members. They do not replace the published downloads.
+
+| Project | Current priority | Development |
+| :--- | :--- | :--- |
+| **Infinite Communications** | Cross-instance staff console, clickable links and exact-user mentions; protected owner role and configurable rank capabilities | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Commerce** | Preconfigured Buy/Sell shops, auction and crates, virtual/physical Infinibucks (IBX), server-side presentation | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Prism** | Native audit and block-history review, staff console integration; no WorldEdit requirement | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Progression** | Automatic playtime ranks, verified server context, network staff and donor metadata | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Essentials** | Unified travel, familiar utility commands, kits and optional staff-console integration | [Status (historical repository)](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Holograms** | Native item/block presentation, trusted MiniMessage and chunk lifecycle | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Skillwork** | Witnessed non-combat skill progression and modded gameplay compatibility | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Network Votifier** | Verified vote receipts, duplicate protection and reviewed rewards | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| [**Infinite Enchanting**](https://github.com/Infinite-Gaming-Servers/InfiniteEnchanting) | Dependency-aware server-side enchantments and native compatibility | [Status](https://github.com/Infinite-Gaming-Servers/InfiniteEnchanting/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| [**Infinite Axiom compatibility**](https://github.com/Infinite-Gaming-Servers/Infinite-Axiom) | Private cross-loader helper and compatibility research; not a complete editor release | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Axiom/blob/main/docs/DEVELOPMENT-STATUS.md) |
+
+<details>
+<summary><strong>Research and future projects</strong></summary>
+
+- **Infinite Sovereignty:** planned Tensura Nations and Adventurer Guild gameplay, original menu and integration with existing progression systems.
+- **BlueMap modded compatibility:** research into reliable modded block model/texture and dimension map support.
+- **Server-side custom content:** research into shared resource-pack, native inventory and display presentation techniques for existing IGS projects.
+
+These are research/design directions, not downloadable builds.
+
+</details>
+
+---
+
 ## Release and testing status
 
-The public Communications release remains available. Seven private beta projects are maintained separately for controlled server testing; the current set and earlier downloads are clearly labeled.
+The public Communications release remains available. Seven private beta projects are maintained separately for controlled server testing, with two additional specialist development projects. Current downloads, candidate checkpoints and research remain distinct.
 
 <details open>
 <summary><strong>Current release readiness</strong></summary>
 
-- [x] Eight standalone project repositories and usage guides.
+- [x] Eight core project repositories and usage guides; two specialist development repositories.
 - [x] Seventeen current beta artifacts with SHA-256 manifests; fifteen previous builds retained.
-- [x] Ten joint isolated NeoForge startup/persistence/shutdown cycles for all seven exact current candidates.
+- [x] Ten joint isolated NeoForge startup/persistence/shutdown cycles for the earlier exact seven-mod candidate set.
 - [x] Updated Forge and Fabric utility candidates passed detached builds and regression checks.
 - [ ] Native startup and integration acceptance of exact new Forge and Fabric builds.
 - [ ] Authenticated player, modpack and feature-specific acceptance for the current beta candidates.
