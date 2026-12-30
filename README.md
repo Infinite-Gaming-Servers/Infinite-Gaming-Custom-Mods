@@ -125,7 +125,7 @@ Seven projects, each built for a different part of the network. Select the curre
 
 ### Current beta candidates
 
-**December 29, 2026** · Select the loader-specific beta or private engineering checkpoint. New work uses Minecraft-independent common modules and narrow loader bridges; status distinguishes actual artifacts from source-only work. Larger existing artifacts include verified split-download instructions.
+**December 30, 2026** · Select the loader-specific beta or private engineering checkpoint. New work uses Minecraft-independent common modules and narrow loader bridges; status distinguishes actual artifacts from source-only work. Larger existing artifacts include verified split-download instructions.
 
 | Project | Version | Loader | Downloads |
 | :--- | :---: | :--- | :--- |
@@ -230,18 +230,20 @@ The following badges retain the original published beta files for reference. The
 
 The factory-based shared architecture is the standard for current and future IGS projects. Common logic is Minecraft-independent, loader-specific bridges remain thin, and the exact supported versions are qualified separately. The development notes below are private to authorized organization members. They do not replace the published downloads.
 
+**December 30 update:** Communications architecture/preflight, Commerce catalog and presentation, Essentials optional addon and BlueMap publisher-source audit have new private source checkpoints and verification receipts in their linked project status pages. Server-side spawn diagnostics are undergoing isolated qualification. All remain development candidates; the public Bridge/Chat download and existing beta artifact links are unchanged.
+
 | Project | Current priority | Development |
 | :--- | :--- | :--- |
-| **Infinite Communications** | Cross-instance staff console, clickable links and exact-user mentions; protected owner role and configurable rank capabilities | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/DEVELOPMENT-STATUS.md) |
-| **Infinite Commerce** | Preconfigured Buy/Sell shops, auction and crates, virtual/physical Infinibucks (IBX), server-side presentation | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Communications** | Cross-instance staff console, clickable links, mentions and optional addons; architecture guard candidate, native acceptance pending | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Communications/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Commerce** | 48-offer starter catalog; modpack-aware Buy/Sell shops and IBX integration in active development; physical settlement held | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Commerce/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | **Infinite Prism** | Native audit and block-history review, staff console integration; no WorldEdit requirement | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Prism/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | **Infinite Progression** | Automatic playtime ranks, verified server context, network staff and donor metadata | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Progression/blob/main/docs/DEVELOPMENT-STATUS.md) |
-| **Infinite Essentials** | Unified travel, familiar utility commands, kits and optional staff-console integration | [Status (historical repository)](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/docs/DEVELOPMENT-STATUS.md) |
+| **Infinite Essentials** | Native HuskHomes-style travel and utilities; optional kit/utility Chat capability contract; Bridge-owned rich text | [Status (historical repository)](https://github.com/Infinite-Gaming-Servers/Infinite-Trailhome/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | **Infinite Holograms** | Native item/block presentation, trusted MiniMessage and chunk lifecycle | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Holograms/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | **Infinite Skillwork** | Witnessed non-combat skill progression and modded gameplay compatibility | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Skillwork/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | **Infinite Network Votifier** | Verified vote receipts, duplicate protection and reviewed rewards | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Network-Votifier/blob/main/docs/DEVELOPMENT-STATUS.md) |
 | [**Infinite Enchanting**](https://github.com/Infinite-Gaming-Servers/InfiniteEnchanting) | Dependency-aware server-side enchantments and native compatibility | [Status](https://github.com/Infinite-Gaming-Servers/InfiniteEnchanting/blob/main/docs/DEVELOPMENT-STATUS.md) |
-| [**Infinite BlueMap Compatibility**](https://github.com/Infinite-Gaming-Servers/Infinite-BlueMap-Compatibility) | Modded block and dimension rendering, resource compatibility research; no release | [Research](https://github.com/Infinite-Gaming-Servers/Infinite-BlueMap-Compatibility/blob/main/README.md) |
+| [**Infinite BlueMap Compatibility**](https://github.com/Infinite-Gaming-Servers/Infinite-BlueMap-Compatibility) | Modded block and dimension rendering; v0.3.0 offline publisher-source audit; actual BlueMap acceptance pending | [Research](https://github.com/Infinite-Gaming-Servers/Infinite-BlueMap-Compatibility/blob/main/README.md) |
 | [**Infinite Axiom compatibility**](https://github.com/Infinite-Gaming-Servers/Infinite-Axiom) | Private cross-loader helper and compatibility research; not a complete editor release | [Status](https://github.com/Infinite-Gaming-Servers/Infinite-Axiom/blob/main/docs/DEVELOPMENT-STATUS.md) |
 
 <details>
