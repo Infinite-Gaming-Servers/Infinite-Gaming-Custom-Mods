@@ -125,7 +125,7 @@ Seven projects, each built for a different part of the network. Select the curre
 
 ### Current beta candidates
 
-**December 30, 2026** · Select the loader-specific beta or private engineering checkpoint. New work uses Minecraft-independent common modules and narrow loader bridges; status distinguishes actual artifacts from source-only work. Larger existing artifacts include verified split-download instructions.
+**December 31, 2026** · Select the loader-specific beta or private engineering checkpoint. New work uses Minecraft-independent common modules and narrow loader bridges; status distinguishes actual artifacts from source-only work. Larger existing artifacts include verified split-download instructions.
 
 | Project | Version | Loader | Downloads |
 | :--- | :---: | :--- | :--- |
@@ -231,6 +231,8 @@ The following badges retain the original published beta files for reference. The
 The factory-based shared architecture is the standard for current and future IGS projects. Common logic is Minecraft-independent, loader-specific bridges remain thin, and the exact supported versions are qualified separately. The development notes below are private to authorized organization members. They do not replace the published downloads.
 
 **December 30 engineering update:** Independently verified development checkpoints include Progression observational catalog factory, Skillwork actual lifecycle QA packaging, Commerce full mapped semantic witness compilation and isolated JDBC, Prism actual disposable starts with final acceptance held, Holograms native owner-session preview compilation, Enchanting durable one-use admission validation, BlueMap complete CC publisher source-entry parity and held dynamic rendering, and Communications reproducible actual Bridge Gradle/Shadow packaging and native logging ABI. These are scoped source, mapped-compile and isolated test results, not full gameplay acceptance. Published downloads remain unchanged.
+
+**December 31 engineering update:** New private source checkpoints advance Communications optional provider integration, Essentials lifecycle, Prism staff-read compatibility, Skillwork profession abilities and passive finds, Progression automatic rank evaluation, and Enchanting provider selection. The Enchanting catalog's detached source tests and generated-resource checks were independently reproduced. New cross-loader packaging and authenticated multiplayer acceptance are still pending. No published artifact was replaced.
 
 | Project | Current priority | Development |
 | :--- | :--- | :--- |
